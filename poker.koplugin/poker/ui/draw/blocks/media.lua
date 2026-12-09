@@ -1,0 +1,103 @@
+local cards = require("poker/ui/draw/cards")
+local ink = require("poker/ui/draw/ink")
+local util = require("poker/ui/draw/blocks/util")
+
+local media = {}
+
+local CARDS_PAD = 10
+local CHART_HEIGHT = 220
+local CHART_HEAD_GAP = 10
+local CHART_FOOT = 6
+local LINE_THICKNESS = 3
+local COLUMN_WIDTH = 2
+local MIN_SPAN = 1
+local EMPTY_LINES = 2
+
+local card_strip = {}
+
+function card_strip.measure(_, l, block)
+    return l.cards[block.size or "board"].h + l.px(CARDS_PAD)
+end
+
+local function strip_boxes(l, block, rect)
+    local m = l.cards[block.size or "board"]
+    local count = block.slots or #block.cards
+    local gap = l.px(8)
+    local total = count * m.w + (count - 1) * gap
+    local x = block.align == "left" and rect.x or rect.x + math.floor((rect.w - total) / 2)
+    local out = {}
+    for index = 1, count do out[index] = { x = x + (index - 1) * (m.w + gap), y = rect.y, w = m.w, h = m.h } end
+    return out
+end
+
+function card_strip.paint(canvas, l, block, rect)
+    cards.row(canvas, block.cards, strip_boxes(l, block, rect), l.cards[block.size or "board"])
+end
+
+local chart = {}
+
+function chart.measure(_, l)
+    return l.px(CHART_HEIGHT)
+end
+
+local function value_at(series, t)
+    local position = t * (#series - 1) + 1
+    local low = math.floor(position)
+    local high = math.min(low + 1, #series)
+    return series[low] + (series[high] - series[low]) * (position - low)
+end
+
+local function bounds_of(series)
+    local low, high = 0, 0
+    for _, value in ipairs(series) do
+        low, high = math.min(low, value), math.max(high, value)
+    end
+    return low, math.max(high, low + MIN_SPAN)
+end
+
+local function plot_rect(l, rect)
+    local head = util.line_height(l.text.m) + l.px(CHART_HEAD_GAP)
+    return { x = rect.x, y = rect.y + head, w = rect.w, h = rect.h - head - l.px(CHART_FOOT) }
+end
+
+local function paint_head(canvas, l, block, rect)
+    local line_h = util.line_height(l.text.m)
+    local baseline = util.baseline(rect.y, line_h, l.text.m)
+    util.put(canvas, block.caption, { x = rect.x, w = rect.w, size = l.text.s, ink = "dark", baseline = baseline })
+    util.put(canvas, block.last_text, { x = rect.x, w = rect.w, align = "right", size = l.text.m, bold = true,
+        baseline = baseline })
+end
+
+local function paint_series(canvas, l, series, plot)
+    local low, high = bounds_of(series)
+    local thick, col_w = l.px(LINE_THICKNESS), l.px(COLUMN_WIDTH)
+    local usable = plot.h - thick
+    local function y_of(value) return plot.y + math.floor((high - value) / (high - low) * usable) end
+    canvas:fill({ x = plot.x, y = y_of(0) + math.floor(thick / 2), w = plot.w, h = math.max(1, l.px(1)) }, ink.LIGHT)
+    local columns = math.max(math.floor(plot.w / col_w), 2)
+    local previous = y_of(series[1])
+    for column = 0, columns - 1 do
+        local y = y_of(value_at(series, column / (columns - 1)))
+        local top, bottom = math.min(previous, y), math.max(previous, y)
+        canvas:fill({ x = plot.x + column * col_w, y = top, w = col_w, h = bottom - top + thick }, ink.BLACK)
+        previous = y
+    end
+end
+
+function chart.paint(canvas, l, block, rect)
+    paint_head(canvas, l, block, rect)
+    local plot = plot_rect(l, rect)
+    if #block.series < 2 then
+        local line_h = util.line_height(l.text.m)
+        local lines = util.wrap(canvas, block.empty_text, l.text.m, false, plot.w, EMPTY_LINES)
+        util.paint_lines(canvas, lines, { x = plot.x, y = plot.y + math.floor((plot.h - #lines * line_h) / 2),
+            w = plot.w }, { line_h = line_h, size = l.text.m, ink = "mid", align = "center" })
+        return
+    end
+    paint_series(canvas, l, block.series, plot)
+end
+
+media.cards = card_strip
+media.chart = chart
+
+return media

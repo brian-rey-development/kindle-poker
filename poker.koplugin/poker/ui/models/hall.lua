@@ -1,0 +1,43 @@
+local career_over = require("poker/ui/models/career_over")
+local common = require("poker/ui/models/common")
+
+local hall = {}
+
+local function by_peak(a, b)
+    return a.peak_bankroll > b.peak_bankroll
+end
+
+local function detail_of(t, data, summary)
+    local parts = { common.count(t, "ui.count.hands", summary.hands) }
+    if summary.days then parts[#parts + 1] = common.count(t, "ui.count.days", summary.days) end
+    local character = data.characters[career_over.top_buster(summary.busted_by) or ""]
+    if character then parts[#parts + 1] = t("ui.hall.busted_by", { name = character.nickname }) end
+    return table.concat(parts, " · ")
+end
+
+local function row_of(t, data, summary, rank)
+    return {
+        kind = "row", title = common.money(summary.peak_bankroll), detail = detail_of(t, data, summary),
+        trail = rank == 1 and t("ui.hall.best") or nil,
+    }
+end
+
+function hall.initial()
+    return {}
+end
+
+function hall.page(_, data, t)
+    local blocks = {
+        { kind = "heading", text = t("ui.hall.title"), sub = t("ui.hall.sub") },
+    }
+    local careers = common.sorted_copy(data.careers, by_peak)
+    if #careers == 0 then
+        blocks[#blocks + 1] = { kind = "text", ink = "dark", text = t("ui.hall.empty"), before = 12 }
+    end
+    for rank, summary in ipairs(careers) do
+        blocks[#blocks + 1] = row_of(t, data, summary, rank)
+    end
+    return { id = "hall", back = true, blocks = blocks }
+end
+
+return hall
