@@ -1,0 +1,108 @@
+local venues = {
+    {
+        id = "bar",
+        name = "Bar El Farol",
+        intro = "Una mesa verde bajo el televisor, entre la heladera de cervezas y el flipper roto.\n"
+            .. "Se juega con monedas y con orgullo, y el dueño anota las deudas en un cuaderno.",
+        kind = "cash",
+        small_blind = 25,
+        big_blind = 50,
+        buy_in = { min = 2000, max = 5000 },
+        unlock_bankroll = 0,
+        seats = 6,
+    },
+    {
+        id = "club",
+        name = "Club Social 9 de Julio",
+        intro = "Un salón del primer piso, con ventiladores de techo y trofeos de bochas.\n"
+            .. "Los socios juegan los jueves, y los que no son socios aprenden rápido.",
+        kind = "cash",
+        small_blind = 100,
+        big_blind = 200,
+        buy_in = { min = 8000, max = 16000 },
+        unlock_bankroll = 30000,
+        seats = 5,
+    },
+    {
+        id = "casino_1_2",
+        name = "Casino Costanera",
+        intro = "Una sala de póker con alfombra nueva y cámaras en el techo.\n"
+            .. "La casa se queda con una parte de cada pozo, y los camareros nunca dejan un vaso vacío.",
+        kind = "cash",
+        small_blind = 100,
+        big_blind = 200,
+        buy_in = { min = 8000, max = 20000 },
+        rake = { percent = 10, cap = 400 },
+        unlock_bankroll = 45000,
+        seats = 6,
+    },
+    {
+        id = "torneo_casino",
+        name = "Torneo de los Jueves",
+        intro = "El casino arma una mesa única cada jueves para quienes ya le pagaron su primer rake.\n"
+            .. "La entrada incluye una cena fría, y el premio se reparte entre los tres primeros.",
+        kind = "tournament",
+        small_blind = 25,
+        big_blind = 50,
+        buy_in = { min = 27500, max = 27500 },
+        unlock_bankroll = 60000,
+        seats = 6,
+        fee = 2500,
+        starting_stack = 3000,
+        prizes = { 0.5, 0.3, 0.2 },
+    },
+    {
+        id = "casino_2_5",
+        name = "Casino Cordillera",
+        intro = "Una sala con cortinas pesadas y fieltro azul, lejos de las tragamonedas.\n"
+            .. "Acá se juega en serio, y el que pide un café ya perdió una mano.",
+        kind = "cash",
+        small_blind = 200,
+        big_blind = 500,
+        buy_in = { min = 20000, max = 50000 },
+        rake = { percent = 10, cap = 500 },
+        unlock_bankroll = 100000,
+        seats = 6,
+    },
+    {
+        id = "torneo_regional",
+        name = "Campeonato Regional del Sur",
+        intro = "Cinco clasificados llegan a un hotel de la ruta con los bolsillos llenos y las manos frías.\n"
+            .. "Solo cobran los dos primeros, y el segundo suele odiar al primero.",
+        kind = "tournament",
+        small_blind = 50,
+        big_blind = 100,
+        buy_in = { min = 55000, max = 55000 },
+        unlock_bankroll = 150000,
+        seats = 5,
+        fee = 5000,
+        starting_stack = 5000,
+        prizes = { 0.6, 0.4 },
+    },
+    {
+        id = "privada",
+        name = "La Partida del Sótano",
+        intro = "Una casona con una mesa de roble en el sótano y una lista de invitados.\n"
+            .. "No hay crupier ni cámaras, solo un par de reglas que nadie escribió.",
+        kind = "cash",
+        small_blind = 1000,
+        big_blind = 2000,
+        buy_in = { min = 80000, max = 200000 },
+        unlock_bankroll = 400000,
+        seats = 5,
+    },
+    {
+        id = "mesa_alta",
+        name = "La Mesa Alta",
+        intro = "Cuatro sillas en el último piso de un hotel, con vista a un puerto que casi nadie mira.\n"
+            .. "Se sientan los que ya no necesitan ganar, y por eso juegan como si todo estuviera en juego.",
+        kind = "cash",
+        small_blind = 5000,
+        big_blind = 10000,
+        buy_in = { min = 400000, max = 1000000 },
+        unlock_bankroll = 2000000,
+        seats = 4,
+    },
+}
+
+return venues
