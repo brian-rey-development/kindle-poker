@@ -273,13 +273,13 @@ decide.decide(view, profile, difficulty, rng, clock) --> Decision
 ---@field ev table<string, number>   -- EV en fichas de fold, call y raise
 ---@field equity number
 ---@field pot_odds number
----@field explain { key: string, params: table }
+---@field explain { key: string, params: table }   -- el registro guardado conserva street, chosen, verdict, equity, pot_odds y explain, y descarta ev
 
 coach.advise(view, rng, clock, budget_ms) --> { equity, pot_odds, recommended: Action, explain }
 coach.review(hand_record, seat, rng, clock, budget_ms) --> DecisionReview[]
 ```
 
-El entrenador estima la probabilidad de abandono de cada rival con `profiles.get(view.seats[i].profile_id)`. La revisión corre una sola vez al terminar la mano, con un presupuesto de 100 ms por decisión, y su resultado se guarda en el registro de la mano.
+El entrenador estima la probabilidad de abandono de cada rival con `profiles.get(view.seats[i].profile_id)` cuando la vista trae el perfil. La mesa y la revisión arman la vista sin roster, así que usan `profiles.unknown()`. La revisión corre una sola vez al terminar la mano, con un presupuesto de 100 ms por decisión, y su resultado se guarda en el registro de la mano.
 
 ## stats/
 
@@ -295,9 +295,6 @@ El entrenador estima la probabilidad de abandono de cada rival con `profiles.get
 
 hand_record.build(id, hand, mode_kind, roster) --> HandRecord       copia, sin `reason` y sin números que un archivo no pueda guardar
 hand_record.with_review(record, review) --> HandRecord
-history.append(store, hand_record) --> store       buffer circular de 500 manos
-history.list(store, offset, limit) --> HandSummary[]
-history.replay(hand_record)  --> iterador de (HandState, Event)
 metrics.compute(hand_records, seat) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accuracy }
 metrics.observed(hand_records, character_id) --> { hands, vpip, pfr, af, wtsd }
 ```
@@ -347,14 +344,14 @@ Justicia. En la mesa un rival muestra solo su nombre. La librería muestra nombr
 ```lua
 ---@class TableModel               -- todo lo que la mesa necesita para dibujarse
 ---@field header { hand_number, blinds, level? }
----@field seats SeatModel[]        -- nombre, perfil, stack, apuesta, estado, cartas visibles, es_boton
+---@field seats SeatModel[]        -- solo el nombre del rival, stack, apuesta, estado, cartas visibles, es_boton
 ---@field board Card[]
 ---@field pot integer
 ---@field hero { cards, stack, coach? }
 ---@field actions ActionButton[]
 ---@field pending_events Event[]   -- eventos a mostrar en este refresco
 
-presenter.table_model(session, state, settings) --> TableModel   (ui/presenter.lua, Lua puro, con tests)
+presenter.table_model(session, state, settings, turn) --> TableModel   (ui/presenter.lua, Lua puro, con tests)
 ```
 
 `ui/presenter.lua` es Lua puro y tiene tests, así que la lógica de qué se muestra queda probada aunque el dibujo no lo esté.

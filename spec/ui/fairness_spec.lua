@@ -12,7 +12,7 @@ local HIDDEN_KEYS = {
 }
 local HIDDEN_WORDS = { "rock", "tag", "lag", "station", "maniac", "nit", "fish", "whale" }
 local HANDS = 6
-local LINKS = { character_id = true }
+local PAGE_KEYS = { character_id = true, style = true }
 
 local function escaped(text)
     return (text:gsub("%W", "%%%0"))
@@ -118,10 +118,28 @@ describe("what the player is allowed to know", function()
     it("keeps the library and every character card free of nickname, profile and difficulty", function()
         local game = ui_env.played_game(HANDS)
         local api = ui_env.gateway(game)
-        assert.are.same({}, leaks_in(ui_env.page(api, "library"), LINKS))
+        assert.are.same({}, leaks_in(ui_env.page(api, "library"), PAGE_KEYS))
         for _, character in ipairs(library.all()) do
             local page = ui_env.page(api, "character", { character_id = character.id })
-            assert.are.same({}, leaks_in(page, LINKS), character.id)
+            assert.are.same({}, leaks_in(page, PAGE_KEYS), character.id)
+        end
+    end)
+
+    it("keeps every other hub page free of them too, hand by hand through a reviewed hand", function()
+        local game = ui_env.played_game(HANDS)
+        local api = ui_env.gateway(game)
+        local pages = { "home", "session_end", "career_over", "hall", "training", "stats", "history", "settings" }
+        for _, name in ipairs(pages) do
+            assert.are.same({}, leaks_in(ui_env.page(api, name), PAGE_KEYS), name)
+        end
+        for _, venue_id in ipairs({ "bar", "club", "casino_1_2" }) do
+            assert.are.same({}, leaks_in(ui_env.page(api, "venue", { venue_id = venue_id }), PAGE_KEYS), venue_id)
+        end
+        local record = game:records()[2]
+        for street = 1, 4 do
+            local nav = ui_env.navigator(api, "hand", { id = record.id })
+            for _ = 2, street do nav:press({ id = "street_next" }) end
+            assert.are.same({}, leaks_in(nav:page(), PAGE_KEYS), "street " .. street)
         end
     end)
 
@@ -138,7 +156,7 @@ describe("what the player is allowed to know", function()
     it("saves no profile or reason in the hand history", function()
         local game = ui_env.played_game(HANDS)
         for _, record in ipairs(game:records()) do
-            assert.are.same({}, leaks_in({ record.roster, record.events }, LINKS))
+            assert.are.same({}, leaks_in({ record.roster, record.events }, PAGE_KEYS))
         end
     end)
 end)

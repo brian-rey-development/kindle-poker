@@ -126,20 +126,6 @@ function combos.range(specs, weight)
     return range
 end
 
-function combos.weighted_range(weights_by_class)
-    local range = {}
-    for spec, weight in pairs(weights_by_class) do
-        local class, err = combos.parse_class(spec)
-        if not class then
-            return nil, err
-        end
-        for _, index in ipairs(class_combos[class]) do
-            range[index] = weight
-        end
-    end
-    return range
-end
-
 build_combo_tables()
 build_classes()
 assign_combos_to_classes()

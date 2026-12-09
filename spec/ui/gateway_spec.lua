@@ -41,6 +41,25 @@ describe("the gateway over a real game", function()
         assert.are.equal("unknown_hand", err.code)
     end)
 
+    it("keeps what the hand screen reads from the coach review, on the street where the decision was made", function()
+        local record = game:records()[2]
+        assert.is_true(#record.review > 0)
+        local streets = {}
+        local nav = ui_env.navigator(api, "hand", { id = record.id })
+        for _ = 1, 4 do
+            for _, block in ipairs(nav:page().blocks) do
+                if block.text and block.text:find("^Elegiste") then streets[#streets + 1] = block.text end
+            end
+            nav:press({ id = "street_next" })
+        end
+        assert.are.equal(#record.review, #streets)
+        for _, review in ipairs(record.review) do
+            assert.is_number(review.equity)
+            assert.is_number(review.pot_odds)
+            assert.is_string(review.verdict)
+        end
+    end)
+
     it("tells what you saw of a character who sat at your table, and nothing about one who did not", function()
         local seen = game:records()[1].roster[2].character_id
         assert.is_true(api.load("character", { character_id = seen }).observed.hands >= 1)
