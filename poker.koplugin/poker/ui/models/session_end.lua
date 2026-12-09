@@ -35,7 +35,7 @@ function session_end.page(_, data, t)
         id = "session_end",
         blocks = blocks_of(t, data),
         footer = { { label = t("ui.session.continue"), style = "filled",
-            go = { reset = "home" } } },
+            go = { reset = data.over and "career_over" or "home" } } },
     }
 end
 
