@@ -1,0 +1,28 @@
+local registry = {}
+
+local NAMES = {
+    "home", "venue", "session_end", "career_over", "hall", "library", "character", "training", "drill", "stats",
+    "history", "hand", "settings",
+}
+
+local function keep_state(state)
+    return state
+end
+
+local function with_defaults(model)
+    return {
+        initial = model.initial,
+        page = model.page,
+        press = model.press or keep_state,
+    }
+end
+
+function registry.screens()
+    local out = {}
+    for _, name in ipairs(NAMES) do
+        out[name] = with_defaults(require("poker/ui/models/" .. name))
+    end
+    return out
+end
+
+return registry

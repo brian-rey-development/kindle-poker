@@ -1,0 +1,58 @@
+local ink = require("poker/ui/draw/ink")
+local typeset = require("poker/ui/draw/typeset")
+
+local util = {}
+
+local LINE_RATIO = 1.3
+local HAIRLINE = 1
+local INKS = { black = ink.BLACK, dark = ink.DARK, mid = ink.MID, light = ink.LIGHT, white = ink.WHITE }
+
+function util.shade(name)
+    return INKS[name or "black"]
+end
+
+function util.line_height(size)
+    return math.floor(size * LINE_RATIO + 0.5)
+end
+
+function util.baseline(top, line_h, size)
+    return top + math.floor((line_h + typeset.cap(size)) / 2)
+end
+
+function util.put(canvas, text, spec)
+    return canvas:text(text, {
+        x = spec.x, w = spec.w, align = spec.align or "left", baseline = spec.baseline, size = spec.size,
+        bold = spec.bold == true, ink = util.shade(spec.ink),
+    })
+end
+
+function util.hairline(canvas, l, x, y, w)
+    canvas:fill({ x = x, y = y, w = w, h = math.max(1, l.px(HAIRLINE)) }, ink.LIGHT)
+end
+
+function util.min_height(l, units)
+    return math.max(l.px(units), l.touch_min)
+end
+
+function util.wrap(canvas, text, size, bold, width, max_lines)
+    local lines = {}
+    for paragraph in (text .. "\n"):gmatch("(.-)\n") do
+        for _, line in ipairs(typeset.wrap(canvas, paragraph, size, bold, width, max_lines)) do
+            lines[#lines + 1] = line
+        end
+    end
+    if #lines > max_lines then lines = { unpack(lines, 1, max_lines) } end
+    return lines
+end
+
+function util.paint_lines(canvas, lines, rect, spec)
+    for index, line in ipairs(lines) do
+        local top = rect.y + (index - 1) * spec.line_h
+        util.put(canvas, line, {
+            x = rect.x, w = rect.w, align = spec.align, baseline = util.baseline(top, spec.line_h, spec.size),
+            size = spec.size, bold = spec.bold, ink = spec.ink,
+        })
+    end
+end
+
+return util

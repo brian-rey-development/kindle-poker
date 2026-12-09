@@ -10,9 +10,13 @@ local LINE_GAP = 8
 local GLYPH_BAR = 4
 local GLYPH_RATIO = 0.36
 
+local function edge_ink(control)
+    return control.disabled and ink.LIGHT or ink.BLACK
+end
+
 local function paint_body(canvas, l, control)
     local rect, radius, border = control.rect, l.px(RADIUS), l.px(BORDER)
-    canvas:round_fill(rect, radius, ink.BLACK)
+    canvas:round_fill(rect, radius, edge_ink(control))
     if control.style == "filled" then return end
     canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
         math.max(radius - border, 0), ink.WHITE)
@@ -52,7 +56,7 @@ local function draw_label(canvas, l, control, shade)
 end
 
 function buttons.draw(canvas, l, control)
-    local shade = control.style == "filled" and ink.WHITE or ink.BLACK
+    local shade = control.style == "filled" and ink.WHITE or edge_ink(control)
     paint_body(canvas, l, control)
     if control.glyph then
         draw_glyph(canvas, l, control, shade)

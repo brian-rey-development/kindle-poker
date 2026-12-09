@@ -1,0 +1,100 @@
+local demo_career = require("poker/ui/demo_career")
+local demo_records = require("poker/ui/demo_records")
+local stats = require("poker/ui/models/stats")
+
+local demo_gateway = {}
+
+local DEFAULT_PREFERENCES = { coach = true, pause = true }
+local MINIMUM_BUY_IN = 2000
+local DAYS = 14
+local SESSION = { bought_in = 10000, chips = 12850, hands = 47 }
+
+local function venue_by_id(id)
+    for _, venue in ipairs(demo_career.venues()) do
+        if venue.id == id then return venue end
+    end
+    return nil
+end
+
+local function characters_of(venue_id)
+    local out = {}
+    for _, character in ipairs(demo_career.characters()) do
+        for _, id in ipairs(character.venues) do
+            if id == venue_id then out[#out + 1] = character end
+        end
+    end
+    return out
+end
+
+local function character_by_id(id)
+    return demo_career.character_map()[id]
+end
+
+local function drill_data(args)
+    local drill = demo_records.drill(args.kind)
+    return { drill = drill, check = demo_records.check(drill) }
+end
+
+local function loaders(state)
+    local career = demo_career.career()
+    return {
+        home = function()
+            return { career = career, venues = demo_career.venues(), resume = demo_career.resume(), days = DAYS }
+        end,
+        venue = function(args)
+            return { venue = venue_by_id(args.venue_id), career = career, characters = characters_of(args.venue_id) }
+        end,
+        session_end = function()
+            return { venue = venue_by_id("club"), bought_in = SESSION.bought_in, chips = SESSION.chips,
+                hands = SESSION.hands, bankroll = career.bankroll + SESSION.chips }
+        end,
+        career_over = function()
+            return { summary = demo_career.over_summary(), characters = demo_career.character_map(),
+                minimum_buy_in = MINIMUM_BUY_IN }
+        end,
+        hall = function() return { careers = demo_career.hall(), characters = demo_career.character_map() } end,
+        library = function()
+            return { characters = demo_career.characters(), met = career.met, venues = demo_career.venues() }
+        end,
+        character = function(args)
+            local character = character_by_id(args.character_id)
+            return { character = character, profile = demo_career.profile_for(character),
+                record = career.met[character.id] }
+        end,
+        training = function() return { progress = { pot_odds = { done = 12, correct = 9 } } } end,
+        drill = drill_data,
+        stats = function()
+            return { metrics = demo_career.metrics(), series = stats.cumulative(demo_career.series()) }
+        end,
+        history = function() return { summaries = demo_career.summaries() } end,
+        hand = function() return { record = demo_records.hand_record() } end,
+        settings = function() return { preferences = state.preferences, language = "es" } end,
+    }
+end
+
+local function effects(state)
+    return {
+        sit = function(outcome) return { exit = true, result = { sit = outcome } } end,
+        resume = function() return { exit = true, result = { resume = true } } end,
+        new_career = function() return { reset = "home" } end,
+        next_drill = function(outcome)
+            return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
+        end,
+        set_preference = function(outcome) state.preferences[outcome.key] = outcome.value end,
+    }
+end
+
+function demo_gateway.new()
+    local state = { preferences = { coach = DEFAULT_PREFERENCES.coach, pause = DEFAULT_PREFERENCES.pause } }
+    local load_by_name = loaders(state)
+    return {
+        load = function(name, args)
+            local loader = load_by_name[name]
+            if not loader then return nil, { code = "unknown_screen", detail = name } end
+            return loader(args or {})
+        end,
+        effects = effects(state),
+    }
+end
+
+return demo_gateway

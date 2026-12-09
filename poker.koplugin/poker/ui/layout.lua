@@ -57,6 +57,8 @@ local function scaled(units, scale)
     return round(units * scale)
 end
 
+layout.scaled = scaled
+
 function layout.min_touch_px(dpi)
     return math.ceil(MIN_TOUCH_MM * dpi / MM_PER_INCH)
 end
@@ -161,6 +163,8 @@ local function card_metrics(scale)
     end
     return out
 end
+
+layout.card_metrics = card_metrics
 
 local function text_metrics(scale)
     local out = {}
