@@ -1,0 +1,66 @@
+local random_play = require("support/random_play")
+local ui_env = require("support/ui_env")
+
+random_play.install_evaluator()
+
+local SCREENS = {
+    { "home" }, { "venue", { venue_id = "bar" } }, { "career_over" }, { "hall" }, { "library" },
+    { "training" }, { "drill", { kind = "pot_odds" } }, { "stats" }, { "history" }, { "settings" },
+}
+local HANDS = 8
+
+describe("the gateway over a real game", function()
+    local game = ui_env.played_game(HANDS)
+    local api = ui_env.gateway(game)
+
+    it("builds every screen from what the game really holds", function()
+        for _, entry in ipairs(SCREENS) do
+            local page = ui_env.page(api, entry[1], entry[2])
+            assert.is_table(page.blocks, entry[1])
+        end
+    end)
+
+    it("shows the session that just ended, with the bankroll as it is now", function()
+        local page = ui_env.page(api, "session_end")
+        local values = {}
+        for _, block in ipairs(page.blocks) do
+            if block.kind == "fact" then values[block.label] = block.value end
+        end
+        assert.is_truthy(values["Tu banca ahora"])
+        assert.is_truthy(values["Manos jugadas"])
+    end)
+
+    it("lists the hands played, newest first, and opens one of them", function()
+        local summaries = api.load("history").summaries
+        assert.is_true(#summaries >= 2)
+        assert.is_true(summaries[1].id > summaries[2].id)
+        local hand = ui_env.page(api, "hand", { id = summaries[1].id })
+        assert.are.equal("hand", hand.id)
+        local missing, err = api.load("hand", { id = 99999 })
+        assert.is_nil(missing)
+        assert.are.equal("unknown_hand", err.code)
+    end)
+
+    it("tells what you saw of a character who sat at your table, and nothing about one who did not", function()
+        local seen = game:records()[1].roster[2].character_id
+        assert.is_true(api.load("character", { character_id = seen }).observed.hands >= 1)
+        local met = api.load("library").met
+        assert.is_not_nil(met[seen])
+        assert.are.equal(0, api.load("character", { character_id = "ch_100" }).observed.hands)
+    end)
+
+    it("saves a preference, starts a new career and leaves the hub for a table", function()
+        assert.is_nil(api.effects.set_preference({ key = "coach", value = true }))
+        assert.is_true(game:preferences().coach)
+        local sit = api.effects.sit({ venue_id = "bar", amount = 5000 })
+        assert.are.same({ exit = true, result = { sit = { venue_id = "bar", amount = 5000 } } }, sit)
+        assert.are.same({ reset = "home" }, api.effects.new_career({}))
+        assert.are.equal(0, game:career().hands)
+    end)
+
+    it("refuses a screen it does not know", function()
+        local data, err = api.load("nowhere")
+        assert.is_nil(data)
+        assert.are.equal("unknown_screen", err.code)
+    end)
+end)

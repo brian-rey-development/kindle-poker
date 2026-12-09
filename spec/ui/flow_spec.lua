@@ -3,7 +3,6 @@ local demo = require("support/demo/frames")
 local translator = require("support/demo/translator")
 local interaction = require("poker/ui/interaction")
 local layout = require("poker/ui/layout")
-local live_source = require("poker/ui/live_source")
 local presenter = require("poker/ui/presenter")
 local refresh = require("poker/ui/refresh")
 local svg_canvas = require("support/svg_canvas")
@@ -188,40 +187,4 @@ describe("drawing", function()
             end
         end)
     end
-end)
-
-describe("live source", function()
-    local function fake()
-        local calls = {}
-        local state = { to_act = 1, players = {}, log = {} }
-        local function record(name, ...)
-            calls[#calls + 1] = name
-            return ...
-        end
-        local api = {
-            current_hand = function() return state end,
-            finish_hand = function(session) return record("finish", session) end,
-            start_hand = function(session) return record("start", session, state, { { type = "hand_started" } }) end,
-        }
-        local driver = {
-            human_act = function(session, action) return record(action.type, session, { { type = "acted" } }) end,
-            advance = function(session, deps) return record("advance:" .. deps.budget_ms, session, {}) end,
-        }
-        local source = live_source.new({
-            session = { id = 1 }, api = api, driver = driver, clock = {}, budget_ms = 60,
-            legal = function() return { fold = true } end,
-            describe = function() return { roster = {} } end,
-        })
-        return source, calls
-    end
-
-    it("calls the driver for the human and for the bots, with the legal actions when it is the hero's turn", function()
-        local source, calls = fake()
-        local frame = source:human_act({ type = "call" })
-        assert.are.same({ fold = true }, frame.turn.legal)
-        assert.are.same({ { type = "acted" } }, frame.turn.pending_events)
-        source:advance()
-        source:next_hand()
-        assert.are.same({ "call", "advance:60", "finish", "start" }, calls)
-    end)
 end)

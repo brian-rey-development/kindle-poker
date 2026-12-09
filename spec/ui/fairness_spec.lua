@@ -1,0 +1,144 @@
+local live_source = require("poker/ui/live_source")
+local library = require("poker/ai/library")
+local play_env = require("support/play_env")
+local presenter = require("poker/ui/presenter")
+local random_play = require("support/random_play")
+local ui_env = require("support/ui_env")
+
+random_play.install_evaluator()
+
+local HIDDEN_KEYS = {
+    "nickname", "profile_id", "profile", "difficulty", "style", "reason", "tweaks", "character_id",
+}
+local HIDDEN_WORDS = { "rock", "tag", "lag", "station", "maniac", "nit", "fish", "whale" }
+local HANDS = 6
+local LINKS = { character_id = true }
+
+local function escaped(text)
+    return (text:gsub("%W", "%%%0"))
+end
+
+local function public_texts()
+    local texts, names = {}, {}
+    for _, character in ipairs(library.all()) do
+        texts[character.bio], names[#names + 1] = true, character.name
+    end
+    return texts, names
+end
+
+local PUBLIC_TEXTS, NAMES = public_texts()
+
+local function without_names(text)
+    for _, name in ipairs(NAMES) do
+        text = text:gsub(escaped(name), " ")
+    end
+    return text
+end
+
+local function has_word(text, word)
+    return text:lower():find("%f[%w]" .. escaped(word:lower()) .. "%f[%W]") ~= nil
+end
+
+local function hidden_words()
+    local words = {}
+    for _, character in ipairs(library.all()) do
+        words[#words + 1] = character.nickname
+        words[#words + 1] = character.profile_id
+    end
+    for _, word in ipairs(HIDDEN_WORDS) do words[#words + 1] = word end
+    return words
+end
+
+local WORDS = hidden_words()
+
+local function text_leaks(text)
+    if PUBLIC_TEXTS[text] then return {} end
+    local out, stripped = {}, without_names(text)
+    for _, word in ipairs(WORDS) do
+        if has_word(stripped, word) then out[#out + 1] = "text " .. text .. " has " .. word end
+    end
+    return out
+end
+
+local function leaks_in(value, allowed)
+    local found = ui_env.flatten(value)
+    local leaks = {}
+    for _, key in ipairs(HIDDEN_KEYS) do
+        if found.keys[key] and not (allowed or {})[key] then leaks[#leaks + 1] = "key " .. key end
+    end
+    for _, text in ipairs(found.texts) do
+        for _, leak in ipairs(text_leaks(text)) do leaks[#leaks + 1] = leak end
+    end
+    return leaks
+end
+
+local function table_models(hands)
+    local game = play_env.new_game(play_env.backend(20000))
+    local run = assert(game:sit("bar", 5000))
+    local source = live_source.new(run, function() return true end)
+    local policy = play_env.policy(21, "mixed")
+    local models = {}
+    local function snapshot(frame)
+        models[#models + 1] = presenter.table_model(frame.session, frame.state,
+            { t = ui_env.t, coach = true, amounts = "money" }, frame.turn)
+    end
+    for _ = 1, hands do
+        local frame = source:open()
+        snapshot(frame)
+        while frame.state.to_act ~= nil do
+            frame = frame.turn.legal and source:human_act(policy.choose(frame.turn.legal)) or source:advance()
+            snapshot(frame)
+        end
+        if not source:next_hand() then break end
+    end
+    return models
+end
+
+describe("what the player is allowed to know", function()
+    it("shows opponents at the table by name only, through whole hands", function()
+        local models = table_models(HANDS)
+        assert.is_true(#models > HANDS)
+        for _, model in ipairs(models) do
+            assert.are.same({}, leaks_in(model))
+            for _, seat in ipairs(model.seats) do assert.is_string(seat.name) end
+        end
+    end)
+
+    it("keeps the bot's reason out of every event the table receives", function()
+        local game = play_env.new_game(play_env.backend(20000))
+        local run = assert(game:sit("bar", 5000))
+        local source = live_source.new(run, function() return false end)
+        for _ = 1, 30 do
+            local frame = source:advance()
+            for _, event in ipairs(frame.turn.pending_events) do assert.is_nil(event.reason) end
+            if frame.turn.legal then break end
+        end
+    end)
+
+    it("keeps the library and every character card free of nickname, profile and difficulty", function()
+        local game = ui_env.played_game(HANDS)
+        local api = ui_env.gateway(game)
+        assert.are.same({}, leaks_in(ui_env.page(api, "library"), LINKS))
+        for _, character in ipairs(library.all()) do
+            local page = ui_env.page(api, "character", { character_id = character.id })
+            assert.are.same({}, leaks_in(page, LINKS), character.id)
+        end
+    end)
+
+    it("hands the screens a character without the hidden fields", function()
+        local api = ui_env.gateway(ui_env.played_game(1))
+        local data = api.load("library")
+        for _, character in ipairs(data.characters) do
+            for _, key in ipairs({ "nickname", "profile_id", "difficulty", "tweaks" }) do
+                assert.is_nil(character[key], key)
+            end
+        end
+    end)
+
+    it("saves no profile or reason in the hand history", function()
+        local game = ui_env.played_game(HANDS)
+        for _, record in ipairs(game:records()) do
+            assert.are.same({}, leaks_in({ record.roster, record.events }, LINKS))
+        end
+    end)
+end)
