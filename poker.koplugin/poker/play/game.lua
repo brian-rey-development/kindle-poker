@@ -1,5 +1,5 @@
 local career = require("poker/career/career")
-local history = require("poker/stats/history")
+local history_store = require("poker/play/history_store")
 local metrics = require("poker/stats/metrics")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
@@ -33,7 +33,7 @@ end
 function game.new(deps)
     local self = setmetatable({ deps = deps, store = store_module.new(deps.storage) }, Game)
     self.doc = self.store:load_career() or fresh_doc(deps)
-    self.history = self.store:load_history()
+    self.history = history_store.new(deps.storage)
     self.hall = self.store:load_hall()
     self.settings = self.store:load_settings()
     self:recover()
@@ -214,24 +214,17 @@ function Game:is_over()
 end
 
 function Game:new_career()
-    self.history = history.new()
-    self.store:save_history(self.history)
+    self.history:reset()
     self.doc = fresh_doc(self.deps)
     self.store:save_career(self.doc)
 end
 
 function Game:append_history(record)
-    local records = self.history.records
-    local last = records[#records]
-    if last and last.id == record.id then
-        return
-    end
-    self.history = history.append(self.history, record)
-    self.store:save_history(self.history)
+    return self.history:append(record)
 end
 
 function Game:records()
-    local out, records = {}, self.history.records
+    local out, records = {}, self.history:records()
     for index = #records, 1, -1 do
         out[#out + 1] = records[index]
     end
@@ -239,7 +232,7 @@ function Game:records()
 end
 
 function Game:record(id)
-    for _, record in ipairs(self.history.records) do
+    for _, record in ipairs(self.history:records()) do
         if record.id == id then
             return record
         end
@@ -247,7 +240,7 @@ function Game:record(id)
 end
 
 function Game:observed(character_id)
-    return metrics.observed(self.history.records, character_id)
+    return metrics.observed(self.history:records(), character_id)
 end
 
 function Game:hall_entries()

@@ -55,6 +55,10 @@ function memory_storage.new(files)
         backend.saves = backend.saves + 1
         return true
     end
+    function backend.remove(name)
+        backend.files[name] = nil
+        return true
+    end
     return backend
 end
 
