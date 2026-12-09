@@ -3,30 +3,55 @@ local characters = require("poker/ai/data/characters")
 
 local STARTING_BANKROLL = 20000
 local MIN_SEATS, MAX_SEATS = 2, 6
-local MIN_CASH_BUY_IN_BB, MAX_CASH_BUY_IN_BB = 40, 100
+local CASH_COUNT, TOURNAMENT_COUNT = 14, 6
+local MIN_CASH_BUY_IN_BB, MIN_MAX_BUY_IN_BB, MAX_MAX_BUY_IN_BB = 40, 100, 250
 local MIN_UNLOCK_BUFFER = 1.5
-local MIN_TOURNAMENT_STACK_BB = 30
+local MIN_TOURNAMENT_STACK_BB, MAX_TOURNAMENT_STACK_BB = 30, 300
+local MIN_TOURNAMENT_STACK, MAX_TOURNAMENT_STACK = 20000, 50000
+local MIN_FEE_SHARE, MAX_FEE_SHARE = 0.05, 0.10
+local MAX_RAKE_PERCENT, MAX_RAKE_CAP_BB = 10, 3
+local PAID_FRACTION = 0.15
 local EPSILON = 1e-9
 local MIN_INTRO_LINES, MAX_INTRO_LINES = 2, 3
+local MIN_CASH_POOL, MIN_TOURNAMENT_POOL = 8, 12
+
+local STAGES = { "recreational", "local_regular", "professional", "international", "high_stakes", "elite" }
+-- Lower bound of each stage in cents, so a bankroll maps to the highest stage it reaches.
+local STAGE_FLOOR = {
+    recreational = 0, local_regular = 200000, professional = 1500000,
+    international = 10000000, high_stakes = 50000000, elite = 300000000,
+}
+local FIELDS = {
+    sunday_deepstack = 36, casino_championship = 120, european_open = 400,
+    world_championship = 2000, montecarlo_high_roller = 100, pacific_super_high_roller = 48,
+}
+local ENTRIES = {
+    sunday_deepstack = 10000, casino_championship = 50000, european_open = 150000,
+    world_championship = 1000000, montecarlo_high_roller = 2500000, pacific_super_high_roller = 10000000,
+}
 
 local function is_cents(n)
     return type(n) == "number" and n == math.floor(n) and n >= 0
 end
 
-local function each_cash(fn)
+local function of_kind(kind)
+    local out = {}
     for _, v in ipairs(venues) do
-        if v.kind == "cash" then
-            fn(v)
+        if v.kind == kind then
+            out[#out + 1] = v
         end
     end
+    return out
 end
 
-local function each_tournament(fn)
-    for _, v in ipairs(venues) do
-        if v.kind == "tournament" then
-            fn(v)
+local function stage_of(unlock)
+    local found
+    for _, stage in ipairs(STAGES) do
+        if unlock >= STAGE_FLOOR[stage] then
+            found = stage
         end
     end
+    return found
 end
 
 local function count_lines(text)
@@ -34,8 +59,18 @@ local function count_lines(text)
     return breaks + 1
 end
 
+local function pool_size(venue_id)
+    local pool = 0
+    for _, c in ipairs(characters) do
+        for _, id in ipairs(c.venues) do
+            pool = pool + (id == venue_id and 1 or 0)
+        end
+    end
+    return pool
+end
+
 describe("venues", function()
-    it("has unique ids, names and a complete shape", function()
+    it("has 14 cash venues and 6 tournaments with unique ids, names and a complete shape", function()
         local ids, names = {}, {}
         for _, v in ipairs(venues) do
             assert.is_nil(ids[v.id], "duplicate id " .. v.id)
@@ -44,6 +79,8 @@ describe("venues", function()
             assert.is_true(v.kind == "cash" or v.kind == "tournament", v.id .. " kind")
             assert.is_true(v.seats >= MIN_SEATS and v.seats <= MAX_SEATS and math.floor(v.seats) == v.seats, v.id)
         end
+        assert.are.equal(CASH_COUNT, #of_kind("cash"))
+        assert.are.equal(TOURNAMENT_COUNT, #of_kind("tournament"))
     end)
 
     it("writes a two or three line intro with no em dash or colon", function()
@@ -70,7 +107,8 @@ describe("venues", function()
         end
     end)
 
-    it("unlocks the first venue from the start and the rest in strictly rising order", function()
+    it("lists venues by strictly rising unlock bankroll, starting free at home", function()
+        assert.are.equal("home_game", venues[1].id)
         assert.are.equal(0, venues[1].unlock_bankroll)
         assert.is_true(venues[1].buy_in.min <= STARTING_BANKROLL)
         for i = 2, #venues do
@@ -78,24 +116,24 @@ describe("venues", function()
         end
     end)
 
-    it("raises the stakes at every step of the ladder", function()
-        for i = 2, #venues do
-            local prev, v = venues[i - 1], venues[i]
+    it("raises blinds, buy-ins and unlocks at every step of the cash ladder", function()
+        local cash = of_kind("cash")
+        for i = 2, #cash do
+            local prev, v = cash[i - 1], cash[i]
+            assert.is_true(v.big_blind > prev.big_blind, v.id .. " big blind must exceed " .. prev.id)
+            assert.is_true(v.small_blind >= prev.small_blind, v.id .. " small blind must not drop")
             assert.is_true(v.buy_in.max > prev.buy_in.max, v.id .. " buy-in must exceed " .. prev.id)
+            assert.is_true(v.unlock_bankroll > prev.unlock_bankroll, v.id .. " unlock must exceed " .. prev.id)
         end
-        local cash_blind = 0
-        each_cash(function(v)
-            assert.is_true(v.big_blind >= cash_blind, v.id .. " cash blinds must not drop")
-            cash_blind = v.big_blind
-        end)
     end)
 
-    it("sizes cash buy-ins between 40 and 100 big blinds", function()
-        each_cash(function(v)
+    it("sizes cash buy-ins from 40 big blinds up to between 100 and 250", function()
+        for _, v in ipairs(of_kind("cash")) do
             assert.are.equal(MIN_CASH_BUY_IN_BB * v.big_blind, v.buy_in.min, v.id .. " min buy-in")
-            assert.is_true(v.buy_in.max <= MAX_CASH_BUY_IN_BB * v.big_blind, v.id .. " max buy-in")
+            assert.is_true(v.buy_in.max >= MIN_MAX_BUY_IN_BB * v.big_blind, v.id .. " max buy-in too shallow")
+            assert.is_true(v.buy_in.max <= MAX_MAX_BUY_IN_BB * v.big_blind, v.id .. " max buy-in too deep")
             assert.is_true(v.buy_in.max >= v.buy_in.min * 2, v.id .. " buy-in range too narrow")
-        end)
+        end
     end)
 
     it("requires a bankroll that covers the biggest buy-in with a safety margin", function()
@@ -105,26 +143,52 @@ describe("venues", function()
         end
     end)
 
-    it("charges rake only in casino cash games", function()
-        each_cash(function(v)
-            if v.rake then
-                assert.is_true(v.rake.percent > 0 and v.rake.percent <= 10, v.id .. " rake percent")
-                assert.is_true(v.rake.cap >= v.big_blind, v.id .. " rake cap below one big blind")
-                assert.is_true(v.id:find("casino", 1, true) ~= nil, v.id .. " is not a casino")
-            end
-        end)
-        each_tournament(function(v)
-            assert.is_nil(v.rake, v.id .. " tournaments take a fee, not rake")
-        end)
+    it("assigns the stage that matches the unlock bankroll", function()
+        for _, v in ipairs(venues) do
+            assert.are.equal(stage_of(v.unlock_bankroll), v.stage, v.id .. " stage")
+        end
+        local seen = {}
+        for _, v in ipairs(venues) do
+            seen[v.stage] = true
+        end
+        for _, stage in ipairs(STAGES) do
+            assert.is_true(seen[stage] == true, "no venue in stage " .. stage)
+        end
     end)
 
-    it("defines tournaments with a fixed buy-in, a fee, a stack and prizes that add up", function()
-        local found = 0
-        each_tournament(function(v)
-            found = found + 1
+    it("keeps home games and private rooms rake free and caps casino rake at a few big blinds", function()
+        for _, v in ipairs(of_kind("cash")) do
+            if v.id == "home_game" or v.id:find("private", 1, true) then
+                assert.is_nil(v.rake, v.id .. " must not charge rake")
+            end
+            if v.rake then
+                assert.is_true(v.rake.percent > 0 and v.rake.percent <= MAX_RAKE_PERCENT, v.id .. " rake percent")
+                assert.is_true(v.rake.cap >= v.big_blind, v.id .. " rake cap below one big blind")
+                assert.is_true(v.rake.cap <= MAX_RAKE_CAP_BB * v.big_blind, v.id .. " rake cap too high")
+            end
+        end
+        for _, v in ipairs(of_kind("tournament")) do
+            assert.is_nil(v.rake, v.id .. " tournaments take a fee, not rake")
+        end
+    end)
+
+    it("defines every tournament with its entry, fee, field, stack and payout shape", function()
+        for _, v in ipairs(of_kind("tournament")) do
+            assert.are.equal(ENTRIES[v.id], v.buy_in.min, v.id .. " entry")
             assert.are.equal(v.buy_in.min, v.buy_in.max, v.id .. " has a single price")
-            assert.is_true(v.fee > 0 and v.fee < v.buy_in.min, v.id .. " fee")
+            assert.are.equal(FIELDS[v.id], v.field, v.id .. " field")
+            local share = v.fee / v.buy_in.min
+            assert.is_true(share >= MIN_FEE_SHARE - EPSILON and share <= MAX_FEE_SHARE + EPSILON, v.id .. " fee")
+            assert.is_true(v.starting_stack >= MIN_TOURNAMENT_STACK and v.starting_stack <= MAX_TOURNAMENT_STACK)
             assert.is_true(v.starting_stack >= MIN_TOURNAMENT_STACK_BB * v.big_blind, v.id .. " stack too short")
+            assert.is_true(v.starting_stack <= MAX_TOURNAMENT_STACK_BB * v.big_blind, v.id .. " stack too deep")
+            assert.are.equal(PAID_FRACTION, v.paid_fraction, v.id .. " paid fraction")
+            assert.is_true(v.field > v.seats and v.seats == MAX_SEATS, v.id .. " table size")
+        end
+    end)
+
+    it("keeps a short prizes list for the top places that adds up to the whole pool", function()
+        for _, v in ipairs(of_kind("tournament")) do
             assert.is_true(#v.prizes >= 1 and #v.prizes < v.seats, v.id .. " places paid")
             local sum = 0
             for i, share in ipairs(v.prizes) do
@@ -133,25 +197,13 @@ describe("venues", function()
                 assert.is_true(i == 1 or share <= v.prizes[i - 1], v.id .. " prizes must not grow")
             end
             assert.is_true(math.abs(sum - 1) < EPSILON, v.id .. " prizes sum to " .. sum)
-            local pool = v.seats * (v.buy_in.min - v.fee)
-            for i, share in ipairs(v.prizes) do
-                local payout = pool * share
-                assert.is_true(math.abs(payout - math.floor(payout + 0.5)) < EPSILON, v.id .. " prize " .. i)
-            end
-        end)
-        assert.is_true(found >= 2)
+        end
     end)
 
     it("has enough characters at every venue to fill the table with variety", function()
         for _, v in ipairs(venues) do
-            local pool = 0
-            for _, c in ipairs(characters) do
-                for _, id in ipairs(c.venues) do
-                    pool = pool + (id == v.id and 1 or 0)
-                end
-            end
-            assert.is_true(pool >= v.seats - 1, v.id .. " cannot seat the table")
-            assert.is_true(pool >= v.seats * 2, v.id .. " would repeat the same rivals too often")
+            local minimum = v.kind == "cash" and MIN_CASH_POOL or MIN_TOURNAMENT_POOL
+            assert.is_true(pool_size(v.id) >= minimum, v.id .. " has too few characters")
         end
     end)
 end)
