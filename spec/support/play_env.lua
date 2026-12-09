@@ -1,0 +1,113 @@
+-- Builds a whole game on the real modules with a text-file backend, a stepping clock and scripted players.
+local career = require("poker/career/career")
+local game = require("poker/play/game")
+local memory_storage = require("support/memory_storage")
+local rng = require("poker/core/rng")
+local venues = require("poker/career/venues")
+
+local play_env = {}
+
+local EPOCH = 1700000000
+local CLOCK_STEP_MS = 1
+local CAREER_SEED = 4242
+local TEST_BUDGETS = { bot_ms = 8, advise_ms = 10, review_ms = 10 }
+local HERO = 1
+local MAX_HANDS_GUARD = 400
+local MIXED_ROLLS = 10
+
+function play_env.stepping_clock()
+    local now = 0
+    return {
+        now_ms = function()
+            now = now + CLOCK_STEP_MS
+            return now
+        end,
+    }
+end
+
+function play_env.deps(backend, overrides)
+    local deps = {
+        storage = backend, clock = play_env.stepping_clock(), budgets = TEST_BUDGETS,
+        now = function() return EPOCH end, seed = function() return CAREER_SEED end,
+    }
+    for key, value in pairs(overrides or {}) do
+        deps[key] = value
+    end
+    return deps
+end
+
+function play_env.new_game(backend, overrides)
+    return game.new(play_env.deps(backend, overrides))
+end
+
+-- A saved career with the given bankroll, ready to be loaded by a new game. open_all unlocks every venue.
+function play_env.backend(bankroll, open_all)
+    local backend = memory_storage.new()
+    local saved = career.new(CAREER_SEED)
+    saved.bankroll, saved.peak_bankroll = bankroll, math.max(bankroll, saved.peak_bankroll)
+    for _, venue in ipairs(venues.all()) do
+        saved.unlocked_venues[venue.id] = open_all or venue.unlock_bankroll == 0
+    end
+    assert(backend.save("career", { version = 1, career = saved, started_at = EPOCH, runs = 0 }))
+    return backend
+end
+
+function play_env.rich_backend(bankroll)
+    return play_env.backend(bankroll, true)
+end
+
+local function raise_or_bet(legal)
+    local sized = legal.raise or legal.bet
+    return { type = legal.raise and "raise" or "bet", amount = sized.min }
+end
+
+local function mixed(legal, generator)
+    local roll = generator:next_int(MIXED_ROLLS)
+    local sized = legal.raise or legal.bet
+    if legal.check then
+        return (roll <= 2 and sized) and raise_or_bet(legal) or { type = "check" }
+    end
+    if roll == 1 then
+        return { type = "fold" }
+    end
+    if roll <= 3 and sized then
+        return raise_or_bet(legal)
+    end
+    return { type = legal.call and "call" or "fold" }
+end
+
+local function policy_over(generator, style)
+    return {
+        choose = function(legal)
+            if style == "shove" and legal.all_in then
+                return { type = "all_in" }
+            end
+            return mixed(legal, generator)
+        end,
+        fork = function()
+            return policy_over(rng.restore(generator:snapshot()), style)
+        end,
+    }
+end
+
+-- A scripted player with its own generator, so a spec can replay or fork it exactly.
+function play_env.policy(seed, style)
+    return policy_over(rng.new(seed), style)
+end
+
+function play_env.play_hand(run, policy)
+    run:advance()
+    local guard = MAX_HANDS_GUARD
+    while not run:hand_finished() and guard > 0 do
+        guard = guard - 1
+        assert(run:human_act(policy.choose(run:legal())))
+        run:advance()
+    end
+    assert(run:hand_finished(), "the hand did not end")
+end
+
+function play_env.hero_stack(run)
+    return run.session.seats[HERO].stack
+end
+
+return play_env

@@ -112,8 +112,10 @@ local function chosen_action(acted)
     return { type = acted.action, amount = sized and acted.to or nil }
 end
 
-local function review_frame(frame, record, seat, rng, clock, budget_ms)
-    local view = view_of.for_seat(frame.before, seat, record.roster)
+-- The view carries no roster on purpose: the review judges the hand with what the player could read, never with
+-- the hidden profile of a rival.
+local function review_frame(frame, seat, rng, clock, budget_ms)
+    local view = view_of.for_seat(frame.before, seat)
     local action = chosen_action(frame.acted)
     local analysis, err = ev.analyze(view, rng, clock, budget_ms, action.amount)
     if not analysis then
@@ -130,7 +132,7 @@ function analyze.review(hand_record, seat, rng, clock, budget_ms)
     local reviews = {}
     for _, frame in ipairs(frames) do
         if frame.acted and frame.acted.seat == seat then
-            local review, review_err = review_frame(frame, hand_record, seat, rng, clock, budget_ms)
+            local review, review_err = review_frame(frame, seat, rng, clock, budget_ms)
             if not review then
                 return nil, review_err
             end
