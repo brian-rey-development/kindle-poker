@@ -288,29 +288,61 @@ El entrenador estima la probabilidad de abandono de cada rival con `profiles.get
 ---@field version integer
 ---@field hand_number integer
 ---@field mode "cash"|"tournament"
----@field roster SeatInfo[]
----@field events Event[]           -- log completo, con todas las cartas y los motivos de los bots
+---@field id integer              -- único en toda la carrera
+---@field roster { seat, name, character_id? }[]   -- sin perfil ni dificultad de los rivales
+---@field events Event[]           -- log completo con las cartas, sin los motivos de los bots
 ---@field review DecisionReview[]? -- del humano, calculada al terminar la mano
 
+hand_record.build(id, hand, mode_kind, roster) --> HandRecord       copia, sin `reason` y sin números que un archivo no pueda guardar
+hand_record.with_review(record, review) --> HandRecord
 history.append(store, hand_record) --> store       buffer circular de 500 manos
 history.list(store, offset, limit) --> HandSummary[]
 history.replay(hand_record)  --> iterador de (HandState, Event)
 metrics.compute(hand_records, seat) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accuracy }
+metrics.observed(hand_records, character_id) --> { hands, vpip, pfr, af, wtsd }
 ```
 
-`coach_accuracy` se calcula con las revisiones guardadas y nunca vuelve a correr simulaciones.
+`coach_accuracy` se calcula con las revisiones guardadas y nunca vuelve a correr simulaciones. `metrics.observed` cuenta solo las manos en que ese personaje estuvo repartido y solo con lo que el jugador pudo ver, así que la pantalla de la librería nunca usa el perfil oculto.
 
 ## platform/
 
 ```lua
-storage.load(name)           --> table | nil       name = "settings" | "session" | "history"
+storage.load(name)           --> table | nil       name = [%w_]+, un archivo `poker/<name>.lua` en la carpeta de ajustes; un archivo dañado da nil
 storage.save(name, data)     --> true | nil, err   escritura atómica, archivo temporal y rename
+storage.remove(name)         --> true
 clock.now_ms()               --> number
 ```
 
+## play/
+
+`play/` es Lua puro, con el guardado, el reloj y la semilla inyectados, así que las specs ejercitan el mismo código que corre en el Kindle.
+
+```lua
+game.new({ storage, clock, now, seed, budgets? }) --> Game
+game:sit(venue_id, amount) --> Run | nil, err      descuenta el buy-in y guarda
+game:resume() --> Run | nil, err                    recupera la mesa; si está dañada devuelve las fichas a la banca
+game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, players }
+game:records() / game:record(id) / game:observed(character_id)
+game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money" }
+run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_review) / run:advice()
+```
+
+Archivos, todos con `version = 1`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto.
+
+| Archivo | Contenido |
+|---|---|
+| `career` | carrera, mesa en curso con su snapshot (se guarda después de cada acción), última sesión, drills y contadores |
+| `history` y `history_<n>` | anillo de manos en archivos de 10 manos, hasta 50 archivos, así que guardar una mano escribe unas 10 manos y nunca todo el anillo |
+| `hall` | salón de la fama, hasta 50 carreras |
+| `settings` | preferencias (entrenador, pausa, montos) |
+
+El dinero va primero. Al terminar una mano `Run:settle` guarda la banca y la mesa juntas, y recién después corren la revisión del entrenador y el historial. El entrenador en vivo y la revisión leen la mano con `view.for_seat` sin roster, así que `ranges.estimate` usa `profiles.unknown()` y nunca el perfil oculto del rival.
+
 ## ui/
 
-La interfaz consume los contratos anteriores y no expone nada a otras capas. `ui/app.lua` es el único módulo que conecta núcleo, rivales, entrenador y guardado. Las pantallas reciben datos ya preparados (`TableModel`) y nunca llaman al motor directamente.
+La interfaz consume los contratos anteriores y no expone nada a otras capas. `ui/app.lua` conecta `play/game` con las pantallas de KOReader a través de `ui/gateway.lua` (datos del hub), `ui/live_source.lua` (la mesa) y `ui/table_app.lua` (el controlador de la mesa). Las pantallas reciben datos ya preparados (`TableModel`) y nunca llaman al motor directamente. Todo callback de KOReader que corre lógica de juego pasa por `ui/guard.lua`: un error muestra un mensaje y deja lo guardado como estaba.
+
+Justicia. En la mesa un rival muestra solo su nombre. La librería muestra nombre, edad, origen, biografía, el récord del jugador y "Lo que viste", que sale de `metrics.observed`. El gateway entrega los personajes sin `nickname`, `profile_id`, `difficulty` ni `tweaks`, y `ui/live_source.lua` saca el `reason` de cada evento. `spec/ui/fairness_spec.lua` recorre los modelos de la mesa y de la librería buscando esos datos.
 
 ```lua
 ---@class TableModel               -- todo lo que la mesa necesita para dibujarse
