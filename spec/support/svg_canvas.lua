@@ -5,6 +5,11 @@ local BOLD_ADVANCE = 0.6
 local ASSET_NAMES = { [0] = "club", [1] = "diamond", [2] = "heart", [3] = "spade" }
 local ASSET_DIR = "poker.koplugin/poker/ui/assets/"
 
+local ANCHORS = {
+    left = { name = "start", share = 0 }, center = { name = "middle", share = 0.5 },
+    right = { name = "end", share = 1 },
+}
+
 local Canvas = {}
 Canvas.__index = Canvas
 
@@ -48,9 +53,11 @@ function Canvas:text(text, spec)
     if spec.align == "right" then x = spec.x + spec.w - width end
     self.texts[#self.texts + 1] = { text = text, x = x, width = width, baseline = spec.baseline, size = spec.size,
         limit = spec.w, box_x = spec.x, overflow = width > spec.w }
+    local anchor = ANCHORS[spec.align or "left"]
     self.parts[#self.parts + 1] = string.format(
-        '<text x="%d" y="%d" font-family="Noto Sans, Arial" font-size="%d" font-weight="%s" fill="%s">%s</text>',
-        x, spec.baseline, spec.size, spec.bold and "700" or "400", gray(spec.ink), escape(text))
+        '<text x="%g" y="%d" text-anchor="%s" font-family="Noto Sans, Arial" font-size="%d" font-weight="%s" '
+        .. 'fill="%s">%s</text>', spec.x + spec.w * anchor.share, spec.baseline, anchor.name, spec.size,
+        spec.bold and "700" or "400", gray(spec.ink), escape(text))
     return math.min(width, spec.w)
 end
 
@@ -66,10 +73,10 @@ function Canvas:to_svg()
         table.concat(self.parts))
 end
 
-function svg_canvas.new(width, height, project_root)
+function svg_canvas.new(width, height, project_root, asset_dir)
     return setmetatable({
         width = width, height = height, parts = {}, texts = {}, suits = {},
-        asset_dir = (project_root or ".") .. "/" .. ASSET_DIR,
+        asset_dir = asset_dir or ((project_root or ".") .. "/" .. ASSET_DIR),
     }, Canvas)
 end
 
