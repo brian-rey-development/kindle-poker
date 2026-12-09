@@ -1,0 +1,101 @@
+local fixture = require("fixtures/hand_headsup")
+local metrics = require("poker/stats/metrics")
+
+local HERO, BOT = 1, 2
+local BIG_BLIND = 50
+local EPSILON = 1e-9
+
+local function acted(seat, action, to)
+    return { type = "acted", seat = seat, action = action, to = to or 0, added = 0, stack_after = 0 }
+end
+
+local function flop()
+    return { type = "street_dealt", street = "flop", cards = { 0, 4, 8 } }
+end
+
+local function shown(seat)
+    return { type = "shown", seat = seat, cards = { 1, 5 }, hand_value = 1 }
+end
+
+local function hand(spec)
+    local events = {
+        { type = "hand_started", hand_number = 1, button = 1, stacks = { 10000, 10000 },
+            config = { seats = 2, small_blind = 25, big_blind = BIG_BLIND, ante = 0 } },
+        { type = "hole_dealt", seat = HERO, cards = { 2, 3 } },
+        { type = "hole_dealt", seat = BOT, cards = { 6, 7 } },
+    }
+    for _, event in ipairs(spec.events) do
+        events[#events + 1] = event
+    end
+    events[#events + 1] = { type = "hand_ended", stacks = { 10000 + spec.net, 10000 - spec.net } }
+    return { version = 1, hand_number = 1, mode = "cash", events = events,
+        roster = { { seat = HERO, name = "Vos" }, { seat = BOT, name = "Bot", profile_id = "tag" } },
+        review = spec.review }
+end
+
+local function review(verdicts)
+    local out = {}
+    for i, verdict in ipairs(verdicts) do
+        out[i] = { street = "preflop", verdict = verdict }
+    end
+    return out
+end
+
+local FOLDS_PREFLOP = hand({ events = { acted(HERO, "fold"), acted(BOT, "check") }, net = -25 })
+local CALLS_TO_SHOWDOWN = hand({
+    net = -300,
+    review = review({ "good", "mistake" }),
+    events = {
+        acted(HERO, "call", 50), acted(BOT, "check"), flop(), acted(BOT, "bet", 100), acted(HERO, "call", 100),
+        shown(HERO), shown(BOT),
+    },
+})
+local FOLDS_TO_RAISE = hand({
+    net = -50,
+    events = { acted(BOT, "raise", 100), acted(HERO, "fold") },
+})
+
+describe("metrics", function()
+    it("counts voluntary and raising preflop hands per hand dealt", function()
+        local records = { fixture.hand_record, FOLDS_PREFLOP, CALLS_TO_SHOWDOWN, FOLDS_TO_RAISE }
+        local result = metrics.compute(records, HERO)
+        assert.are.equal(4, result.hands)
+        assert.are.equal(2 / 4, result.vpip)
+        assert.are.equal(1 / 4, result.pfr)
+    end)
+
+    it("computes aggression after the flop and showdown rate over flops seen", function()
+        local result = metrics.compute({ fixture.hand_record, FOLDS_PREFLOP, CALLS_TO_SHOWDOWN }, HERO)
+        assert.are.equal(1 / 1, result.af)
+        assert.are.equal(1 / 2, result.wtsd)
+    end)
+
+    it("measures winnings in the big blind of each hand", function()
+        local records = { fixture.hand_record, CALLS_TO_SHOWDOWN }
+        local result = metrics.compute(records, HERO)
+        local expected = ((150 / BIG_BLIND) + (-300 / BIG_BLIND)) / 2 * 100
+        assert.is_true(math.abs(result.bb_per_100 - expected) < EPSILON)
+    end)
+
+    it("takes accuracy from stored reviews without any recomputation", function()
+        local result = metrics.compute({ fixture.hand_record, CALLS_TO_SHOWDOWN }, HERO)
+        assert.are.equal(3 / 4, result.coach_accuracy)
+        assert.are.equal(4, result.reviewed_decisions)
+    end)
+
+    it("has no accuracy before any review and stays finite with no hands", function()
+        local empty = metrics.compute({}, HERO)
+        assert.are.equal(0, empty.hands)
+        assert.are.equal(0, empty.bb_per_100)
+        assert.are.equal(0, empty.af)
+        assert.is_nil(empty.coach_accuracy)
+        assert.is_nil(metrics.compute({ FOLDS_PREFLOP }, HERO).coach_accuracy)
+    end)
+
+    it("ignores hands where the seat was not dealt in", function()
+        local sitting_out = hand({ events = {}, net = 0 })
+        sitting_out.events[2] = { type = "hole_dealt", seat = BOT, cards = { 6, 7 } }
+        table.remove(sitting_out.events, 3)
+        assert.are.equal(0, metrics.compute({ sitting_out }, HERO).hands)
+    end)
+end)
