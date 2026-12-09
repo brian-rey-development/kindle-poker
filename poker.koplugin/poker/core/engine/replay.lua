@@ -9,18 +9,20 @@ local function failure(code, detail)
     return nil, { code = code, detail = detail }
 end
 
+local function push_all(deck, used, cards)
+    for _, card in ipairs(cards) do
+        used[card] = true
+        deck[#deck + 1] = card
+    end
+end
+
+-- The engine deals the holes in seat order and then every street from the top of the deck.
 local function build_deck(events)
     local deck, used = {}, {}
-    local function push(cards)
-        for _, card in ipairs(cards) do
-            used[card] = true
-            deck[#deck + 1] = card
-        end
-    end
     for _, kind in ipairs({ "hole_dealt", "street_dealt" }) do
         for _, event in ipairs(events) do
             if event.type == kind then
-                push(event.cards)
+                push_all(deck, used, event.cards)
             end
         end
     end
