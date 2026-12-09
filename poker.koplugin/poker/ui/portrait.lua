@@ -4,25 +4,39 @@ local portrait = {}
 
 local LANDSCAPE_PARITY = 1
 
-function portrait.open(widget, setup)
+local original_rotation
+local holders = 0
+
+local function enter()
     local screen = Device.screen
     local rotation = screen:getRotationMode()
-    if rotation % 2 == LANDSCAPE_PARITY then
-        widget.restore_rotation = rotation
+    if holders == 0 and rotation % 2 == LANDSCAPE_PARITY then
+        original_rotation = rotation
         screen:setRotationMode(screen.DEVICE_ROTATED_UPRIGHT)
     end
+    holders = holders + 1
+end
+
+-- The reader's own orientation comes back when the last of our screens closes, so moving from one screen
+-- to the next never turns the display back and forth.
+function portrait.close(widget)
+    if not widget.portrait_held then return end
+    widget.portrait_held = nil
+    holders = holders - 1
+    if holders > 0 or not original_rotation then return end
+    local rotation = original_rotation
+    original_rotation = nil
+    Device.screen:setRotationMode(rotation)
+end
+
+function portrait.open(widget, setup)
+    enter()
+    widget.portrait_held = true
     local ok, err = xpcall(setup, debug.traceback, widget)
     if not ok then
         portrait.close(widget)
         error(err, 0)
     end
-end
-
-function portrait.close(widget)
-    local rotation = widget.restore_rotation
-    if not rotation then return end
-    widget.restore_rotation = nil
-    Device.screen:setRotationMode(rotation)
 end
 
 function portrait.ignore_rotation()

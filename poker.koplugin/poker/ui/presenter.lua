@@ -72,19 +72,11 @@ local function last_action(ctx, player, event, fresh)
     return nil
 end
 
-local function style_label(ctx, info)
-    if not info or not info.profile_id then return nil end
-    local key = "ui.profile." .. info.profile_id
-    local text = ctx.t(key)
-    return text ~= key and text or nil
-end
-
 local function seat_model(ctx, player, by_seat, shown, fresh)
     local info = ctx.roster[player.seat] or {}
     return {
         seat = player.seat,
         name = format.first_name(info.name or ctx.t("ui.seat.unknown")),
-        style = style_label(ctx, info),
         stack = player.stack,
         stack_text = ctx.fmt(player.stack),
         status = player.status,
@@ -249,7 +241,8 @@ end
 local function action_buttons(ctx, hero)
     local legal = ctx.turn.legal
     if is_over(ctx.state) then
-        return { { id = "next", label = ctx.t("ui.action.next_hand"), primary = true } }
+        local key = ctx.turn.session_over and "ui.action.finish" or "ui.action.next_hand"
+        return { { id = "next", label = ctx.t(key), primary = true } }
     end
     if not (legal and hero.to_act) then return {} end
     local out = { fold_button(ctx, legal) }
@@ -355,7 +348,7 @@ end
 local function labels_model(ctx)
     return {
         pot = ctx.t("ui.pot"), menu = ctx.t("ui.header.menu"),
-        back = ctx.t("ui.action.back"), demo = ctx.settings.demo and ctx.t("ui.demo") or nil,
+        back = ctx.t("ui.action.back"),
     }
 end
 

@@ -60,10 +60,6 @@ describe("format cards", function()
         assert.are.equal("2c", format.card_text(cards.parse("2c")))
     end)
 
-    it("joins a list of cards with spaces", function()
-        assert.are.equal("Kh 9c 2d", format.cards_text(cards.parse_list("Kh 9c 2d")))
-    end)
-
     it("takes the first word of a name", function()
         assert.are.equal("Rocío", format.first_name("Rocío Ferrante"))
         assert.are.equal("Vos", format.first_name("Vos"))

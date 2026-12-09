@@ -45,11 +45,12 @@ local function blank_totals()
     }
 end
 
-local function totals_of(records, seat)
+local function totals_of(records, seat_of)
     local totals = blank_totals()
     for _, record in ipairs(records) do
-        local f = facts.summarize(record.events, seat)
-        if f.dealt then
+        local seat = seat_of(record)
+        local f = seat and facts.summarize(record.events, seat)
+        if f and f.dealt then
             add_hand(totals, f)
             add_reviews(totals, record, seat)
         end
@@ -57,20 +58,47 @@ local function totals_of(records, seat)
     return totals
 end
 
--- af is aggressive actions over calls after the flop. Without any call it is the raw count of
--- aggressive actions, which keeps it finite. coach_accuracy is nil until a review exists.
-function metrics.compute(hand_records, seat)
-    local t = totals_of(hand_records, seat)
+local function fixed_seat(seat)
+    return function()
+        return seat
+    end
+end
+
+local function seat_of_character(character_id)
+    return function(record)
+        for _, info in ipairs(record.roster or {}) do
+            if info.character_id == character_id then
+                return info.seat
+            end
+        end
+    end
+end
+
+local function rates_of(t)
     return {
         hands = t.hands,
         vpip = ratio(t.vpip, t.hands),
         pfr = ratio(t.pfr, t.hands),
         af = t.aggressive / math.max(t.calls, 1),
         wtsd = ratio(t.showdowns, t.saw_flop),
-        bb_per_100 = ratio(t.big_blinds_won, t.hands) * PER_HUNDRED,
-        coach_accuracy = t.decisions > 0 and t.good / t.decisions or nil,
-        reviewed_decisions = t.decisions,
     }
+end
+
+-- af is aggressive actions over calls after the flop. Without any call it is the raw count of
+-- aggressive actions, which keeps it finite. coach_accuracy is nil until a review exists.
+function metrics.compute(hand_records, seat)
+    local t = totals_of(hand_records, fixed_seat(seat))
+    local out = rates_of(t)
+    out.bb_per_100 = ratio(t.big_blinds_won, t.hands) * PER_HUNDRED
+    out.coach_accuracy = t.decisions > 0 and t.good / t.decisions or nil
+    out.reviewed_decisions = t.decisions
+    return out
+end
+
+-- What the player could read about one character from the recorded hands, which only holds actions
+-- the player saw. Hands the character was not dealt into do not count.
+function metrics.observed(hand_records, character_id)
+    return rates_of(totals_of(hand_records, seat_of_character(character_id)))
 end
 
 return metrics

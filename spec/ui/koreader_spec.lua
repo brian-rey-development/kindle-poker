@@ -1,0 +1,200 @@
+local career_module = require("poker/career/career")
+local facts = require("poker/stats/facts")
+local koreader_stub = require("support/koreader_stub")
+local memory_storage = require("support/memory_storage")
+local play_env = require("support/play_env")
+local random_play = require("support/random_play")
+
+random_play.install_evaluator()
+
+local LANDSCAPE, UPRIGHT = 1, 0
+local MAX_TURNS = 40
+
+local function globals_now()
+    local keys = {}
+    for key in pairs(_G) do keys[key] = true end
+    return keys
+end
+
+local function leaked(before)
+    local out = {}
+    for key in pairs(_G) do
+        if not before[key] then out[#out + 1] = key end
+    end
+    return out
+end
+
+describe("the plugin on KOReader's screens", function()
+    local ko, app, flaky, before, owned
+    local backend = memory_storage.new()
+    local clock = play_env.stepping_clock()
+
+    setup(function()
+        ko = koreader_stub.install()
+        rawset(_G, "G_reader_settings", { readSetting = function() return "es_ES" end })
+        before = globals_now()
+        local env = play_env.deps(backend)
+        env.clock = { now_ms = function()
+            if flaky then error("clock broke") end
+            return clock.now_ms()
+        end }
+        env.language = "es"
+        app = require("poker/ui/app").open(env)
+    end)
+
+    teardown(function()
+        rawset(_G, "G_reader_settings", nil)
+    end)
+
+    local function press_any(window, ids)
+        for _, id in ipairs(ids) do
+            if ko.driver.tap(window, id) then return id end
+        end
+    end
+
+    local PASSIVE, TIGHT = { "check", "call", "fold" }, { "fold", "check", "call" }
+    local calls_every = 4
+    local turn_count = 0
+
+    local function play_turns(turns)
+        local window = ko.driver.top()
+        for _ = 1, turns do
+            ko.driver.run_tasks()
+            turn_count = turn_count + 1
+            if window.model.hand_over then
+                ko.driver.tap(window, "next")
+            elseif press_any(window, turn_count % calls_every == 0 and PASSIVE or TIGHT) then
+                ko.driver.tap(window, "accept")
+            end
+        end
+    end
+
+    it("opens the career hub in portrait with the screen turned upright", function()
+        local hub = ko.driver.top()
+        assert.are.equal("poker_page", hub.name)
+        assert.are.equal(UPRIGHT, ko.screen:getRotationMode())
+        assert.are.same({}, ko.messages)
+    end)
+
+    it("sits at the bar from the venue sheet and lands on the table", function()
+        local hub = ko.driver.top()
+        assert.is_true(ko.driver.tap(hub, function(control)
+            return control.go and control.go.args and control.go.args.venue_id == "bar"
+        end))
+        assert.is_true(ko.driver.tap(ko.driver.top(), "sit"))
+        local seat = ko.driver.top()
+        assert.are.equal("poker_table", seat.name)
+        assert.are.equal(1, #ko.windows)
+        local career = app.game:career()
+        owned = career.bankroll + career.seated.buy_in
+    end)
+
+    local function worth(game)
+        local career = game:career()
+        return career.bankroll + (career.seated and career.seated.buy_in or 0)
+    end
+
+    local function nets_of(records)
+        local total = 0
+        for _, record in ipairs(records) do total = total + facts.summarize(record.events, 1).net end
+        return total
+    end
+
+    it("plays hands, saving after every action, and keeps every chip", function()
+        local saves = backend.saves
+        play_turns(MAX_TURNS)
+        assert.is_true(backend.saves > saves)
+        assert.are.equal(owned, worth(app.game))
+    end)
+
+    it("survives a failing bot step with a message and leaves the saved game byte for byte as it was", function()
+        local window = ko.driver.top()
+        ko.driver.run_tasks()
+        flaky = true
+        assert.is_not_nil(press_any(window, PASSIVE))
+        ko.driver.tap(window, "accept")
+        local saved = backend.files.career
+        local shown = #ko.messages
+        ko.driver.run_tasks()
+        flaky = false
+        assert.is_true(#ko.messages > shown)
+        assert.is_truthy(ko.messages[#ko.messages]:find("Algo salió mal", 1, true))
+        assert.are.equal(saved, backend.files.career)
+        assert.are.equal(window, ko.driver.top())
+        play_turns(6)
+        assert.are.equal(owned, worth(app.game))
+    end)
+
+    it("rebuilds the table from the last save when settling a hand fails, and no chip is lost", function()
+        local original, shown = career_module.record_hand, #ko.messages
+        career_module.record_hand = function()
+            career_module.record_hand = original
+            error("settle broke")
+        end
+        local turns = 0
+        while #ko.messages == shown and turns < MAX_TURNS do
+            play_turns(1)
+            turns = turns + 1
+        end
+        career_module.record_hand = original
+        assert.is_true(#ko.messages > shown)
+        local reloaded = play_env.new_game(memory_storage.copy_of(backend))
+        assert.are.equal(owned, worth(reloaded))
+        assert.are.equal("poker_table", ko.driver.top().name)
+        play_turns(6)
+        assert.are.equal(owned, worth(app.game))
+    end)
+
+    it("draws again after the Kindle sleeps and wakes", function()
+        local window = ko.driver.top()
+        local drawn = ko.repaints
+        window:onSuspend()
+        window:onResume()
+        assert.is_true(ko.repaints > drawn)
+    end)
+
+    it("leaves from the menu to the session result and hands the original orientation back", function()
+        local window = ko.driver.top()
+        assert.is_true(ko.driver.tap(window, "menu"))
+        ko.driver.select(ko.driver.top(), "Salir de la mesa")
+        local result = ko.driver.top()
+        assert.are.equal("poker_page", result.name)
+        assert.is_nil(app.game:career().seated)
+        assert.are.equal(owned + nets_of(app.game:records()), app.game:career().bankroll)
+        assert.is_true(ko.driver.tap(result, function(control) return control.go and control.go.reset == "home" end))
+        assert.are.equal("home", ko.driver.top().nav:frame().name)
+        ko.driver.top():onBack()
+        assert.are.equal(0, #ko.windows)
+        assert.are.equal(LANDSCAPE, ko.screen:getRotationMode())
+        assert.are.same({}, leaked(before))
+    end)
+
+    local function open_app(storage)
+        local env = play_env.deps(storage)
+        env.language = "es"
+        return require("poker/ui/app").open(env)
+    end
+
+    local function sit_at_bar()
+        local hub = ko.driver.top()
+        ko.driver.tap(hub, function(control) return control.go and control.go.args
+            and control.go.args.venue_id == "bar" end)
+        ko.driver.tap(ko.driver.top(), "sit")
+    end
+
+    it("picks a table up where it was left after the app is killed mid hand", function()
+        local live = open_app(backend)
+        sit_at_bar()
+        play_turns(5)
+        local seated, hand = live.game:career().seated, live.game:resume_info().hand_number
+        local killed = memory_storage.copy_of(backend)
+        while ko.driver.top() do ko.driver.top():onClose() end
+        local reopened = open_app(killed)
+        assert.is_true(ko.driver.tap(ko.driver.top(), function(control)
+            return control.go and control.go.effect == "resume"
+        end))
+        assert.are.equal("poker_table", ko.driver.top().name)
+        assert.are.equal(seated.buy_in, reopened.game:career().seated.buy_in)
+        assert.is_true(reopened.game:resume_info().hand_number >= hand)
+    end)
+end)

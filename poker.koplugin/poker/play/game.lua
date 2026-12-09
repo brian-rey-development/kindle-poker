@@ -1,0 +1,272 @@
+local career = require("poker/career/career")
+local history_store = require("poker/play/history_store")
+local metrics = require("poker/stats/metrics")
+local rng = require("poker/core/rng")
+local session = require("poker/core/engine/session")
+local state = require("poker/career/state")
+local store_module = require("poker/play/store")
+local table_run = require("poker/play/table_run")
+local venues = require("poker/career/venues")
+
+local game = {}
+
+local SECONDS_PER_DAY = 86400
+local SEED_MIX = 31
+local RUN_STEP = 7919
+local CLEAR = {}
+
+local Game = {}
+Game.__index = Game
+
+local function copy_map(map)
+    local out = {}
+    for key, value in pairs(map) do
+        out[key] = value
+    end
+    return out
+end
+
+local function fresh_doc(deps)
+    return { career = career.new(deps.seed()), started_at = deps.now(), runs = 0 }
+end
+
+function game.new(deps)
+    local self = setmetatable({ deps = deps, store = store_module.new(deps.storage) }, Game)
+    self.doc = self.store:load_career() or fresh_doc(deps)
+    self.history = history_store.new(deps.storage)
+    self.hall = self.store:load_hall()
+    self.settings = self.store:load_settings()
+    self:recover()
+    return self
+end
+
+function Game:update(changes)
+    local doc = copy_map(self.doc)
+    for key, value in pairs(changes) do
+        if value == CLEAR then
+            doc[key] = nil
+        else
+            doc[key] = value
+        end
+    end
+    self.doc = doc
+    local ok, err = self.store:save_career(doc)
+    self.save_error = not ok and err or nil
+    return ok, err
+end
+
+function Game:commit(career_state, entry)
+    return self:update({ career = career_state or self.doc.career, table = entry })
+end
+
+function Game:career()
+    return self.doc.career
+end
+
+function Game:days()
+    local elapsed = math.max(0, self.deps.now() - self.doc.started_at)
+    return math.floor(elapsed / SECONDS_PER_DAY) + 1
+end
+
+function Game:summary()
+    local current = self.doc.career
+    local out = career.summary(current)
+    out.busted_by, out.days = copy_map(current.busted_by), self:days()
+    return out
+end
+
+function Game:archive()
+    local summary = self:summary()
+    for _, entry in ipairs(self.hall) do
+        if entry.id == summary.id then
+            return
+        end
+    end
+    self.hall = career.hall_add(self.hall, summary)
+    self.store:save_hall(self.hall)
+end
+
+local function settle_over(self, current, last_session)
+    local checked, over = career.check_over(current)
+    self:update({ career = checked, table = CLEAR, last_session = last_session or self.doc.last_session })
+    if over then
+        self:archive()
+    end
+end
+
+-- Chips that cannot go back to a table go back to the bankroll, so a damaged file never costs money.
+function Game:refund()
+    local current, seated = self.doc.career, self.doc.career.seated
+    if seated then
+        local amount = seated.kind == "cash" and seated.chips or seated.buy_in
+        current = state.raise_peak(state.without(state.with(current, { bankroll = current.bankroll + amount }),
+            "seated"))
+    end
+    settle_over(self, current)
+end
+
+function Game:recover()
+    local seated, entry = self.doc.career.seated, self.doc.table
+    if seated and (not entry or entry.venue_id ~= seated.venue_id) then
+        self:refund()
+    elseif entry and not seated then
+        self:update({ table = CLEAR })
+    end
+    if self.doc.career.over then
+        self:archive()
+    end
+end
+
+local function table_seed(career_state, run_id)
+    return career_state.seed * SEED_MIX + run_id * RUN_STEP
+end
+
+function Game:open_table(venue, amount)
+    local sat, err = career.sit(self.doc.career, venue.id, amount)
+    if not sat then
+        return nil, err
+    end
+    local run_id = self.doc.runs + 1
+    local seed = table_seed(sat, run_id)
+    local mode, roster = career.build_table(sat, venue.id, rng.derive(seed, "table"))
+    if not mode then
+        return nil, roster
+    end
+    local run, run_err = table_run.start(self, {
+        venue = venue, mode = mode, roster = roster, seed = seed, run_id = run_id, bought_in = amount,
+    })
+    if not run then
+        return nil, run_err
+    end
+    self:update({ career = sat, runs = run_id, table = run:entry() })
+    return run
+end
+
+function Game:sit(venue_id, amount)
+    local venue = venues.get(venue_id)
+    if self.doc.table then
+        return nil, { code = "table_open" }
+    end
+    if not venue then
+        return nil, { code = "unknown_venue", detail = venue_id }
+    end
+    return self:open_table(venue, amount)
+end
+
+function Game:resume_info()
+    local entry = self.doc.table
+    if not entry then
+        return nil
+    end
+    local venue, seated = venues.get(entry.venue_id), self.doc.career.seated
+    return {
+        venue_id = venue.id, venue_name = venue.name, chips = seated and seated.chips or 0,
+        hand_number = entry.snapshot.hand_number,
+    }
+end
+
+local function restored_run(self, entry)
+    local current = session.restore(entry.snapshot)
+    return current and table_run.restore(self, entry, current)
+end
+
+function Game:resume()
+    local entry = self.doc.table
+    if not entry then
+        return nil, { code = "no_table" }
+    end
+    local ok, run = pcall(restored_run, self, entry)
+    if not (ok and run) then
+        self:refund()
+        return nil, { code = "table_lost" }
+    end
+    if run:is_over() then
+        self:close_table(run)
+        return nil, { code = "session_over" }
+    end
+    return run
+end
+
+local function returned_chips(run, result)
+    if run.venue.kind == "tournament" then
+        return venues.payout(run.venue, result.placement)
+    end
+    return result.chips
+end
+
+function Game:close_table(run)
+    local result = run:close()
+    local left = career.leave(self.doc.career, run.venue.id, result.chips)
+    local last = {
+        venue_id = run.venue.id, bought_in = run.bought_in, chips = returned_chips(run, result),
+        hands = result.hands, placement = result.placement, players = result.players,
+    }
+    settle_over(self, left, last)
+    return last
+end
+
+function Game:last_session()
+    return self.doc.last_session
+end
+
+function Game:is_over()
+    return self.doc.career.over
+end
+
+function Game:new_career()
+    self.history:reset()
+    self.doc = fresh_doc(self.deps)
+    self.store:save_career(self.doc)
+end
+
+function Game:append_history(record)
+    return self.history:append(record)
+end
+
+function Game:records()
+    local out, records = {}, self.history:records()
+    for index = #records, 1, -1 do
+        out[#out + 1] = records[index]
+    end
+    return out
+end
+
+function Game:record(id)
+    for _, record in ipairs(self.history:records()) do
+        if record.id == id then
+            return record
+        end
+    end
+end
+
+function Game:observed(character_id)
+    return metrics.observed(self.history:records(), character_id)
+end
+
+function Game:hall_entries()
+    return self.hall
+end
+
+function Game:preferences()
+    return copy_map(self.settings.preferences)
+end
+
+function Game:set_preference(key, value)
+    if self.settings.preferences[key] == nil or type(value) ~= type(self.settings.preferences[key]) then
+        return nil, { code = "unknown_preference", detail = key }
+    end
+    self.settings.preferences[key] = value
+    return self.store:save_settings(self.settings)
+end
+
+function Game:drill_progress()
+    return self.settings.drills
+end
+
+function Game:note_drill(kind, correct)
+    local progress = self.settings.drills[kind] or { done = 0, correct = 0 }
+    self.settings.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
+    return self.store:save_settings(self.settings)
+end
+
+return game

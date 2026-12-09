@@ -12,7 +12,7 @@ local function row_of(t, summary)
         kind = "hand_row", hero = summary.hero, board = summary.board or {},
         net_text = net == 0 and t("ui.history.even") or common.signed_money(net),
         detail = t("ui.history.hand", { n = summary.hand_number }),
-        go = common.go("hand", { hand_number = summary.hand_number }),
+        go = common.go("hand", { id = summary.id }),
     }
 end
 

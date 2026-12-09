@@ -35,8 +35,4 @@ function intent.aggress(legal, total)
     return { type = legal.bet and "bet" or "raise", amount = amount }
 end
 
-function intent.can_aggress(legal)
-    return legal.bet ~= nil or legal.raise ~= nil or intent.shove(legal) ~= nil
-end
-
 return intent

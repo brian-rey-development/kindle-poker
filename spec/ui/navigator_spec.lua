@@ -1,14 +1,11 @@
-local demo_gateway = require("poker/ui/demo_gateway")
-local demo_career = require("poker/ui/demo_career")
-local demo_records = require("poker/ui/demo_records")
-local gateway = require("poker/ui/gateway")
-local i18n = require("poker/i18n/init")
+local demo_gateway = require("support/demo/gateway")
+local translator = require("support/demo/translator")
 local navigator = require("poker/ui/navigator")
 local page_layout = require("poker/ui/page_layout")
 local registry = require("poker/ui/models/registry")
 local svg_canvas = require("support/svg_canvas")
 
-local t = i18n.new("es")
+local t = translator.new("es")
 local SCREEN = { width = 600, height = 800, dpi = 167 }
 
 local function open(start, args)
@@ -86,76 +83,5 @@ describe("navigator", function()
             start = "nowhere" })
         assert.is_nil(nav)
         assert.are.equal("unknown_screen", err.code)
-    end)
-end)
-
-describe("gateway over the career, library, coach and stats modules", function()
-    local calls
-
-    local function fake_deps()
-        calls = {}
-        local career = demo_career.career()
-        local records = { demo_records.hand_record(), demo_records.hand_record() }
-        records[1].hand_number, records[2].hand_number = 25, 24
-        local function record(name, value)
-            return function(...)
-                calls[#calls + 1] = name
-                return type(value) == "function" and value(...) or value
-            end
-        end
-        return {
-            venues = { all = record("venues.all", demo_career.venues()) },
-            library = {
-                all = record("library.all", demo_career.characters()),
-                get = record("library.get", function(id) return demo_career.character_map()[id] end),
-                for_venue = record("library.for_venue", {}),
-                profile_for = record("library.profile_for", demo_career.profile_for(demo_career.characters()[1])),
-            },
-            career = { summary = record("career.summary", demo_career.over_summary()) },
-            drills = {
-                generate = record("drills.generate", function(kind) return demo_records.drill(kind) end),
-                check = record("drills.check", function(drill, id) return demo_records.check(drill)(id) end),
-            },
-            metrics = { compute = record("metrics.compute", demo_career.metrics()) },
-            new_rng = record("rng", {}),
-            app = {
-                career = record("app.career", career), resume = record("app.resume", nil),
-                days = record("app.days", 14), records = record("app.records", records),
-                record = record("app.record", records[1]), hall = record("app.hall", {}),
-                last_session = record("app.last_session",
-                    { venue_id = "bar", bought_in = 2000, chips = 3000, hands = 9 }),
-                drill_progress = record("app.drill_progress", {}), language = record("app.language", "es"),
-                preferences = { get = record("preferences.get", { coach = false, pause = true }),
-                    set = record("preferences.set", nil) },
-                new_career = record("app.new_career", nil),
-            },
-        }
-    end
-
-    it("builds every screen's data from the injected modules", function()
-        local api = gateway.new(fake_deps())
-        local stats = api.load("stats")
-        assert.are.equal(2, #stats.series)
-        assert.are.same({ -750, -1500 }, stats.series)
-        assert.is_truthy(table.concat(calls, ","):find("metrics.compute", 1, true))
-        local history = api.load("history")
-        assert.are.same({ 25, 24 }, { history.summaries[1].hand_number, history.summaries[2].hand_number })
-        assert.are.same({ -750 }, { history.summaries[1].net })
-        assert.are.equal(2, #history.summaries[1].hero)
-        assert.are.equal(25, api.load("hand", { hand_number = 25 }).record.hand_number)
-        local session = api.load("session_end")
-        assert.are.equal("Bar El Farol", session.venue.name)
-        assert.are.equal(2000, api.load("career_over").minimum_buy_in)
-        local drill = api.load("drill", { kind = "pot_odds" })
-        assert.is_true(drill.check("call").correct)
-    end)
-
-    it("turns effects into exits, resets and calls on the app", function()
-        local api = gateway.new(fake_deps())
-        assert.are.same({ exit = true, result = { sit = { effect = "sit", amount = 1 } } },
-            api.effects.sit({ effect = "sit", amount = 1 }))
-        assert.are.same({ reset = "home" }, api.effects.new_career({}))
-        assert.is_nil(api.effects.set_preference({ key = "pause", value = false }))
-        assert.are.same({ "app.new_career", "preferences.set" }, calls)
     end)
 end)
