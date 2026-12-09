@@ -1,0 +1,89 @@
+local layout = require("poker/ui/layout")
+
+local SCREENS = {
+    { name = "Kindle Basic 3", width = 600, height = 800, dpi = 167 },
+    { name = "Paperwhite 1072x1448", width = 1072, height = 1448, dpi = 300 },
+}
+
+local function span(boxes)
+    local first, last = boxes[1], boxes[#boxes]
+    return { x = first.x, y = first.y, w = last.x + last.w - first.x, h = first.h }
+end
+
+local function zones_of(l)
+    local out = { { "header", l.header }, { "pot", l.pot }, { "hero", l.hero.rect }, { "zone", l.zone },
+        { "board", span(l.board) } }
+    for index, seat in ipairs(l.seats) do
+        out[#out + 1] = { "seat" .. index, seat }
+    end
+    return out
+end
+
+local function overlaps(a, b)
+    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+local function inside_screen(box, l)
+    return box.x >= 0 and box.y >= 0 and box.x + box.w <= l.width and box.y + box.h <= l.height
+end
+
+local function compute(screen, opponents)
+    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
+end
+
+describe("layout", function()
+    for _, screen in ipairs(SCREENS) do
+        for opponents = 1, 5 do
+            it(screen.name .. " with " .. opponents .. " opponents has no overlaps and stays on screen", function()
+                local l = compute(screen, opponents)
+                local zones = zones_of(l)
+                for index, entry in ipairs(zones) do
+                    assert.is_true(inside_screen(entry[2], l), entry[1] .. " leaves the screen")
+                    for other = index + 1, #zones do
+                        local other_name = zones[other][1]
+                        assert.is_false(overlaps(entry[2], zones[other][2]), entry[1] .. " overlaps " .. other_name)
+                    end
+                end
+            end)
+        end
+
+        it(screen.name .. " keeps every action button at least 9 mm tall", function()
+            local l = compute(screen, 5)
+            assert.is_true(l.bar.h >= l.touch_min)
+            assert.is_true(l.sizing_quick.h >= l.touch_min)
+            assert.is_true(l.sizing_controls.h >= l.touch_min)
+        end)
+
+        it(screen.name .. " fits the sizing bar inside the bottom zone without touching the hero", function()
+            local l = compute(screen, 5)
+            assert.is_false(overlaps(l.sizing_quick, l.sizing_controls))
+            assert.is_true(l.sizing_controls.y + l.sizing_controls.h <= l.zone.y + l.zone.h)
+            assert.is_true(l.sizing_quick.y >= l.zone.y)
+            assert.is_true(l.hero.rect.y + l.hero.rect.h <= l.zone.y)
+        end)
+
+        it(screen.name .. " keeps the hero cards beside the hero info", function()
+            local l = compute(screen, 2)
+            local last = l.hero.cards[2]
+            assert.is_true(last.x + last.w < l.hero.info.x)
+            assert.is_true(l.hero.info.x + l.hero.info.w <= l.width)
+        end)
+    end
+
+    it("computes 9 mm as 60 px at 167 ppi and 107 px at 300 ppi", function()
+        assert.are.equal(60, layout.min_touch_px(167))
+        assert.are.equal(107, layout.min_touch_px(300))
+    end)
+
+    it("splits a row by weights with gaps and no leftover pixels", function()
+        local cells = layout.row({ x = 10, y = 0, w = 568, h = 72 }, { 1, 1.4, 1 }, 12)
+        assert.are.equal(3, #cells)
+        assert.are.equal(10, cells[1].x)
+        assert.are.equal(578, cells[3].x + cells[3].w)
+        assert.is_true(cells[2].w > cells[1].w)
+    end)
+
+    it("rejects an opponent count the table cannot seat", function()
+        assert.has_error(function() compute(SCREENS[1], 6) end)
+    end)
+end)

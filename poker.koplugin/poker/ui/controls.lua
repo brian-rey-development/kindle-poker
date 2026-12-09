@@ -1,0 +1,81 @@
+local layout = require("poker/ui/layout")
+
+local controls = {}
+
+local PRIMARY_WEIGHT = 1.4
+local SECONDARY_WEIGHT = 1
+local SIZING_WEIGHTS = { 1.3, 0.8, 2.7, 0.8 }
+local CONFIRM_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT }
+
+local function style_of(primary)
+    return primary and "filled" or "outline"
+end
+
+local function action_controls(l, model)
+    local weights = {}
+    for index, button in ipairs(model.actions) do
+        weights[index] = button.primary and PRIMARY_WEIGHT or SECONDARY_WEIGHT
+    end
+    local cells = layout.row(l.bar, weights, l.gap)
+    local out = {}
+    for index, button in ipairs(model.actions) do
+        out[index] = { id = button.id, rect = cells[index], label = button.label, detail = button.detail,
+            style = style_of(button.primary), button = button }
+    end
+    return out
+end
+
+local function quick_controls(l, sizing, chosen)
+    local weights = {}
+    for index = 1, #sizing.options do weights[index] = SECONDARY_WEIGHT end
+    local cells = layout.row(l.sizing_quick, weights, l.gap)
+    local out = {}
+    for index, option in ipairs(sizing.options) do
+        out[index] = { id = "size", rect = cells[index], label = option.label, detail = option.detail,
+            style = style_of(option.total == chosen.total), total = option.total, compact = true }
+    end
+    return out
+end
+
+local function sizing_controls(l, model, state)
+    local sizing = model.sizing
+    local chosen = sizing.describe(state.total)
+    local out = quick_controls(l, sizing, chosen)
+    local cells = layout.row(l.sizing_controls, SIZING_WEIGHTS, l.gap)
+    out[#out + 1] = { id = "back", rect = cells[1], label = model.labels.back, style = "outline" }
+    out[#out + 1] = { id = "step_down", rect = cells[2], glyph = "minus", style = "outline" }
+    out[#out + 1] = { id = "sizing_confirm", rect = cells[3], label = chosen.label, detail = chosen.detail,
+        style = "filled" }
+    out[#out + 1] = { id = "step_up", rect = cells[4], glyph = "plus", style = "outline" }
+    return out
+end
+
+local function confirm_controls(l, model, state)
+    local cells = layout.row(l.bar, CONFIRM_WEIGHTS, l.gap)
+    return {
+        { id = "back", rect = cells[1], label = model.labels.back, style = "outline" },
+        { id = "accept", rect = cells[2], label = state.confirm.accept, style = "filled" },
+    }
+end
+
+function controls.build(l, model, state)
+    local out
+    if state.mode == "sizing" and model.sizing then
+        out = sizing_controls(l, model, state)
+    elseif state.mode == "confirm" then
+        out = confirm_controls(l, model, state)
+    else
+        out = action_controls(l, model)
+    end
+    out[#out + 1] = { id = "menu", rect = l.menu, label = model.labels.menu, style = "text" }
+    return out
+end
+
+function controls.at(list, x, y)
+    for _, control in ipairs(list) do
+        if layout.contains(control.rect, x, y) then return control end
+    end
+    return nil
+end
+
+return controls
