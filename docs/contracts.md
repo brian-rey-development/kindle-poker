@@ -162,6 +162,7 @@ Las garantías del motor se verifican con tests de propiedades. Las fichas total
 ---@field seat integer
 ---@field name string
 ---@field profile_id string?        -- nil para el humano
+---@field character_id string?      -- nil para el humano
 ---@field difficulty "easy"|"normal"|"hard"?
 
 ---@class ModeConfig
@@ -177,6 +178,7 @@ session.new(mode_config, roster, seed) --> Session
 session.start_hand(s)        --> Session, HandState, Event[]
 session.finish_hand(s, state) --> Session, Event[]
 session.rebuy(s, seat)       --> Session, Event[] | nil, err
+session.seat(s, seat_info, stack) --> Session, Event[]   sienta un jugador en un asiento libre
 session.current_hand(s)      --> HandState?
 session.with_hand(s, state)  --> Session          guarda la mano en curso dentro de la sesión
 session.snapshot(s)          --> table            incluye la mano en curso, el roster y los generadores
@@ -184,17 +186,17 @@ session.restore(t)           --> Session | nil, err
 
 modes.cash.config(opts)      --> ModeConfig
 modes.tournament.config(opts) --> ModeConfig
-modes.roster.build(mode_config, choices, rng) --> SeatInfo[]   nombres, perfiles y dificultad
 ```
 
-Los asientos conservan su número toda la sesión. Un asiento eliminado queda con estado `"out"` y se saltea. En cash, `replace_busted` pone un rival nuevo en el mismo asiento al empezar la mano siguiente. En una mesa de menos de 6, los asientos van de 1 a `seats`.
+Los asientos conservan su número toda la sesión. Un asiento eliminado queda con estado `"out"` y se saltea. En cash con `replace_busted`, `finish_hand` emite `seat_opened` y quien maneja la mesa sienta a un personaje nuevo con `session.seat`. El motor no conoce la librería de personajes. En una mesa de menos de 6, los asientos van de 1 a `seats`.
 
 Eventos de sesión, que `finish_hand` y `rebuy` devuelven.
 
 | type | datos |
 |---|---|
 | `eliminated` | `seat`, `placement` (en torneo) |
-| `replaced` | `seat`, `seat_info` |
+| `seat_opened` | `seat` |
+| `seated` | `seat`, `seat_info`, `stack` |
 | `rebought` | `seat`, `amount` |
 | `level_up` | `level`, `small_blind`, `big_blind`, `ante` |
 | `game_over` | `placement` del humano, `winner_seat` |
