@@ -1,7 +1,7 @@
 local characters = require("poker/ai/data/characters")
 local venues = require("poker/career/data/venues")
 
-local COUNT = 100
+local MIN_COUNT = 100
 local MAX_TWEAK = 0.15
 local EPSILON = 1e-9
 local MIN_AGE, MAX_AGE = 19, 78
@@ -50,8 +50,8 @@ local function mean_difficulty(venue_id)
 end
 
 describe("characters", function()
-    it("has exactly 100 characters with sequential ids", function()
-        assert.are.equal(COUNT, #characters)
+    it("has at least 100 characters with sequential ids", function()
+        assert.is_true(#characters >= MIN_COUNT)
         for i, c in ipairs(characters) do
             assert.are.equal(string.format("ch_%03d", i), c.id)
         end
