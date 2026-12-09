@@ -8,13 +8,6 @@ local FIRST_MET_VENUES = { bar = true, club = true, casino_1_2 = true }
 local MET_LIMIT = 16
 local SERIES_HANDS = 320
 local LCG_MUL, LCG_ADD, LCG_MOD = 1103515245, 12345, 2147483648
-local BASE_PROFILES = {
-    rock = { vpip = 0.14, aggression = 0.35, bluff = 0.05, call_down = 0.3, fold_to_pressure = 0.7, tilt = 0.1 },
-    tag = { vpip = 0.22, aggression = 0.7, bluff = 0.15, call_down = 0.3, fold_to_pressure = 0.5, tilt = 0.2 },
-    lag = { vpip = 0.38, aggression = 0.75, bluff = 0.3, call_down = 0.4, fold_to_pressure = 0.3, tilt = 0.3 },
-    station = { vpip = 0.5, aggression = 0.2, bluff = 0.08, call_down = 0.8, fold_to_pressure = 0.2, tilt = 0.2 },
-    maniac = { vpip = 0.65, aggression = 0.9, bluff = 0.4, call_down = 0.5, fold_to_pressure = 0.1, tilt = 0.5 },
-}
 local HAND_SAMPLES = {
     { "Qh Qc", "Kh 9c 2d 2s 7d" }, { "As Kd", "7c 8d 9h" }, { "9s 9d", "Ad Kc 2h" }, { "Jh Td", "Js 4c 4d Th" },
     { "Ac 5c", "Kc 8c 2c 9d" }, { "8h 7h", "" }, { "Kc Kd", "Qs 7d 3h" }, { "6s 6d", "Ah 9c 5d 5h Tc" },
@@ -62,12 +55,8 @@ function demo_career.resume()
     return { venue_id = "club", venue_name = "Club Social 9 de Julio", chips = 9840, hand_number = 24 }
 end
 
-function demo_career.profile_for(character)
-    local profile = {}
-    for key, value in pairs(BASE_PROFILES[character.profile_id]) do
-        profile[key] = math.max(0, math.min(1, value + (character.tweaks[key] or 0)))
-    end
-    return profile
+function demo_career.observed()
+    return { hands = 18, vpip = 0.33, pfr = 0.22, af = 2.1, wtsd = 0.28 }
 end
 
 function demo_career.hall()

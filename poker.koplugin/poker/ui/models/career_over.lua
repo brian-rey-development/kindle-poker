@@ -20,7 +20,7 @@ local function buster_value(t, data)
     local id, count = career_over.top_buster(data.summary.busted_by)
     local character = id and data.characters[id]
     if not character then return t("ui.over.nobody") end
-    return t("ui.over.buster_value", { name = character.nickname, times = common.count(t, "ui.count.times", count) })
+    return t("ui.over.buster_value", { name = character.name, times = common.count(t, "ui.count.times", count) })
 end
 
 local function fact(label, value, before)
