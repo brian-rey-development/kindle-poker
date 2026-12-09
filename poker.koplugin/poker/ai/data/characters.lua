@@ -1,707 +1,743 @@
 local characters = {
     {
         id = "ch_001", name = "Hugo Pereyra", nickname = "El Contador", age = 71, origin = "Rosario, Argentina",
-        bio = "Contador jubilado que todavía anota cada gasto en una libreta, fichas incluidas. "
-            .. "Solo entra con pares altos y tira todo lo demás sin pestañear.",
+        bio = "Fue contador de una cooperativa agraria y todavía anota cada gasto, hasta el café, en hojas "
+            .. "cuadriculadas. "
+            .. "Camina por la costanera de Rosario con el diario bajo el brazo.",
         profile_id = "rock", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = -0.06, fold_to_pressure = 0.08, bluff = -0.05 },
     },
     {
         id = "ch_002", name = "Marcelo Ibáñez", nickname = "Camión", age = 52, origin = "Resistencia, Argentina",
-        bio = "Maneja un camión entre Resistencia y Rosario y juega en las paradas, con el termo al lado. "
-            .. "Paga hasta el river porque quiere ver qué tenía el otro.",
+        bio = "Maneja un camión de verduras entre Resistencia y Rosario y duerme en la cabina, con el termo al "
+            .. "lado. "
+            .. "En el tablero pegó las fotos de los exámenes aprobados de su hija.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { call_down = 0.1, vpip = 0.05, aggression = -0.05 },
     },
     {
         id = "ch_003", name = "Brenda Salvatierra", nickname = "La Pastelera", age = 34, origin = "Salta, Argentina",
-        bio = "Tiene una pastelería en Salta y llega al bar después de cerrar, con una caja de alfajores. "
-            .. "Juega la mano que le gusta, sea cual sea, y celebra cada flop como un regalo.",
+        bio = "Tiene una pastelería en Salta y llega al bar después de cerrar, con una caja de alfajores todavía "
+            .. "tibios. "
+            .. "Reparte todos menos el de dulce de cayote, que es suyo.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.08, call_down = 0.05, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_004", name = "Tomás Linares", nickname = "Cripto", age = 19, origin = "Córdoba, Argentina",
-        bio = "Vendió unas monedas digitales en el pico y cree que eso lo convierte en un genio. "
-            .. "Va all-in con cualquier cosa y después le echa la culpa al mazo.",
+        bio = "Cursa el primer año de ingeniería en Córdoba y tiene un tatuaje de bitcoin que se hizo a los "
+            .. "dieciocho. "
+            .. "Le explica la blockchain a cualquiera que se quede quieto dos minutos.",
         profile_id = "maniac", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { bluff = 0.1, tilt = 0.1, vpip = 0.05, aggression = 0.05 },
     },
     {
         id = "ch_005", name = "Gustavo Piñeiro", nickname = "El Gallego", age = 58, origin = "Vigo, España",
         bio = "Pescaba merluza en Vigo y ahora arma barcos dentro de botellas los domingos. "
-            .. "Espera las cartas como esperaba el viento, y cuando entra apuesta poco para no espantar a nadie.",
+            .. "Tiene cuarenta y siete en una vitrina, y cada uno lleva el nombre de un compañero de cubierta.",
         profile_id = "rock", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = -0.04, aggression = -0.08, bluff = -0.05 },
     },
     {
         id = "ch_006", name = "Olga Kowalczyk", nickname = "La Polaca", age = 66, origin = "Gdansk, Polonia",
-        bio = "Llegó en un barco de carga en 1989 y todavía cuenta los centavos del vuelto. "
-            .. "Nunca blufea y nunca paga una apuesta grande sin tener al menos doble par.",
+        bio = "Llegó en un barco de carga en 1989 y trabajó veinte años en una lavandería industrial. "
+            .. "Todavía cuenta el vuelto en polaco y en voz baja, para no perder la costumbre.",
         profile_id = "rock", difficulty = "easy", venues = { "bar" },
         tweaks = { fold_to_pressure = 0.1, bluff = -0.1, call_down = -0.08 },
     },
     {
         id = "ch_007", name = "Martín Bustos", nickname = "Turbo", age = 27, origin = "Mar del Plata, Argentina",
-        bio = "Entrega pedidos en moto y juega entre uno y otro con el casco puesto. "
-            .. "Sube todas las manos como si el semáforo ya estuviera en verde.",
+        bio = "Entrega pedidos en moto por Mar del Plata y usa el casco para guardar las llaves, el celular y un "
+            .. "sándwich. "
+            .. "El apodo viene de una moto que ya vendió y todavía extraña.",
         profile_id = "maniac", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.07, pfr = 0.08, tilt = 0.05 },
     },
     {
         id = "ch_008", name = "Marina Ledesma", nickname = "Tijeras", age = 41, origin = "Neuquén, Argentina",
-        bio = "Después de diez años escuchando secretos con una toalla al hombro, lee a la mesa mejor que nadie. "
-            .. "Sube mucho y farolea con gracia, aunque se le nota cuando se aburre.",
+        bio = "Tiene una peluquería en Neuquén desde hace diez años y se sabe la vida de medio barrio. "
+            .. "Lleva las tijeras en la cartera, por si a alguien se le nota el flequillo largo.",
         profile_id = "lag", difficulty = "easy", venues = { "bar" },
         tweaks = { bluff = 0.05, cbet = 0.05, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_009", name = "Eusebio Choque", nickname = "Don Chebo", age = 63, origin = "Humahuaca, Argentina",
-        bio = "Trabajó cuarenta años en una cantera de Jujuy y juega despacio, con la mano sobre el vaso. "
-            .. "Paga para ver y casi nunca se arrepiente, aunque haya perdido.",
+        bio = "Pasó media vida en una cantera de Jujuy y ahora cría llamas en las afueras de Humahuaca. "
+            .. "Baja a la ciudad una vez por mes a vender lana y vuelve con una radio nueva.",
         profile_id = "station", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { call_down = 0.1, aggression = -0.06, tilt = -0.05 },
     },
     {
         id = "ch_010", name = "Patricio Lobos", nickname = "El Profe", age = 45, origin = "Valdivia, Chile",
-        bio = "Calcula las probabilidades en voz alta, con una tiza imaginaria, y a veces se equivoca en la cuenta. "
-            .. "Juega pocas manos y las apuesta siempre igual, así que cualquiera lo lee.",
+        bio = "Da clases de literatura en un liceo de Valdivia y corrige las pruebas con lapicera verde. "
+            .. "Sus alumnos le regalaron una tiza dorada que lleva colgada del llavero.",
         profile_id = "tag", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = -0.03, aggression = -0.05, bluff = -0.05 },
     },
     {
         id = "ch_011", name = "Ximena Tapia", nickname = "Chicle", age = 29, origin = "Temuco, Chile",
-        bio = "Mastica chicle de menta y mira el celular, así que casi nunca sabe cuánto hay en el pozo. "
-            .. "Paga todo lo que le tiran y se sorprende cuando pierde.",
+        bio = "Es community manager de una radio de Temuco y mastica chicle de menta desde los quince. "
+            .. "Pega los envoltorios en un cuaderno que ya pasa de los trescientos.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.06, call_down = 0.1, aggression = -0.05 },
     },
     {
         id = "ch_012", name = "Damián Rojas", nickname = "La Mecha", age = 36, origin = "Quilmes, Argentina",
-        bio = "Una vez rompió un vaso contra la barra porque le pagaron un farol. "
-            .. "Si le suben vuelve a subir, y después de un pozo grande perdido no se apaga en toda la noche.",
+        bio = "Es electricista en Quilmes y tiene el carnet del club desde los cuatro años. "
+            .. "Siempre lleva un cable de repuesto en el bolsillo, por si a alguien se le apaga el celular.",
         profile_id = "maniac", difficulty = "normal", venues = { "bar", "club" },
         tweaks = { tilt = 0.15, three_bet = 0.08, aggression = 0.05 },
     },
     {
         id = "ch_013", name = "Alberto Fontana", nickname = "Don Beto", age = 77, origin = "Montevideo, Uruguay",
-        bio = "Se acuesta a las diez y se va del bar a las nueve y media, con el reloj de bolsillo en la mano. "
-            .. "Apuesta con la lentitud de quien repara un mecanismo, y casi siempre tiene la mano.",
+        bio = "Fue relojero en la Ciudad Vieja de Montevideo y lleva el reloj de bolsillo que heredó de su padre. "
+            .. "A las seis de la mañana ya está tomando mate en la rambla.",
         profile_id = "rock", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { vpip = -0.05, pfr = -0.04, aggression = -0.05, tilt = -0.05 },
     },
     {
         id = "ch_014", name = "Camila Arce", nickname = "Cometa", age = 25, origin = "Bahía Blanca, Argentina",
-        bio = "Estudia diseño y paga la facultad con lo que gana jugando, o eso dice. "
-            .. "Es rápida y agresiva, pero si alguien le paga un farol juega peor el resto de la noche.",
+        bio = "Estudia diseño gráfico en Bahía Blanca y paga el alquiler con trabajos de ilustración. "
+            .. "El apodo viene de un cometa que dibujó en primer año y que ya está en tres remeras.",
         profile_id = "lag", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { pfr = 0.05, bluff = 0.08, tilt = 0.1 },
     },
     {
         id = "ch_015", name = "Raúl Maidana", nickname = "Anzuelo", age = 49, origin = "Corrientes, Argentina",
-        bio = "Pesca dorados en el Paraná y espera que algo pique, igual que en la mesa. "
-            .. "Se queda en cada mano hasta el final, porque nunca se sabe.",
+        bio = "Pesca dorados en el Paraná y los vende los sábados en un puesto de Corrientes. "
+            .. "Fabrica sus propios anzuelos con alambre y un martillito, y los regala a los chicos del muelle.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { call_down = 0.1, fold_to_pressure = -0.08, vpip = 0.04 },
     },
     {
         id = "ch_016", name = "Flavia Giménez", nickname = "Tormenta", age = 31, origin = "Paraná, Argentina",
-        bio = "Sale de la guardia a las seis y viene directo al bar, con el uniforme todavía puesto. "
-            .. "Después de doce horas de calma obligada, apuesta fuerte y sin mirar las cartas.",
+        bio = "Es enfermera de guardia en un hospital de Paraná y sale a las seis de la mañana. "
+            .. "Vino al bar con el uniforme porque no llegó a cambiarse, y ya se volvió costumbre.",
         profile_id = "maniac", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.06, tilt = 0.08, bluff = 0.06 },
     },
     {
         id = "ch_017", name = "Lucas Brandão", nickname = "El Gaúcho", age = 38, origin = "Porto Alegre, Brasil",
-        bio = "Aprendió a jugar en una estancia, con una baraja gastada y sin apuestas grandes. "
-            .. "Defiende sus manos, pero se queda sin plan cuando le suben dos veces.",
+        bio = "Creció en una estancia del sur de Rio Grande do Sul y hoy vende carne en un mercado de Porto Alegre. "
+            .. "Prepara el chimarrão a las seis y lo comparte con quien pase.",
         profile_id = "tag", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { fold_to_pressure = 0.08, three_bet = -0.04, cbet = 0.05 },
     },
     {
         id = "ch_018", name = "Beatriz Oyarzún", nickname = "Tía Bea", age = 61, origin = "Punta Arenas, Chile",
-        bio = "Vino a visitar a su hijo, se quedó, y dice que juega para no pensar en el frío. "
-            .. "Paga con cualquier par y cualquier proyecto, y festeja cuando el rival muestra menos.",
+        bio = "Vino de Punta Arenas a visitar a su hijo, se quedó, y ahora hace empanadas de centolla para toda la "
+            .. "cuadra. "
+            .. "Le dicen Tía Bea hasta el cartero y el hijo del cartero.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.07, fold_to_pressure = -0.1, aggression = -0.04 },
     },
     {
         id = "ch_019", name = "Joaquín Villalba", nickname = "Spoiler", age = 28,
         origin = "San Miguel de Tucumán, Argentina",
-        bio = "Cuenta el final de las series y también el de las manos, siempre con cara de saberlo todo. "
-            .. "Sube con cartas flojas, y la mitad de las veces el rival se asusta de verdad.",
+        bio = "Es guionista en una productora de Tucumán y no puede ver una serie sin contar el final en voz alta. "
+            .. "Tres amigos dejaron de hablarle por una temporada final.",
         profile_id = "lag", difficulty = "normal", venues = { "bar", "club" },
         tweaks = { bluff = 0.08, three_bet = 0.06, fold_to_pressure = -0.04 },
     },
     {
         id = "ch_020", name = "Néstor Cabrera", nickname = "El Botones", age = 68, origin = "Madrid, España",
-        bio = "Fue botones de un hotel de Madrid durante cuarenta años y aprendió a no decir lo que piensa. "
-            .. "Juega callado, con cartas fuertes, y se va a las once menos cinco.",
+        bio = "Fue botones de un hotel de la Gran Vía durante cuarenta años y guarda el gorro rojo en un cajón. "
+            .. "Conoce el nombre de cada taxista de Madrid y también el de sus perros.",
         profile_id = "rock", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = -0.05, bluff = -0.07, tilt = -0.08 },
     },
     {
         id = "ch_021", name = "Cristian Maldonado", nickname = "Remís", age = 44, origin = "Villa Mercedes, Argentina",
-        bio = "Maneja un remís por la ruta de San Luis y juega con la radio puesta. "
-            .. "No tira nunca una pareja, ni siquiera cuando el tablero grita escalera.",
+        bio = "Maneja un remís por la ruta de San Luis y lleva la radio puesta aunque nadie la escuche. "
+            .. "Sabe quién se casó, quién se mudó y quién se peleó en cada pueblo del camino.",
         profile_id = "station", difficulty = "easy", venues = { "bar", "club" },
         tweaks = { call_down = 0.12, fold_to_pressure = -0.1 },
     },
     {
         id = "ch_022", name = "Yamila Sosa", nickname = "La Bengala", age = 23, origin = "La Plata, Argentina",
-        bio = "Escribe los titulares de la facultad en mayúsculas y juega igual, a todo volumen. "
-            .. "Apuesta fuerte con cualquier carta y se ríe cuando alguien le paga.",
+        bio = "Estudia periodismo en La Plata y escribe los titulares del diario de la facultad, siempre en "
+            .. "mayúsculas. "
+            .. "Va a la cancha de Estudiantes con una bengala de utilería en la mochila.",
         profile_id = "maniac", difficulty = "easy", venues = { "bar" },
         tweaks = { aggression = 0.06, vpip = 0.06, tilt = 0.08 },
     },
     {
         id = "ch_023", name = "Felipe Aranda", nickname = "Metrónomo", age = 33, origin = "Santiago, Chile",
-        bio = "Lleva la regla de su estudio en el bolsillo y la apoya sobre la mesa mientras piensa. "
-            .. "Apuesta siempre el mismo tamaño con las mismas manos,, y así se lo lee.",
+        bio = "Es arquitecto en Santiago y lleva la regla de su estudio en el bolsillo desde la facultad. "
+            .. "Toca el piano los domingos, con un metrónomo de madera sobre la tapa.",
         profile_id = "tag", difficulty = "normal", venues = { "bar", "club" },
         tweaks = { cbet = 0.08, bluff = -0.04, aggression = -0.03 },
     },
     {
         id = "ch_024", name = "Dante Moyano", nickname = "El Cantante", age = 39, origin = "Mendoza, Argentina",
-        bio = "Casamientos, tangos y un traje brillante que también usa para jugar. "
-            .. "Sube con manos dudosas, suspira mirando al techo y se sorprende cada vez que alguien le paga.",
+        bio = "Canta tangos en casamientos de Mendoza y tiene un traje brillante que ya vio doscientas pistas de "
+            .. "baile. "
+            .. "Antes de cada bolero le pregunta a la novia cómo se llamó su primer amor.",
         profile_id = "lag", difficulty = "easy", venues = { "bar" },
         tweaks = { bluff = 0.06, vpip = 0.04, call_down = 0.05 },
     },
     {
         id = "ch_025", name = "Silvia Carrizo", nickname = "La Directora", age = 56, origin = "San Juan, Argentina",
-        bio = "Pasó treinta años pidiendo silencio en un aula, y ahora lo exige en la mesa. "
-            .. "Apuesta solo cuando está segura, y si le suben se toma un minuto largo antes de abandonar.",
+        bio = "Fue directora de una escuela primaria de San Juan durante treinta años y todavía reconoce la letra "
+            .. "de sus exalumnos. "
+            .. "Se jubiló con una campana de bronce que tiene en el living.",
         profile_id = "rock", difficulty = "normal", venues = { "bar", "club" },
         tweaks = { fold_to_pressure = 0.1, call_down = -0.05, vpip = -0.03 },
     },
     {
         id = "ch_026", name = "Kevin Dunleavy", nickname = "Kev", age = 35, origin = "Cleveland, Estados Unidos",
         bio = "Mecánico de Cleveland que se mudó detrás de una novia que ya no está. "
-            .. "Se queda en todas las manos para ver qué pasa y pide la revancha después de perder.",
+            .. "Le quedó un perro llamado Dawg, que viaja con él en la camioneta y espera en la puerta.",
         profile_id = "station", difficulty = "easy", venues = { "bar" },
         tweaks = { vpip = 0.07, call_down = 0.08, tilt = 0.06 },
     },
     {
         id = "ch_027", name = "Ignacio Salcedo", nickname = "El Notario", age = 47, origin = "Córdoba, Argentina",
-        bio = "Anota en un cuaderno de tapa dura cada mano que gana, y también las que pierde. "
-            .. "Juega pocas manos desde buena posición y siempre sube primero para tomar la iniciativa.",
+        bio = "Es escribano en Córdoba y firma con la lapicera de su abuelo, también escribano. "
+            .. "Colecciona sellos de lacre y tiene uno con la inicial de cada nieto.",
         profile_id = "tag", difficulty = "normal", venues = { "club", "casino_1_2" },
         tweaks = { pfr = 0.04, cbet = 0.08, three_bet = -0.03 },
     },
     {
         id = "ch_028", name = "Rosa Delgado", nickname = "Tamal", age = 69, origin = "Oaxaca, México",
-        bio = "Vende tamales en Oaxaca y le regala uno a cada rival que le gana una mano. "
-            .. "Paga todo lo que le piden, sonriendo, y de vez en cuando le sale una escalera.",
+        bio = "Vende tamales de mole en un mercado de Oaxaca desde los quince años. "
+            .. "Trae uno envuelto en su hoja, todavía caliente, para algún compañero de mesa.",
         profile_id = "station", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { call_down = 0.1, vpip = 0.06, aggression = -0.06, tilt = -0.08 },
     },
     {
         id = "ch_029", name = "Anselmo Rivarola", nickname = "Sargento", age = 62, origin = "Asunción, Paraguay",
-        bio = "Treinta años de cuartel y todavía se levanta a las cinco y cumple reglas que nadie le pide. "
-            .. "Espera su mano en silencio, y cuando apuesta fuerte suele tener justo lo que muestra.",
+        bio = "Pasó treinta años en un cuartel de Asunción y todavía se levanta a las cinco, aunque no tenga a "
+            .. "quién despertar. "
+            .. "Cultiva tomates en el patio y les habla como a reclutas.",
         profile_id = "rock", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { vpip = -0.05, fold_to_pressure = 0.05, aggression = 0.04, call_down = -0.04 },
     },
     {
         id = "ch_030", name = "Lucía Capuano", nickname = "La Fiscal", age = 38, origin = "Nápoles, Italia",
-        bio = "Mira a cada rival como si estuviera declarando, y espera que se contradiga. "
-            .. "Presiona con apuestas grandes y cambia de ritmo cuando sospecha que alguien miente.",
+        bio = "Es fiscal en Nápoles y tiene la costumbre de hacer preguntas que nadie le pidió. "
+            .. "Los domingos cocina para once personas, y siempre sobra un plato para el vecino.",
         profile_id = "lag", difficulty = "normal", venues = { "club", "casino_1_2", "torneo_casino" },
         tweaks = { aggression = 0.06, bluff = 0.07, cbet = 0.07 },
     },
     {
         id = "ch_031", name = "Bruno Salgado", nickname = "Tsunami", age = 30, origin = "Valparaíso, Chile",
-        bio = "Llega con el pelo mojado y la tabla todavía en el auto, los días sin olas. "
-            .. "Sube casi todas las manos y no cambia de plan aunque lo corten tres veces seguidas.",
+        bio = "Da clases de surf en Valparaíso y llega con el pelo mojado y la tabla todavía en el auto. "
+            .. "El apodo viene de la única ola grande que dice haber tomado, en Pichilemu.",
         profile_id = "maniac", difficulty = "normal", venues = { "club", "casino_1_2" },
         tweaks = { vpip = 0.06, pfr = 0.07, tilt = 0.1 },
     },
     {
         id = "ch_032", name = "Ramona Quiroga", nickname = "Doña Ramona", age = 74,
         origin = "Tafí del Valle, Argentina",
-        bio = "Abuela tranquila que teje mientras juega y a la que casi nadie considera peligrosa. "
-            .. "Gana de a poco desde hace veinte años y recuerda cada mano que le jugaron.",
+        bio = "Teje ponchos en un telar de Tafí del Valle y tiene once nietos, cada uno con el suyo en un color "
+            .. "distinto. "
+            .. "Lleva las agujas al bar, por si el rato se alarga.",
         profile_id = "tag", difficulty = "hard", venues = { "club", "casino_1_2", "torneo_casino" },
         tweaks = { tilt = -0.12, bluff = 0.04, three_bet = 0.04, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_033", name = "Ezequiel Zalazar", nickname = "Siesta", age = 26,
         origin = "Santiago del Estero, Argentina",
-        bio = "Duerme tres horas por día y juega las otras veinte, o eso parece. "
-            .. "Paga por inercia y recién se despierta cuando el pozo es grande.",
+        bio = "Trabaja de sereno en una fábrica de Santiago del Estero y duerme por tramos de tres horas. "
+            .. "Su abuela dice que se perdió media vida, y él contesta que la otra mitad la soñó.",
         profile_id = "station", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { vpip = 0.06, call_down = 0.08, aggression = -0.07 },
     },
     {
         id = "ch_034", name = "Mirta Olivera", nickname = "La Bibliotecaria", age = 59, origin = "Salto, Uruguay",
-        bio = "Ordena las manos alfabéticamente en la cabeza, o eso dice. "
-            .. "Entra con manos de primera y se retira apenas cambia el ritmo de la mesa.",
+        bio = "Trabaja en la biblioteca municipal de Salto desde hace treinta años y sabe cada estante de memoria. "
+            .. "Lee policiales en el ómnibus y presta los libros con una ficha a mano.",
         profile_id = "rock", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { vpip = -0.05, fold_to_pressure = 0.08, bluff = -0.08 },
     },
     {
         id = "ch_035", name = "Matías Orsi", nickname = "Torre", age = 32, origin = "Rosario, Argentina",
-        bio = "Dejó el club de ajedrez cuando descubrió que los faroles pagan más que los gambitos. "
-            .. "Ataca siempre el flanco más débil de la mesa.",
+        bio = "Dejó el ajedrez a los diecisiete y hoy vende seguros de auto en Rosario. "
+            .. "Todavía lleva en la mochila el tablero magnético de su abuelo, al que le falta una torre.",
         profile_id = "lag", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { bluff = 0.1, three_bet = 0.06, cbet = 0.06 },
     },
     {
         id = "ch_036", name = "Jung Ha-rin", nickname = "Compilador", age = 35, origin = "Seúl, Corea del Sur",
         bio = "Llegó por un contrato de dos años en una empresa de software y se quedó. "
-            .. "Juega manos sólidas desde posición y anota en el celular cada vez que alguien la sorprende.",
+            .. "Los viernes prepara kimchi en una olla enorme y se lo reparte a los compañeros de oficina.",
         profile_id = "tag", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { cbet = 0.06, tilt = -0.06, fold_to_pressure = -0.03 },
     },
     {
         id = "ch_037", name = "Walter Ferrandis", nickname = "El Remate", age = 55, origin = "Azul, Argentina",
-        bio = "Habla rápido, apuesta más rápido y no suelta el martillo de madera ni para repartir. "
-            .. "Sube para ver quién se baja primero y disfruta que la mesa discuta con él.",
+        bio = "Es rematador de hacienda en Azul y tiene la voz ronca de tanto cantar precios. "
+            .. "El martillo de madera lo heredó de su padre, y no se lo presta ni a los amigos.",
         profile_id = "maniac", difficulty = "normal", venues = { "club", "casino_1_2", "torneo_casino" },
         tweaks = { aggression = 0.06, three_bet = 0.1, tilt = 0.06 },
     },
     {
         id = "ch_038", name = "Priya Raghunathan", nickname = "Libreta", age = 40, origin = "Chennai, India",
-        bio = "Los sábados lleva una libreta con dudas sobre las reglas y las va tachando de a una. "
-            .. "Paga cada apuesta para entender qué pasó.",
+        bio = "Llegó de Chennai hace tres años como ingeniera de puentes y anota en una libreta cada palabra nueva "
+            .. "en español. "
+            .. "Pregunta qué significa, y la respuesta también va a la libreta.",
         profile_id = "station", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { call_down = 0.1, vpip = 0.05, bluff = -0.05 },
     },
     {
         id = "ch_039", name = "Ernesto Valdés", nickname = "El Farero", age = 73, origin = "Ushuaia, Argentina",
-        bio = "Fue farero en el canal de Beagle y se acostumbró a esperar. "
-            .. "Pasa horas sin entrar a una mano, y cuando entra la anuncia como un barco que se acerca.",
+        bio = "Fue farero en el canal de Beagle durante veinte años y todavía se despierta a medianoche a mirar el "
+            .. "mar. "
+            .. "Colecciona mapas de naufragios y tiene el de Ushuaia enmarcado en el baño.",
         profile_id = "rock", difficulty = "easy", venues = { "club" },
         tweaks = { vpip = -0.07, pfr = -0.04, tilt = -0.1 },
     },
     {
         id = "ch_040", name = "Carolina Seabra", nickname = "Sal Gruesa", age = 42, origin = "Lisboa, Portugal",
-        bio = "Abre con fuerza, planea la apuesta en tres calles y se levanta cuando la mesa se enfría. "
-            .. "En su cocina de Lisboa nadie le discute los tiempos.",
+        bio = "Tiene un restaurante de pescado en Lisboa y trae la sal gruesa de las salinas de Alcochete. "
+            .. "Su abuela le enseñó a asar sardinas, y todavía le corrige la sal por teléfono.",
         profile_id = "tag", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { pfr = 0.04, cbet = 0.1, fold_to_pressure = -0.04 },
     },
     {
         id = "ch_041", name = "Andrés Ferreyra", nickname = "Zorro", age = 29, origin = "Catamarca, Argentina",
-        bio = "Una vez le vendió un paraguas a un jubilado en pleno sol, y todavía lo cuenta en la mesa. "
-            .. "A veces logra convencer al rival de que un par de tres es la mejor mano.",
+        bio = "Vende vinos de altura en Catamarca y corre maratones de montaña los domingos. "
+            .. "El apodo viene de una zorra que lo siguió dos kilómetros en una carrera.",
         profile_id = "lag", difficulty = "normal", venues = { "club", "casino_1_2" },
         tweaks = { bluff = 0.08, three_bet = 0.05, call_down = -0.05 },
     },
     {
         id = "ch_042", name = "Ciro Romano", nickname = "El Panadero", age = 54, origin = "Palermo, Italia",
-        bio = "Se levanta a las tres de la mañana para amasar y juega a las ocho de la noche, medio dormido. "
-            .. "Paga con cualquier cosa, y siempre con una excusa distinta.",
+        bio = "Amasa desde las tres de la mañana en su panadería de Palermo y llega al bar con harina en las cejas. "
+            .. "Reparte pan de sésamo entre los vecinos de la cuadra.",
         profile_id = "station", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { vpip = 0.05, call_down = 0.1, tilt = 0.04 },
     },
     {
         id = "ch_043", name = "Camilo Arboleda", nickname = "Salsero", age = 27, origin = "Medellín, Colombia",
-        bio = "Llega con camisa floreada y los zapatos de baile en la mochila. "
-            .. "Apuesta cada mano con un giro nuevo, sin mirar el paso que sigue.",
+        bio = "Da clases de salsa en una academia de Medellín y llega con camisa floreada y los zapatos de baile en "
+            .. "la mochila. "
+            .. "Dice que baila hasta con la escoba, y ya lo vieron.",
         profile_id = "maniac", difficulty = "easy", venues = { "club" },
         tweaks = { vpip = 0.08, bluff = 0.06, tilt = 0.06 },
     },
     {
         id = "ch_044", name = "Anabela Costa", nickname = "La Auditora", age = 46, origin = "Buenos Aires, Argentina",
-        bio = "Cuando alguien muestra una mano, ella ya sabe cuánto costó llegar hasta ahí. "
-            .. "Estudia a la mesa en silencio, y rara vez se equivoca cuando decide.",
+        bio = "Revisa balances de empresas medianas en Buenos Aires y colecciona facturas viejas de bares porteños. "
+            .. "Las tiene enmarcadas en el pasillo, ordenadas por año.",
         profile_id = "tag", difficulty = "hard", venues = { "casino_1_2", "torneo_casino", "casino_2_5" },
         tweaks = { call_down = -0.06, bluff = 0.04, tilt = -0.1, three_bet = 0.04 },
     },
     {
         id = "ch_045", name = "Felix Hartmann", nickname = "Herr Felix", age = 64, origin = "Hamburgo, Alemania",
-        bio = "Revisa cada apuesta como un plano antes de firmarlo, aunque dejó el astillero hace diez años. "
-            .. "Solo entra con ventaja clara y no se deja apurar por nadie.",
+        bio = "Fue ingeniero naval en un astillero de Hamburgo hasta jubilarse. "
+            .. "Toca el órgano en una iglesia de su barrio los domingos y reconoce cada grúa del puerto por el "
+            .. "ruido.",
         profile_id = "rock", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { vpip = -0.05, aggression = 0.04, bluff = -0.06, fold_to_pressure = 0.05 },
     },
     {
         id = "ch_046", name = "Julián Cáceres", nickname = "El Mudo", age = 31, origin = "Formosa, Argentina",
-        bio = "Casi no habla en la mesa, y cuando abre la boca es para subir. "
-            .. "Lee los gestos mejor que sus dueños y farolea justo cuando el rival ya se resignó.",
+        bio = "Es guardaparque en un humedal de Formosa y reconoce unas ochenta aves por el canto. "
+            .. "Baja al pueblo cada quince días, a cargar víveres y escuchar cumbia.",
         profile_id = "lag", difficulty = "hard", venues = { "casino_1_2", "torneo_casino", "casino_2_5" },
         tweaks = { three_bet = 0.08, bluff = 0.07, tilt = -0.08 },
     },
     {
         id = "ch_047", name = "Marlene Duarte", nickname = "La Verdulera", age = 51, origin = "Goya, Argentina",
-        bio = "Mira a cada rival como a una zanahoria que alguien quiere pasarle por fresca. "
-            .. "Cree que todos mienten, y paga para comprobarlo aunque pierda.",
+        bio = "Atiende una verdulería en Goya desde hace veintidós años y sabe de memoria quién compra qué. "
+            .. "Siempre pone una naranja de regalo en la bolsa, aunque lo niegue.",
         profile_id = "station", difficulty = "normal", venues = { "casino_1_2" },
         tweaks = { call_down = 0.12, vpip = 0.04, fold_to_pressure = -0.06 },
     },
     {
         id = "ch_048", name = "Sergio Belmonte", nickname = "Radar", age = 50, origin = "Valencia, España",
-        bio = "Trabaja en el aeropuerto y repite que dos errores ya son demasiados. "
-            .. "Apuesta con claridad y evita las manos que le piden demasiados supuestos.",
+        bio = "Es controlador aéreo en el aeropuerto de Valencia y adivina de dónde viene cada piloto por el "
+            .. "acento. "
+            .. "Los domingos prepara la paella de la familia, con leña de naranjo.",
         profile_id = "tag", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { cbet = -0.05, vpip = -0.03, tilt = -0.08 },
     },
     {
         id = "ch_049", name = "Daiana Peralta", nickname = "Turno", age = 33,
         origin = "Comodoro Rivadavia, Argentina",
-        bio = "Vuelve de catorce días en una plataforma petrolera con la plata sin gastar. "
-            .. "Apuesta fuerte porque cree que la suerte también se acumula.",
+        bio = "Alterna catorce días en una plataforma petrolera con catorce de descanso en Comodoro Rivadavia. "
+            .. "En los descansos restaura una Gilera de 1972 en el garaje de su padre.",
         profile_id = "maniac", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { vpip = 0.05, aggression = 0.04, tilt = 0.1 },
     },
     {
         id = "ch_050", name = "Wilfredo Ccama", nickname = "Altura", age = 48, origin = "Cusco, Perú",
-        bio = "Subió el Ausangate en una semana de nieve y no se apuró en ningún tramo. "
-            .. "Entra poco, pero cuando entra es porque ya midió el terreno.",
+        bio = "Es guía de montaña en Cusco y subió el Ausangate más de cuarenta veces. "
+            .. "Cada noviembre baja al valle a ayudar con la cosecha de maíz en el pueblo de su madre.",
         profile_id = "rock", difficulty = "normal", venues = { "club", "casino_1_2" },
         tweaks = { vpip = -0.04, aggression = 0.05, call_down = -0.06, tilt = -0.06 },
     },
     {
         id = "ch_051", name = "Gisela Funes", nickname = "La Locutora", age = 37, origin = "Santa Rosa, Argentina",
-        bio = "Habla sin parar y deja pistas falsas a propósito, como quien lee un cuento con errores. "
-            .. "Sube fuerte con manos que ni ella entiende, y la mesa se queda pensando en su historia.",
+        bio = "Conduce el noticiero de la mañana en una radio de Santa Rosa y tiene la voz más conocida de La "
+            .. "Pampa. "
+            .. "En el supermercado le piden el pronóstico mientras pesa las naranjas.",
         profile_id = "lag", difficulty = "normal", venues = { "casino_1_2", "torneo_casino" },
         tweaks = { bluff = 0.1, aggression = 0.04, call_down = 0.04 },
     },
     {
         id = "ch_052", name = "Ariel Chávez", nickname = "Guarda", age = 57, origin = "Moreno, Argentina",
-        bio = "En la línea Sarmiento aprendió que los trenes llegan tarde pero llegan, y piensa igual de las cartas. "
-            .. "Por eso paga hasta el river.",
+        bio = "Es guarda en la línea Sarmiento desde 1992 y sabe el nombre de cada estación, incluidas las que "
+            .. "cerraron. "
+            .. "Lleva un silbato que ya no suena y no piensa cambiarlo.",
         profile_id = "station", difficulty = "easy", venues = { "club", "casino_1_2" },
         tweaks = { call_down = 0.1, vpip = 0.04, aggression = -0.04 },
     },
     {
         id = "ch_053", name = "Octavio Lamas", nickname = "Candado", age = 44, origin = "Bilbao, España",
-        bio = "Cierra la ferretería a las ocho y abre la partida a las nueve, con un candado que nunca presta. "
-            .. "Abre con manos fuertes, protege su pozo y casi no da información.",
+        bio = "Tiene una ferretería en Bilbao y cierra a las ocho en punto, con un candado de bronce que nunca "
+            .. "presta. "
+            .. "Colecciona llaves sin cerradura, cada una con su historia en una etiqueta.",
         profile_id = "tag", difficulty = "normal", venues = { "casino_1_2", "torneo_casino", "casino_2_5" },
         tweaks = { cbet = 0.05, bluff = -0.05, fold_to_pressure = 0.04 },
     },
     {
         id = "ch_054", name = "Ingrid Solheim", nickname = "La Capitana", age = 52, origin = "Bergen, Noruega",
-        bio = "Cruza el fiordo cuatro veces por día y baja al sur dos veces por año a jugar con amigos. "
-            .. "Paciente como una marea, apuesta con manos fuertes y cobra cada pago bien caro.",
+        bio = "Capitanea el ferry que cruza el fiordo cuatro veces por día y baja al sur dos veces por año a ver a "
+            .. "viejos amigos. "
+            .. "Siempre trae pan de cardamomo de una panadería de Bergen.",
         profile_id = "rock", difficulty = "normal", venues = { "casino_2_5" },
         tweaks = { vpip = -0.04, fold_to_pressure = 0.06, aggression = 0.04 },
     },
     {
         id = "ch_055", name = "Bautista Mena", nickname = "Relámpago", age = 26, origin = "Guadalajara, México",
-        bio = "Estudió economía y abandonó la tesis por el póker. "
-            .. "Presiona con apuestas grandes sobre cualquier tablero y se pregunta después si tenía algo.",
+        bio = "Estudió economía en Guadalajara y dejó la tesis a medias para abrir un puesto de tacos de birria. "
+            .. "Su madre todavía le pregunta cuándo piensa entregarla.",
         profile_id = "lag", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { pfr = 0.05, bluff = 0.07, tilt = 0.06 },
     },
     {
         id = "ch_056", name = "Aníbal Roldán", nickname = "Surtidor", age = 60, origin = "Gualeguaychú, Argentina",
-        bio = "Cuenta billetes más rápido que cartas, y los guarda en una lata de aceite. "
-            .. "Paga cualquier apuesta que no lo comprometa del todo, y suele equivocarse por poco.",
+        bio = "Tiene una estación de servicio en Gualeguaychú y guarda la caja chica en una lata de aceite más "
+            .. "vieja que su hijo. "
+            .. "En carnaval convierte el playón en un puesto de choripanes.",
         profile_id = "station", difficulty = "normal", venues = { "casino_1_2", "casino_2_5" },
         tweaks = { call_down = 0.08, vpip = 0.04, fold_to_pressure = 0.04 },
     },
     {
         id = "ch_057", name = "Seo Tae-gyu", nickname = "Reflejos", age = 28, origin = "Busan, Corea del Sur",
-        bio = "Se retiró de los videojuegos competitivos a los veintisiete y extraña la adrenalina. "
-            .. "Apuesta rápido y sin pausa, buscando que el rival se equivoque antes que él.",
+        bio = "Compitió en videojuegos hasta los veintisiete y hoy trabaja en una tienda de bicicletas de Busan. "
+            .. "Guarda en una vitrina del living el teclado con el que se retiró.",
         profile_id = "maniac", difficulty = "normal", venues = { "torneo_casino", "casino_2_5" },
         tweaks = { aggression = 0.05, three_bet = 0.07, tilt = 0.04 },
     },
     {
         id = "ch_058", name = "Mateo Gianotti", nickname = "Copiloto", age = 39, origin = "Turín, Italia",
-        bio = "Fue copiloto de rally y aprendió a leer el camino antes de pisarlo. "
-            .. "Juega cada calle con un plan escrito en la cabeza y lo cambia solo cuando el tablero lo obliga.",
+        bio = "Fue copiloto de rally en el Piamonte y todavía dicta las curvas en voz alta cuando viaja de "
+            .. "acompañante. "
+            .. "Vende repuestos de autos antiguos, y su perro va siempre atrás.",
         profile_id = "tag", difficulty = "hard", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { three_bet = 0.05, cbet = 0.04, tilt = -0.1, bluff = 0.04 },
     },
     {
         id = "ch_059", name = "Hernando Villegas", nickname = "Cerrojo", age = 61, origin = "Bogotá, Colombia",
-        bio = "Treinta años mirando la puerta de una bóveda le dejaron la costumbre de no abrir nada que no deba. "
-            .. "Casi nadie logra entrar a su pozo.",
+        bio = "Fue guardia de la bóveda de un banco de Bogotá treinta años y colecciona cerraduras antiguas. "
+            .. "Su nieta de seis ya abrió la mitad con una horquilla, y él finge no saberlo.",
         profile_id = "rock", difficulty = "normal", venues = { "torneo_casino", "casino_2_5" },
         tweaks = { vpip = -0.07, fold_to_pressure = 0.06, bluff = -0.07 },
     },
     {
         id = "ch_060", name = "Soledad Ferreira", nickname = "Truco", age = 35, origin = "Salto, Uruguay",
-        bio = "Se hizo famosa en las ligas de truco hasta que le prohibieron jugar por plata. "
-            .. "Roba ciegas con descaro y sabe exactamente cuándo parar.",
+        bio = "Tiene un taller de costura en Salto y arregla los trajes de medio pueblo. "
+            .. "Los jueves las vecinas vienen a su casa a jugar al truco, y ella las espera con tortas fritas.",
         profile_id = "lag", difficulty = "hard", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = 0.03, bluff = 0.06, call_down = -0.06, tilt = -0.08 },
     },
     {
         id = "ch_061", name = "Dimitri Vasiliev", nickname = "Cosechadora", age = 47, origin = "Tallin, Estonia",
-        bio = "Viaja con la carpeta de precios abierta sobre la mesa y la consulta antes de pagar. "
-            .. "Paga cada apuesta pensando que la carta que falta le va a cambiar la tarde.",
+        bio = "Vende cosechadoras en campos de todo el Báltico y viaja con un catálogo de precios que ya perdió las "
+            .. "tapas. "
+            .. "Cada noche su hija de ocho años lo llama por video desde la cocina.",
         profile_id = "station", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = 0.05, call_down = 0.09, tilt = -0.06 },
     },
     {
         id = "ch_062", name = "Aurelio Fuentes", nickname = "Pirotecnia", age = 46, origin = "Tultepec, México",
-        bio = "Fabrica cohetes en un taller de Tultepec y no le tiene miedo a nada que explote. "
-            .. "Apuesta como si cada mano fuera una mecha, y casi siempre sabe cuándo apagarla.",
+        bio = "Fabrica cohetes en un taller de Tultepec, igual que su padre y su abuelo. "
+            .. "Los domingos mira los castillos de las fiestas patronales y le pone nota a cada uno.",
         profile_id = "maniac", difficulty = "hard", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = -0.05, bluff = 0.04, tilt = -0.12, fold_to_pressure = 0.04 },
     },
     {
         id = "ch_063", name = "Claudia Weiss", nickname = "Herradura", age = 49, origin = "Zúrich, Suiza",
-        bio = "Detecta la cojera de un caballo antes de que se note, y a los rivales les hace lo mismo. "
-            .. "Sube con ventaja, paga con ventaja y suelta la mano cuando el tablero cambia.",
+        bio = "Es veterinaria de caballos en las afueras de Zúrich y llega con botas que todavía huelen a establo. "
+            .. "Guarda en el baúl una herradura de cada caballo que atendió.",
         profile_id = "tag", difficulty = "hard", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { call_down = -0.05, cbet = 0.06, tilt = -0.08 },
     },
     {
         id = "ch_064", name = "Tsubasa Mori", nickname = "Garza", age = 58, origin = "Osaka, Japón",
-        bio = "Corta lo que sobra antes de mostrar el arreglo, también en la mesa. "
-            .. "Entra con muy pocas manos, y cada una llega al final con la forma correcta.",
+        bio = "Enseña ikebana en Osaka y usa la misma tijera desde hace treinta años. "
+            .. "Llega siempre con una rama distinta en el bolsillo del saco, y se la deja a quien la mire.",
         profile_id = "rock", difficulty = "hard", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = -0.06, bluff = -0.05, call_down = -0.05 },
     },
     {
         id = "ch_065", name = "Rafael Ocampo", nickname = "Bandera", age = 34, origin = "Cartagena, Colombia",
-        bio = "Años de contarles cuentos a turistas le dejaron una voz que convence sola. "
-            .. "Sube con historias creíbles y casi nunca muestra las cartas.",
+        bio = "Es guía turístico en Cartagena de Indias y conoce la historia de cada piedra de la muralla. "
+            .. "Los viernes toca las maracas en un grupo de champeta.",
         profile_id = "lag", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { bluff = 0.08, three_bet = 0.05, cbet = 0.06 },
     },
     {
         id = "ch_066", name = "Dulce Sandoval", nickname = "Espuma", age = 58, origin = "Chihuahua, México",
-        bio = "Tiene cuatro lavaderos de autos y no sabe cuánto gana en ninguno. "
-            .. "Juega por diversión, paga casi todo y se ríe más fuerte cuando pierde.",
+        bio = "Tiene cuatro lavaderos de autos en Chihuahua y empezó con un balde y una esponja. "
+            .. "Todavía lava ella misma el coche de su madre cada sábado, con jabón de coco.",
         profile_id = "station", difficulty = "easy", venues = { "casino_2_5" },
         tweaks = { vpip = 0.06, call_down = 0.07, tilt = -0.07 },
     },
     {
         id = "ch_067", name = "Teodoro Vidal", nickname = "Don Teo", age = 67, origin = "Sevilla, España",
-        bio = "Cinco noches por semana en la misma silla, con el mismo vaso de vino. "
-            .. "Abre fuerte con pocas manos y las defiende con paciencia de oficio.",
+        bio = "Fue camarero en una taberna de Triana toda la vida y ahora cuida los geranios del patio. "
+            .. "Su ritual es la misma silla y el mismo vaso de vino, cinco noches por semana.",
         profile_id = "tag", difficulty = "normal", venues = { "torneo_casino", "casino_2_5" },
         tweaks = { pfr = 0.03, fold_to_pressure = 0.05, aggression = -0.04 },
     },
     {
         id = "ch_068", name = "Nadia El Amrani", nickname = "Políglota", age = 36, origin = "Casablanca, Marruecos",
-        bio = "Habla cuatro idiomas y lee la mesa como un texto con errores. "
-            .. "Ataca el punto débil de cada rival y cambia de estilo cada media hora.",
+        bio = "Traduce contratos entre cuatro idiomas y una vez soñó en un quinto que no identifica. "
+            .. "Su abuela le habla en amazigh por teléfono desde Casablanca, y ella contesta como puede.",
         profile_id = "lag", difficulty = "hard", venues = { "casino_2_5", "torneo_regional", "privada" },
         tweaks = { three_bet = 0.07, cbet = 0.06, bluff = 0.05, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_069", name = "Lorenzo Quintana", nickname = "Mármol", age = 70, origin = "Carrara, Italia",
-        bio = "Pasó la vida cortando bloques de Carrara hasta que el polvo lo mandó a descansar. "
-            .. "Solo apuesta con la mano hecha y la sostiene hasta el final.",
+        bio = "Sacó bloques de las canteras de Carrara durante cuarenta años, hasta que el polvo lo bajó de la "
+            .. "montaña. "
+            .. "Hoy talla una cabeza de mármol por mes y se la regala a un vecino.",
         profile_id = "rock", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = -0.05, fold_to_pressure = 0.06, call_down = 0.04 },
     },
     {
         id = "ch_070", name = "Dayana Ríos", nickname = "Gavilán", age = 29, origin = "Maracaibo, Venezuela",
-        bio = "En el lago de Maracaibo aprendió que quien duda se hunde. "
-            .. "Apuesta fuerte y sin pausa, y le cuesta aceptar que alguien la haya superado.",
+        bio = "Creció en una casa sobre pilotes del lago de Maracaibo y hoy es mecánica de lanchas. "
+            .. "Los rayos del Catatumbo le parecen tan normales como la lluvia a cualquiera.",
         profile_id = "maniac", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { aggression = 0.04, tilt = 0.1, three_bet = 0.06 },
     },
     {
         id = "ch_071", name = "Pieter van Dijk", nickname = "Queso", age = 53, origin = "Róterdam, Países Bajos",
-        bio = "Su puesto del puerto no tiene cartel y aun así la cola llega a la esquina. "
-            .. "Paga cualquier apuesta con tranquilidad, porque dice que el mal humor arruina más que las cartas.",
+        bio = "Vende quesos en un puesto del puerto de Róterdam que no tiene cartel, y aun así la cola llega a la "
+            .. "esquina. "
+            .. "Corta cada porción con un alambre que fue de su abuelo.",
         profile_id = "station", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = 0.05, call_down = 0.08, tilt = -0.08 },
     },
     {
         id = "ch_072", name = "Isabel Montenegro", nickname = "La Concejal", age = 51, origin = "Valladolid, España",
-        bio = "Pasó cuatro años negociando presupuestos sin mostrar los dientes. "
-            .. "Apuesta lo justo para que los demás se equivoquen, y sonríe antes de pegar.",
+        bio = "Fue concejal de urbanismo en Valladolid y todavía la paran en la calle para hablarle de baches. "
+            .. "Hoy da clases de oratoria, y su hermano la sigue llamando señora concejal.",
         profile_id = "tag", difficulty = "hard", venues = { "torneo_regional", "casino_2_5", "privada" },
         tweaks = { bluff = 0.04, three_bet = 0.04, tilt = -0.1, cbet = 0.05 },
     },
     {
         id = "ch_073", name = "Gonzalo Pittaluga", nickname = "Guardavidas", age = 36,
         origin = "Punta del Este, Uruguay",
-        bio = "Pasa el verano mirando el mar desde una torre y el invierno sirviendo tragos. "
-            .. "Entra en muchas manos y sube cuando huele miedo, que es casi siempre.",
+        bio = "Pasa el verano mirando el mar desde una torre y el invierno sirviendo tragos en el puerto de Punta "
+            .. "del Este. "
+            .. "Colecciona lo que el mar devuelve, y tiene una pecera llena de llaves.",
         profile_id = "lag", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = 0.05, pfr = 0.04, bluff = 0.07 },
     },
     {
         id = "ch_074", name = "Noemí Aguirre", nickname = "Lupa", age = 63, origin = "Cuenca, Ecuador",
-        bio = "Revisa cada carta con una lupa mental, una costumbre de sus años de joyería. "
-            .. "Juega pocas manos, todas limpias, y no se deja arrastrar por apuestas que no entiende.",
+        bio = "Fue joyera en Cuenca durante treinta y cinco años y todavía lleva una lupa colgada del cuello. "
+            .. "Teje sombreros de paja toquilla para sus nietos, uno por cumpleaños.",
         profile_id = "rock", difficulty = "normal", venues = { "torneo_casino", "casino_2_5" },
         tweaks = { vpip = -0.05, call_down = -0.06, aggression = 0.03 },
     },
     {
         id = "ch_075", name = "Axel Lindqvist", nickname = "Ascensor", age = 41, origin = "Gotemburgo, Suecia",
-        bio = "Pasa el día en pozos de ascensor, a oscuras, y no se altera por nada. "
-            .. "Sube con ventaja, ignora las provocaciones y se lleva el pozo en silencio.",
+        bio = "Instala y repara ascensores en Gotemburgo y se sabe los pozos de todos los edificios de su calle. "
+            .. "Cada primavera pinta su bote de remos, aunque lo usa solo dos veces.",
         profile_id = "tag", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { tilt = -0.1, bluff = -0.03, three_bet = 0.04 },
     },
     {
         id = "ch_076", name = "Facundo Ledesma", nickname = "Estanciero", age = 40, origin = "Lincoln, Argentina",
-        bio = "Heredó mil hectáreas y piensa gastarlas en esta mesa. "
-            .. "Paga con cualquier mano, convencido de que la plata solo viene a jugar.",
+        bio = "Recorre su estancia de mil hectáreas en Lincoln en una camioneta sin una puerta. "
+            .. "Cría caballos criollos y bautiza a cada potrillo con el nombre de un cantante de folklore.",
         profile_id = "station", difficulty = "easy", venues = { "torneo_casino", "casino_2_5" },
         tweaks = { vpip = 0.08, call_down = 0.08, tilt = 0.05 },
     },
     {
         id = "ch_077", name = "Valeria Cortés", nickname = "Trapecio", age = 32, origin = "La Habana, Cuba",
-        bio = "Fue trapecista de circo y todavía cae de pie después de cada pozo perdido. "
-            .. "Apuesta fuerte, sin red, y se divierte cuando la mesa se asusta.",
+        bio = "Fue trapecista en un circo de La Habana hasta que una lesión de hombro la bajó de la carpa. "
+            .. "Ahora enseña acrobacia a chicos del Vedado y se cuelga de las barras del parque.",
         profile_id = "maniac", difficulty = "normal", venues = { "casino_2_5", "torneo_regional" },
         tweaks = { vpip = 0.05, bluff = 0.07, tilt = 0.05, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_078", name = "Cheng Wei-lin", nickname = "Cadena", age = 43, origin = "Taipéi, Taiwán",
-        bio = "Ajusta su juego como una cadena de bicicleta, un eslabón por vez. "
-            .. "Presiona con dureza controlada y cambia de ritmo cada vez que la mesa lo entiende.",
+        bio = "Arregla bicicletas en un taller de Taipéi y cuelga en la pared la cadena de cada una que no pudo "
+            .. "salvar. "
+            .. "Los domingos pedalea hasta la montaña con su hijo.",
         profile_id = "lag", difficulty = "hard", venues = { "torneo_regional", "privada", "casino_2_5" },
         tweaks = { three_bet = 0.06, cbet = 0.06, bluff = 0.04, tilt = -0.06 },
     },
     {
         id = "ch_079", name = "Leandro Almada", nickname = "El Constructor", age = 54,
         origin = "Buenos Aires, Argentina",
-        bio = "Dirigió una constructora hasta que la vendió, y ahora juega para que el tiempo valga algo. "
-            .. "Elige sus manos con rigor y castiga al que no lo hace.",
+        bio = "Dirigió una constructora hasta que la vendió, y ahora levanta en el fondo de su casa una pared de "
+            .. "ladrillos que nunca termina. "
+            .. "Dice que el día que la termine se jubila de verdad.",
         profile_id = "tag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { three_bet = 0.04, bluff = -0.03, fold_to_pressure = -0.04, tilt = -0.12 },
     },
     {
         id = "ch_080", name = "Chua Mei-ling", nickname = "Futuros", age = 37, origin = "Singapur",
-        bio = "Se mudó cuando el mercado de futuros le pareció demasiado simple. "
-            .. "Mide cada apuesta como una posición y acepta perder tres si cierra una grande.",
+        bio = "Fue operadora de futuros en Singapur durante once años y se mudó para estar cerca de su hermana. "
+            .. "Tiene un bonsái por cada empresa que le tocó seguir, todos con nombre propio.",
         profile_id = "tag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { cbet = 0.05, bluff = 0.04, tilt = -0.1 },
     },
     {
         id = "ch_081", name = "Esteban Carrasco", nickname = "Bridge", age = 66, origin = "Santiago, Chile",
-        bio = "Campeón regional de bridge que descubrió que el póker paga mejor. "
-            .. "Cuenta las cartas jugadas y deduce manos con una calma que irrita.",
+        bio = "Fue profesor de historia en un colegio de Santiago y recita de memoria las fechas de la Guerra del "
+            .. "Pacífico. "
+            .. "Su apodo viene del club de bridge donde pasó los jueves de media vida.",
         profile_id = "tag", difficulty = "hard", venues = { "torneo_regional", "privada", "mesa_alta" },
         tweaks = { call_down = -0.04, bluff = 0.03, tilt = -0.12 },
     },
     {
         id = "ch_082", name = "Camille Laurent", nickname = "Varianza", age = 45, origin = "Lyon, Francia",
-        bio = "De día modela epidemias y de noche prueba sus fórmulas con plata real. "
-            .. "Apuesta según los números y no le importan los gestos de nadie.",
+        bio = "Es epidemióloga en Lyon y la televisión regional la llama cada vez que hay un brote de gripe. "
+            .. "Los domingos cocina quenelles para sus cuatro hermanos.",
         profile_id = "tag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { pfr = 0.03, tilt = -0.1, cbet = -0.04 },
     },
     {
         id = "ch_083", name = "Marcos Lobo", nickname = "Viejo Lobo", age = 61, origin = "Las Vegas, Estados Unidos",
-        bio = "Veinte años de torneos en Las Vegas, dos quiebras y tres regresos. "
-            .. "Lee el tamaño de una apuesta como otros leen una cara, y nunca da explicaciones.",
+        bio = "Manejó un taxi en Las Vegas durante veinte años y conoce cada atajo de Fremont Street. "
+            .. "Guarda llaveros de hoteles que ya fueron demolidos, y los cuelga en el espejo.",
         profile_id = "tag", difficulty = "hard", venues = { "casino_2_5", "torneo_regional", "privada", "mesa_alta" },
         tweaks = { bluff = 0.05, call_down = 0.04, tilt = -0.1, three_bet = 0.04 },
     },
     {
         id = "ch_084", name = "Gaspar Iturralde", nickname = "El Intendente", age = 58, origin = "Tandil, Argentina",
-        bio = "Fue intendente de un pueblo bonaerense y hoy tiene negocios en la soja. "
-            .. "Juega bien las manos fuertes, pero se aburre cuando pasa una hora sin acción.",
+        bio = "Fue intendente de un pueblo bonaerense durante ocho años y todavía lo saludan con apretones de manos "
+            .. "larguísimos. "
+            .. "Hoy tiene un campo de soja y una colección de tractores.",
         profile_id = "tag", difficulty = "normal", venues = { "privada" },
         tweaks = { vpip = 0.04, bluff = -0.04, tilt = 0.06 },
     },
     {
         id = "ch_085", name = "Aiko Tsuchiya", nickname = "Shogi", age = 29, origin = "Sapporo, Japón",
-        bio = "Campeona nacional de shogi que llegó al póker por curiosidad y se quedó por la plata. "
-            .. "Cada decisión tiene un plan para dos manos más adelante, y apenas habla.",
+        bio = "Es ilustradora en una editorial de Sapporo y dibuja en el tren con un lápiz de punta fina. "
+            .. "Su gato se llama Rey, por un tablero de shogi que heredó de su abuelo.",
         profile_id = "tag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { cbet = 0.06, bluff = 0.03, tilt = -0.07, pfr = 0.03 },
     },
     {
         id = "ch_086", name = "Joaquín Cifuentes", nickname = "Crupier", age = 48, origin = "Viña del Mar, Chile",
-        bio = "Fue crupier veinte años en un casino y vio pasar todos los faroles posibles. "
-            .. "Sube con elegancia y sabe cuándo la mesa le tiene respeto.",
+        bio = "Fue crupier veinte años en el casino de Viña del Mar y ahora sirve el desayuno en un hotel frente a "
+            .. "la playa. "
+            .. "Todavía reparte las servilletas con un giro de muñeca.",
         profile_id = "lag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { bluff = 0.06, three_bet = 0.05, tilt = -0.08 },
     },
     {
         id = "ch_087", name = "Sofía Ballesteros", nickname = "Envido", age = 34, origin = "Vitoria, España",
-        bio = "Se coronó campeona de mus a los veinte, a fuerza de decir envido sin parpadear. "
-            .. "Nunca mira a quien le habla, solo a quien le paga.",
+        bio = "Trabaja en una quesería de Vitoria y los domingos va a la sociedad gastronómica donde su abuelo le "
+            .. "enseñó el mus. "
+            .. "Es la única mujer de la mesa larga, y ya nadie lo comenta.",
         profile_id = "lag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { bluff = 0.08, cbet = 0.05, tilt = -0.06 },
     },
     {
         id = "ch_088", name = "Viktor Szalai", nickname = "Acordeón", age = 52, origin = "Budapest, Hungría",
-        bio = "Toca el acordeón en un restaurante y se dice pobre, aunque llegó en un auto que nadie mira. "
-            .. "Presiona con apuestas largas y le ofrece un trago al que lo paga.",
+        bio = "Toca el acordeón en un restaurante de Budapest y cierra cada noche con la misma polca. "
+            .. "Su auto es tan viejo que los vecinos lo reconocen por el ruido del escape.",
         profile_id = "lag", difficulty = "hard", venues = { "torneo_regional", "privada", "mesa_alta" },
         tweaks = { aggression = 0.05, bluff = 0.06, call_down = 0.03 },
     },
     {
         id = "ch_089", name = "Rocío Altamirano", nickname = "Feria", age = 27, origin = "Tres Arroyos, Argentina",
-        bio = "Hija de ganaderos, aprendió a mentir en las ferias de hacienda. "
-            .. "A los veintisiete ya ganó más que su padre y no piensa decírselo.",
+        bio = "Hija de ganaderos de Tres Arroyos, estudia veterinaria y acompaña a su padre a las ferias de "
+            .. "hacienda. "
+            .. "Conoce a cada vaca del campo por el nombre y les canta al ordeñarlas.",
         profile_id = "lag", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { three_bet = 0.07, bluff = 0.07, fold_to_pressure = -0.06 },
     },
     {
         id = "ch_090", name = "Felipe Arriagada", nickname = "El Cónsul", age = 50, origin = "Concepción, Chile",
-        bio = "Treinta años de cocteles diplomáticos le enseñaron a hablar con cuidado y a jugar con riesgo. "
-            .. "A veces sube con cartas flojas solo para saber qué piensa el otro.",
+        bio = "Fue cónsul adjunto en tres países y volvió a Concepción con un baúl lleno de platos de cada uno. "
+            .. "Usa uno por semana en la mesa y cuenta de dónde vino.",
         profile_id = "lag", difficulty = "normal", venues = { "privada" },
         tweaks = { bluff = 0.07, tilt = 0.04, call_down = -0.04 },
     },
     {
         id = "ch_091", name = "Mauro Castelli", nickname = "Golosina", age = 44, origin = "Rafaela, Argentina",
-        bio = "Su fábrica de caramelos factura más de lo que él entiende, y se divierte con la diferencia. "
-            .. "Apuesta grande en cada mano y se enoja si lo miran.",
+        bio = "Es dueño de una fábrica de caramelos en Rafaela y pasó la infancia en el depósito, entre bolsas de "
+            .. "azúcar. "
+            .. "Lleva siempre un puñado de caramelos de anís en el bolsillo.",
         profile_id = "maniac", difficulty = "normal", venues = { "privada" },
         tweaks = { vpip = 0.07, tilt = 0.12, three_bet = -0.04 },
     },
     {
         id = "ch_092", name = "Amara Okafor", nickname = "Torbellino", age = 35, origin = "Lagos, Nigeria",
-        bio = "Fundó una empresa de pagos en Lagos y duerme cuatro horas desde entonces. "
-            .. "Sube sin pausa y sabe parar cuando la mesa por fin se organiza.",
+        bio = "Fundó una empresa de pagos digitales en Lagos y duerme cuatro horas por noche desde entonces. "
+            .. "Su madre le manda un audio todos los días para recordarle que coma.",
         profile_id = "maniac", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { vpip = -0.06, tilt = -0.1, three_bet = 0.05 },
     },
     {
         id = "ch_093", name = "Iván Petrović", nickname = "Fortuna", age = 41, origin = "Belgrado, Serbia",
-        bio = "Tiene tres talleres mecánicos y apuesta a todo, desde partidos hasta el clima. "
-            .. "En la mesa sube sin descanso y celebra cada pozo como una victoria contra el universo.",
+        bio = "Tiene tres talleres mecánicos en Belgrado y toma un café turco en cada uno antes del mediodía. "
+            .. "En la pared del primero cuelga la foto de un Zastava que reparó su padre en 1983.",
         profile_id = "maniac", difficulty = "normal", venues = { "privada", "mesa_alta" },
         tweaks = { vpip = 0.05, bluff = 0.06, tilt = 0.08 },
     },
     {
         id = "ch_094", name = "Candela Fassi", nickname = "Yerba", age = 25, origin = "Posadas, Argentina",
-        bio = "Heredó de su abuelo una yerbatera y una racha de suerte que todavía no entiende. "
-            .. "Apuesta alto en cada mano y se ofende si alguien le pide que baje el ritmo.",
+        bio = "Heredó de su abuelo una pequeña yerbatera cerca de Posadas y la maneja con tres primos. "
+            .. "Los fines de semana sale a remar en el Paraná con un termo y una radio.",
         profile_id = "maniac", difficulty = "normal", venues = { "privada" },
         tweaks = { vpip = 0.04, aggression = 0.04, tilt = 0.1 },
     },
     {
         id = "ch_095", name = "Santiago Valdivieso", nickname = "Limón", age = 38, origin = "Lima, Perú",
-        bio = "Vendió su restaurante de ceviche y apostó lo que sacó. "
-            .. "Juega con furia calculada y castiga al que lo sigue sin plan.",
+        bio = "Fue dueño de un restaurante de ceviche en Lima diez años y hoy da clases de cocina a turistas en la "
+            .. "casa de su madre. "
+            .. "Jura que el secreto es el limón y no acepta cambiarlo.",
         profile_id = "maniac", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { bluff = 0.04, vpip = -0.05, tilt = -0.06, three_bet = 0.06 },
     },
     {
         id = "ch_096", name = "Gunnar Berg", nickname = "Granito", age = 69, origin = "Reikiavik, Islandia",
-        bio = "Midió volcanes durante cuarenta años y no cree en el azar. "
-            .. "Casi no juega manos, pero las que juega suelen estar hechas de granito.",
+        bio = "Midió volcanes en Islandia durante cuarenta años y ahora cuida ovejas cerca de Reikiavik. "
+            .. "Guarda en la ventana un granito que encontró en un glaciar y que le dio el apodo.",
         profile_id = "rock", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { vpip = -0.06, bluff = -0.04, tilt = -0.12 },
     },
     {
         id = "ch_097", name = "Luz Aramburu", nickname = "La Viuda", age = 78, origin = "San Sebastián, España",
-        bio = "Heredó la flota de su marido y también sus costumbres, incluida la de no apurar a nadie. "
-            .. "Apuesta poco, observa mucho y paga solo cuando está convencida.",
+        bio = "Heredó de su marido una flota de pesqueros y la costumbre de saludar a cada barco que entra al "
+            .. "puerto. "
+            .. "Los domingos cocina marmitako para los jubilados del muelle.",
         profile_id = "rock", difficulty = "normal", venues = { "privada" },
         tweaks = { vpip = -0.04, call_down = -0.05, fold_to_pressure = 0.06 },
     },
     {
         id = "ch_098", name = "Karim Haddad", nickname = "Tasador", age = 55, origin = "Beirut, Líbano",
-        bio = "Distingue una falsificación a tres metros de distancia. "
-            .. "Juega muy pocas manos y las apuesta como si estuvieran tasadas.",
+        bio = "Es tasador de antigüedades en Beirut y reconoce una falsificación a tres metros. "
+            .. "Su mujer dice que nunca le regaló nada que él no hubiera tasado antes.",
         profile_id = "rock", difficulty = "hard", venues = { "privada", "mesa_alta" },
         tweaks = { vpip = -0.05, bluff = -0.05, tilt = -0.1 },
     },
     {
         id = "ch_099", name = "Pablo Andrade", nickname = "Honorarios", age = 47, origin = "São Paulo, Brasil",
-        bio = "Factura por hora, incluso las que pasa en esta mesa, o eso bromea. "
-            .. "Casi siempre tira, y cuando paga ya hizo la cuenta de lo que le debe la mesa.",
+        bio = "Es abogado laboralista en São Paulo y factura por hora, incluso el rato que pasa mirando el reloj. "
+            .. "En su oficina cuelga la foto de su primer pago, una gallina.",
         profile_id = "rock", difficulty = "normal", venues = { "privada", "mesa_alta" },
         tweaks = { fold_to_pressure = 0.06, call_down = -0.06, aggression = 0.04 },
     },
     {
         id = "ch_100", name = "Beltrán Aguinaga", nickname = "Mecenas", age = 62, origin = "Pamplona, España",
-        bio = "Compra cuadros sin preguntar el precio y paga las apuestas de la misma manera. "
-            .. "Pierde con buen humor y suele volver con una obra nueva.",
+        bio = "Es coleccionista de arte en Pamplona y financia becas para pintores jóvenes. "
+            .. "Tiene tantos cuadros que cuelga uno en la cocina y otro en el baño.",
         profile_id = "station", difficulty = "normal", venues = { "privada", "mesa_alta" },
         tweaks = { vpip = 0.06, call_down = 0.07, tilt = -0.05 },
     },
