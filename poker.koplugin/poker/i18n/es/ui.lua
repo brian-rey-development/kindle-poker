@@ -2,7 +2,6 @@ return {
     ["ui.app.title"] = "Poker",
     ["ui.app.open_failed"] = "No se pudo abrir Poker.",
     ["ui.app.error"] = "Algo salió mal. Volvé a abrir la mesa.",
-    ["ui.demo"] = "Demo",
     ["ui.header.hand"] = "Mano {hand} · Ciegas {blinds}",
     ["ui.header.level"] = "Nivel {level} · Ciegas {blinds}",
     ["ui.header.menu"] = "Menú",
@@ -35,12 +34,6 @@ return {
     ["ui.last.all_in"] = "All-in {amount}",
     ["ui.last.blind"] = "Ciega {amount}",
 
-    ["ui.profile.rock"] = "Roca",
-    ["ui.profile.tag"] = "Tiburón",
-    ["ui.profile.lag"] = "Loco",
-    ["ui.profile.station"] = "Calling station",
-    ["ui.profile.maniac"] = "Maníaco",
-
     ["ui.seat.unknown"] = "Rival",
     ["ui.seat.out"] = "Eliminado",
     ["ui.hero.name"] = "Vos",
@@ -65,9 +58,6 @@ return {
     ["ui.menu.pause"] = "Pausa entre rivales",
     ["ui.menu.leave"] = "Salir de la mesa",
     ["ui.menu.resume"] = "Seguir jugando",
-
-    ["ui.demo.coach_call"] = "Necesitás ganar {odds} de las veces para que pagar convenga, y ganás {equity}.",
-    ["ui.demo.coach_check"] = "Pasar es gratis. Con tu mano conviene apostar por valor.",
 
     ["ui.list.empty"] = "No hay nada para mostrar.",
 
@@ -251,19 +241,4 @@ return {
     ["ui.settings.off"] = "No",
     ["ui.settings.language_es"] = "Español",
     ["ui.settings.language_en"] = "English",
-
-    ["ui.demo.drill.pot_odds_prompt"] = "Tenés proyecto de color. El rival apuesta {bet} en un pozo de {pot}. ¿Pagás?",
-    ["ui.demo.drill.call"] = "Pagar",
-    ["ui.demo.drill.fold"] = "No ir",
-    ["ui.demo.drill.pot_odds_explain"] = "Pagar {call} para ganar {pot} pide ganar {needed} de las veces, y tu "
-        .. "color llega {equity} de las veces.",
-    ["ui.demo.review.open"] = "Subir con un par de damas antes del flop es la jugada estándar.",
-    ["ui.demo.review.call"] = "Pagar la subida te dejaba con 31% contra una mano que ya te ganaba. Era un pago "
-        .. "ajustado.",
-    ["ui.demo.review.fold"] = "Necesitabas 27% para pagar y tenías 12%. Retirarte fue lo correcto.",
-    ["ui.demo.drill.best_hand_prompt"] = "El board es 9, 8, 7, 2, K. ¿Qué mano se lleva el pozo?",
-    ["ui.demo.drill.hand_a"] = "La mano de arriba",
-    ["ui.demo.drill.hand_b"] = "La mano de abajo",
-    ["ui.demo.drill.best_hand_explain"] = "La mano de arriba forma escalera de 7 a J y le gana al trío de reyes de "
-        .. "la de abajo.",
 }

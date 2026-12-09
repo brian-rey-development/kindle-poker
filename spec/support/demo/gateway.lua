@@ -1,5 +1,5 @@
-local demo_career = require("poker/ui/demo_career")
-local demo_records = require("poker/ui/demo_records")
+local demo_career = require("support/demo/career")
+local demo_records = require("support/demo/records")
 local stats = require("poker/ui/models/stats")
 
 local demo_gateway = {}

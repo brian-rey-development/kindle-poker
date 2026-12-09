@@ -70,11 +70,10 @@ describe("presenter on the preflop fixture", function()
         assert.is_true(model.hero.to_act)
     end)
 
-    it("lists the opponent by first name with style and the blind as last action", function()
+    it("lists the opponent by first name and the blind as last action", function()
         assert.are.equal(1, #model.seats)
         local seat = model.seats[1]
         assert.are.equal("Rocío", seat.name)
-        assert.are.equal("Roca", seat.style)
         assert.are.equal("USD 99,50", seat.stack_text)
         assert.are.equal("Ciega USD 0,50", seat.last_action.text)
         assert.is_false(seat.is_button)

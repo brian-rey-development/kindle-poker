@@ -12,7 +12,7 @@ local function absolute(path)
 end
 
 local gallery = require("support/gallery")
-local i18n = require("poker/i18n/init")
+local translator = require("support/demo/translator")
 local render = require("support/render")
 
 local out_dir = arg[1]
@@ -21,7 +21,7 @@ if not out_dir then
     os.exit(1)
 end
 
-local t = i18n.new(arg[2] or "es")
+local t = translator.new(arg[2] or "es")
 
 local function write(path, contents)
     local file = assert(io.open(path, "w"))
