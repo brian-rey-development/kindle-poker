@@ -155,10 +155,6 @@ function session.with_hand(s, st)
     return update(s, { hand = st })
 end
 
-function session.current_level(s)
-    return s.mode.levels[s.level], s.level
-end
-
 local function table_config(s)
     local level = s.mode.levels[s.level]
     return {

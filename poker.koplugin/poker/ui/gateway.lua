@@ -1,3 +1,4 @@
+local common = require("poker/ui/models/common")
 local replay = require("poker/ui/models/replay")
 local stats = require("poker/ui/models/stats")
 
@@ -18,12 +19,6 @@ end
 local function public_characters(list)
     local out = {}
     for index, character in ipairs(list) do out[index] = public_character(character) end
-    return out
-end
-
-local function index_by_id(characters)
-    local out = {}
-    for _, character in ipairs(characters) do out[character.id] = character end
     return out
 end
 
@@ -73,7 +68,7 @@ end
 
 local function loaders(deps)
     local game, library, venues = deps.game, deps.library, deps.venues
-    local function characters() return index_by_id(public_characters(library.all())) end
+    local function characters() return common.index_by(public_characters(library.all()), "id") end
     return {
         home = function()
             return { career = game:career(), venues = venues.all(), resume = game:resume_info(), days = game:days() }
