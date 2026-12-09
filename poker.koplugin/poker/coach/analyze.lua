@@ -61,34 +61,34 @@ local function key_of(action)
     return AGGRESSIVE[action.type] and "raise" or "call"
 end
 
--- Equity from a limited simulation carries an error, so a loss smaller than two standard errors of
--- that equity is not counted against the player.
-local function adjusted_loss(analysis, view, loss)
-    local noise = NOISE_SIGMAS * analysis.stderr * (analysis.pot + view.to_call)
-    return math.max(0, loss - noise) / view.blinds.big
+-- The standard error of an equity estimate moves the value of the option it feeds. A loss within
+-- two such errors of the two options compared is not counted against the player.
+local function loss_in_blinds(analysis, view, chosen_key, rival_key)
+    local loss = math.max(0, analysis.ev[rival_key] - analysis.ev[chosen_key])
+    local noise = analysis.noise[chosen_key] + analysis.noise[rival_key]
+    return math.max(0, loss - NOISE_SIGMAS * noise) / view.blinds.big
 end
 
--- Taking a passive line when a bet or raise was better can only be "questionable". The raise value
--- leans on an estimated fold rate, so it is not a fact solid enough to call a mistake.
-local function verdict_for(chosen_key, best, loss_bb)
-    if loss_bb <= GOOD_LOSS_BB then
+-- A mistake has to hold against the best of folding and calling, whose values rest on the equity
+-- alone. A raise only wins through an estimated fold rate, so losing to one can only be questionable.
+local function verdict_for(total_loss_bb, solid_loss_bb)
+    if total_loss_bb <= GOOD_LOSS_BB then
         return "good"
     end
-    if loss_bb <= MISTAKE_LOSS_BB or (chosen_key == "call" and best == "raise") then
-        return "questionable"
-    end
-    return "mistake"
+    return solid_loss_bb > MISTAKE_LOSS_BB and "mistake" or "questionable"
 end
 
 local function judge(view, analysis, action)
     local chosen_key = key_of(action)
     local best, best_value = best_key(analysis.ev, view.blinds.big)
-    local chosen_value = analysis.ev[chosen_key]
-    local loss = math.max(0, best_value - chosen_value)
-    local verdict = verdict_for(chosen_key, best, adjusted_loss(analysis, view, loss))
+    local solid = analysis.ev.call >= analysis.ev.fold and "call" or "fold"
+    local verdict = verdict_for(
+        loss_in_blinds(analysis, view, chosen_key, best),
+        loss_in_blinds(analysis, view, chosen_key, solid)
+    )
     return {
-        verdict = verdict, best = best, loss = loss, chosen_ev = chosen_value, best_ev = best_value,
-        kind = action.type,
+        verdict = verdict, best = best, kind = action.type, best_ev = best_value,
+        chosen_ev = analysis.ev[chosen_key], loss = math.max(0, best_value - analysis.ev[chosen_key]),
     }
 end
 

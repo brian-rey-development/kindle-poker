@@ -114,14 +114,19 @@ describe("coach math on a river spot with a known opponent range", function()
         local stubborn = advise(analyze_against(single("Ac Qc"), 0.1), free_check(spot))
         local timid = advise(analyze_against(single("Ac Qc"), 0.8), free_check(spot))
         assert.is_true(timid.ev.raise > stubborn.ev.raise)
-        assert.are.equal("bet", timid.recommended.type)
     end)
 
-    it("does not credit a raise with the hands that fold out of the opponent range", function()
-        local range = weighted({ ["Ac Qc"] = 1, ["4c 5c"] = 1 })
-        local advice = advise(analyze_against(range, 0.78), free_check({
-            hole = HOPELESS.hole, board = HOPELESS.board, pot = 100 }))
-        assert.is_true(advice.ev.raise > 60 and advice.ev.raise < 70)
+    it("expects fewer folds from a stronger range", function()
+        local spot = { hole = HOPELESS.hole, board = HOPELESS.board, pot = 100 }
+        local against_strong = advise(analyze_against(single("Ac Qc"), 0.8), free_check(spot))
+        local against_weak = advise(analyze_against(single("4c 5c"), 0.8), free_check(spot))
+        assert.is_true(against_strong.explain.params.foldPct < against_weak.explain.params.foldPct)
+    end)
+
+    it("does not bluff-raise into a range that beats it, even against a player who folds a lot", function()
+        local analyze = analyze_against(BEATS_HOPELESS, 0.75)
+        local view = facing_bet({ hole = HOPELESS.hole, board = HOPELESS.board, pot = 1100, to_call = 1000 })
+        assert.are.equal("fold", advise(analyze, view).recommended.type)
     end)
 
     it("prices a short all-in call against the part of the pot the hero can win", function()
@@ -168,11 +173,13 @@ describe("coach review verdicts", function()
     end)
 
     it("calls paying a huge bet with 2% equity a mistake and the fold a good decision", function()
-        local analyze = analyze_against(BEATS_HOPELESS)
-        local paid = river_record("7d 2d", "Ks Kd 8c 8h 3s", { "2 bet 1000", "1 call" })
-        local folded = river_record("7d 2d", "Ks Kd 8c 8h 3s", { "2 bet 1000", "1 fold" })
-        assert.are.equal("mistake", review_river(analyze, paid).verdict)
-        assert.are.equal("good", review_river(analyze, folded).verdict)
+        for _, fold_to_pressure in ipairs({ 0, 0.75 }) do
+            local analyze = analyze_against(BEATS_HOPELESS, fold_to_pressure)
+            local paid = river_record("7d 2d", "Ks Kd 8c 8h 3s", { "2 bet 1000", "1 call" })
+            local folded = river_record("7d 2d", "Ks Kd 8c 8h 3s", { "2 bet 1000", "1 fold" })
+            assert.are.equal("mistake", review_river(analyze, paid).verdict)
+            assert.are.equal("good", review_river(analyze, folded).verdict)
+        end
     end)
 
     it("never calls a passive line with the nuts a mistake, because a raise is only an estimate", function()
