@@ -54,8 +54,13 @@ local function spot_params(view, analysis)
     }
 end
 
+-- A raise that costs nothing to call is a bet as far as the text goes, as on the option of the big blind.
 function explain.advice(view, analysis, action)
-    return { key = ADVICE[action.type] or ADVICE.raise, params = spot_params(view, analysis) }
+    local kind = action.type
+    if kind == "all_in" or (kind == "raise" and view.to_call == 0) then
+        kind = view.to_call == 0 and "bet" or "raise"
+    end
+    return { key = ADVICE[kind], params = spot_params(view, analysis) }
 end
 
 local function passive_label(view)

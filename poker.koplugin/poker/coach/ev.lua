@@ -102,21 +102,22 @@ local function call_costs(opponents, total)
     return costs, sum
 end
 
-local function fold_probabilities(opponents, costs, final_pot)
+local function fold_probabilities(ctx, costs, final_pot)
     local folds = {}
-    for i, opponent in ipairs(opponents) do
+    for i, opponent in ipairs(ctx.opponents) do
         folds[i] = 0
         if opponent.status == "active" then
-            folds[i] = pressure.fold_probability(fold_to_pressure(opponent), costs[i], final_pot)
+            local strength = pressure.range_strength(ctx.model, ctx.ranges[i])
+            folds[i] = pressure.fold_probability(fold_to_pressure(opponent), costs[i], final_pot, strength)
         end
     end
     return folds
 end
 
-local function continuing_ranges(view, opponent_ranges, folds)
-    local blocked, out = blocked_cards(view), {}
-    for i, range in ipairs(opponent_ranges) do
-        out[i] = pressure.continuing_range(range, blocked, 1 - folds[i], view.board)
+local function continuing_ranges(ctx, folds)
+    local out = {}
+    for i, range in ipairs(ctx.ranges) do
+        out[i] = pressure.continuing_range(ctx.model, range, 1 - folds[i])
     end
     return out
 end
@@ -141,11 +142,14 @@ end
 -- the hands that fold. Without any fold equity the base estimate already answers it.
 local function called_equity(ctx, folds)
     if sum_of(folds) == 0 then
-        return ctx.base.equity
+        return ctx.base.equity, ctx.base.stderr
     end
-    local kept = continuing_ranges(ctx.view, ctx.ranges, folds)
+    local kept = continuing_ranges(ctx, folds)
     local result = run_equity(ctx.view, kept, ctx.rng, ctx.clock, ctx.second_budget)
-    return result and result.equity or ctx.base.equity
+    if not result then
+        return ctx.base.equity, ctx.base.stderr
+    end
+    return result.equity, result.stderr
 end
 
 local function raise_outcome(ctx, total)
@@ -154,15 +158,16 @@ local function raise_outcome(ctx, total)
     local added = effective - view.seats[view.seat].committed
     local costs, matched = call_costs(ctx.opponents, effective)
     local final_pot = view.pot + added + matched
-    local folds = fold_probabilities(ctx.opponents, costs, final_pot)
+    local folds = fold_probabilities(ctx, costs, final_pot)
     local all_fold = all_fold_probability(folds)
-    local called = called_equity(ctx, folds)
+    local called, stderr = called_equity(ctx, folds)
     return {
         total = total,
         added = added,
         fold_prob = all_fold,
         equity = called,
         value = all_fold * view.pot + (1 - all_fold) * (called * final_pot - added),
+        noise = (1 - all_fold) * stderr * final_pot,
     }
 end
 
@@ -190,6 +195,7 @@ local function context_of(view, rng, clock, budget_ms)
     local first = math.floor(budget_ms / HALF)
     local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, second_budget = budget_ms - first }
     ctx.ranges = opponent_ranges(view, opponents)
+    ctx.model = pressure.model(blocked_cards(view), view.board)
     local base, err = run_equity(view, ctx.ranges, rng, clock, first)
     if not base then
         return nil, err
@@ -206,6 +212,7 @@ local function base_result(view, ctx)
         pot = pot,
         pot_odds = view.to_call > 0 and view.to_call / (pot + view.to_call) or 0,
         ev = { fold = 0, call = ctx.base.equity * (pot + view.to_call) - view.to_call },
+        noise = { fold = 0, call = ctx.base.stderr * (pot + view.to_call) },
     }
 end
 
@@ -226,6 +233,7 @@ function ev.analyze(view, rng, clock, budget_ms, chosen_total)
     if total then
         result.raise = raise_outcome(ctx, total)
         result.ev.raise = result.raise.value
+        result.noise.raise = result.raise.noise
     end
     return result
 end
