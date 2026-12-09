@@ -1,0 +1,64 @@
+local ink = require("poker/ui/draw/ink")
+local typeset = require("poker/ui/draw/typeset")
+
+local buttons = {}
+
+local RADIUS = 10
+local BORDER = 3
+local TEXT_PAD = 8
+local LINE_GAP = 8
+local GLYPH_BAR = 4
+local GLYPH_RATIO = 0.36
+
+local function paint_body(canvas, l, control)
+    local rect, radius, border = control.rect, l.px(RADIUS), l.px(BORDER)
+    canvas:round_fill(rect, radius, ink.BLACK)
+    if control.style == "filled" then return end
+    canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
+        math.max(radius - border, 0), ink.WHITE)
+end
+
+local function draw_glyph(canvas, l, control, shade)
+    local rect = control.rect
+    local arm = math.floor(math.min(rect.w, rect.h) * GLYPH_RATIO)
+    local bar = math.max(l.px(GLYPH_BAR), 2)
+    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
+    canvas:fill({ x = cx - arm, y = cy - math.floor(bar / 2), w = 2 * arm, h = bar }, shade)
+    if control.glyph == "plus" then
+        canvas:fill({ x = cx - math.floor(bar / 2), y = cy - arm, w = bar, h = 2 * arm }, shade)
+    end
+end
+
+local function label_sizes(l, control)
+    if control.compact then return l.text.m, l.text.s end
+    return l.text.l, l.text.m
+end
+
+local function draw_label(canvas, l, control, shade)
+    local rect, pad = control.rect, l.px(TEXT_PAD)
+    local label_size, detail_size = label_sizes(l, control)
+    local spec = { x = rect.x + pad, w = rect.w - 2 * pad, align = "center", ink = shade }
+    if not control.detail then
+        canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
+            baseline = typeset.baseline_in(rect, label_size), size = label_size, bold = true })
+        return
+    end
+    local block = typeset.cap(label_size) + l.px(LINE_GAP) + typeset.cap(detail_size)
+    local top = rect.y + math.floor((rect.h - block) / 2)
+    canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
+        baseline = top + typeset.cap(label_size), size = label_size, bold = true })
+    canvas:text(control.detail, { x = spec.x, w = spec.w, align = "center", ink = shade,
+        baseline = top + block, size = detail_size, bold = false })
+end
+
+function buttons.draw(canvas, l, control)
+    local shade = control.style == "filled" and ink.WHITE or ink.BLACK
+    paint_body(canvas, l, control)
+    if control.glyph then
+        draw_glyph(canvas, l, control, shade)
+    else
+        draw_label(canvas, l, control, shade)
+    end
+end
+
+return buttons

@@ -1,0 +1,50 @@
+local DataStorage = require("datastorage")
+local LuaSettings = require("luasettings")
+local dump = require("dump")
+local lfs = require("libs/libkoreader-lfs")
+local util = require("util")
+
+local storage = {}
+
+local DIRECTORY_NAME = "poker"
+local FILE_EXTENSION = ".lua"
+local TEMP_SUFFIX = ".tmp"
+local VALID_NAME = "^[%w_]+$"
+
+local function directory()
+    return DataStorage:getSettingsDir() .. "/" .. DIRECTORY_NAME
+end
+
+local function path_of(name)
+    assert(type(name) == "string" and name:match(VALID_NAME), "invalid storage name")
+    return directory() .. "/" .. name .. FILE_EXTENSION
+end
+
+function storage.load(name)
+    local path = path_of(name)
+    if lfs.attributes(path, "mode") ~= "file" then return nil end
+    local data = LuaSettings:open(path).data
+    if type(data) ~= "table" or next(data) == nil then return nil end
+    return data
+end
+
+local function write_temp(path, data)
+    local temp = path .. TEMP_SUFFIX
+    local ok, err = util.writeToFile(dump(data, nil, true), temp, true, true)
+    if not ok then return nil, { code = "write_failed", detail = err } end
+    return temp
+end
+
+function storage.save(name, data)
+    local path = path_of(name)
+    if not util.makePath(directory()) then
+        return nil, { code = "directory_failed", detail = directory() }
+    end
+    local temp, err = write_temp(path, data)
+    if not temp then return nil, err end
+    local renamed, rename_err = os.rename(temp, path)
+    if not renamed then return nil, { code = "rename_failed", detail = rename_err } end
+    return true
+end
+
+return storage

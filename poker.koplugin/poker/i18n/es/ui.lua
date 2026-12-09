@@ -1,0 +1,73 @@
+return {
+    ["ui.app.title"] = "Poker",
+    ["ui.app.open_failed"] = "No se pudo abrir Poker.",
+    ["ui.app.error"] = "Algo salió mal. Volvé a abrir la mesa.",
+    ["ui.demo"] = "Demo",
+    ["ui.header.hand"] = "Mano {hand} · Ciegas {blinds}",
+    ["ui.header.level"] = "Nivel {level} · Ciegas {blinds}",
+    ["ui.header.menu"] = "Menú",
+
+    ["ui.action.fold"] = "No ir",
+    ["ui.action.check"] = "Pasar",
+    ["ui.action.call"] = "Pagar",
+    ["ui.action.bet"] = "Apostar",
+    ["ui.action.raise"] = "Subir",
+    ["ui.action.all_in"] = "All-in",
+    ["ui.action.next_hand"] = "Siguiente mano",
+    ["ui.action.back"] = "Volver",
+
+    ["ui.confirm.free_fold"] = "Podés pasar gratis. ¿No ir igual?",
+    ["ui.confirm.all_in"] = "Vas all-in con {amount}. ¿Seguro?",
+    ["ui.confirm.all_in_call"] = "Pagar te deja all-in con {amount}. ¿Seguro?",
+
+    ["ui.sizing.raise_to"] = "Subir a",
+    ["ui.sizing.bet"] = "Apostar",
+    ["ui.sizing.all_in"] = "All-in",
+    ["ui.size.half"] = "1/2 pozo",
+    ["ui.size.two_thirds"] = "2/3 pozo",
+    ["ui.size.pot"] = "Pozo",
+
+    ["ui.last.fold"] = "No va",
+    ["ui.last.check"] = "Pasa",
+    ["ui.last.call"] = "Paga {amount}",
+    ["ui.last.bet"] = "Apuesta {amount}",
+    ["ui.last.raise"] = "Sube a {amount}",
+    ["ui.last.all_in"] = "All-in {amount}",
+    ["ui.last.blind"] = "Ciega {amount}",
+
+    ["ui.profile.rock"] = "Roca",
+    ["ui.profile.tag"] = "Tiburón",
+    ["ui.profile.lag"] = "Loco",
+    ["ui.profile.station"] = "Calling station",
+    ["ui.profile.maniac"] = "Maníaco",
+
+    ["ui.seat.unknown"] = "Rival",
+    ["ui.seat.out"] = "Eliminado",
+    ["ui.hero.name"] = "Vos",
+    ["ui.hero.committed"] = "Apostado {amount}",
+    ["ui.pot"] = "Pozo",
+
+    ["ui.result.won"] = "Ganaste {amount}",
+    ["ui.result.lost"] = "Perdiste {amount}",
+    ["ui.result.even"] = "Empate",
+    ["ui.status.thinking"] = "{name} piensa",
+
+    ["ui.coach.equity"] = "Equity {value}",
+    ["ui.coach.numbers"] = "Equity {equity} · Pot odds {odds}",
+
+    ["ui.menu.title"] = "Menú",
+    ["ui.menu.coach"] = "Entrenador",
+    ["ui.menu.on"] = "Sí",
+    ["ui.menu.off"] = "No",
+    ["ui.menu.amounts"] = "Montos",
+    ["ui.menu.amounts_money"] = "Dólares",
+    ["ui.menu.amounts_chips"] = "Fichas",
+    ["ui.menu.pause"] = "Pausa entre rivales",
+    ["ui.menu.leave"] = "Salir de la mesa",
+    ["ui.menu.resume"] = "Seguir jugando",
+
+    ["ui.demo.coach_call"] = "Necesitás ganar {odds} de las veces para que pagar convenga, y ganás {equity}.",
+    ["ui.demo.coach_check"] = "Pasar es gratis. Con tu mano conviene apostar por valor.",
+
+    ["ui.list.empty"] = "No hay nada para mostrar.",
+}

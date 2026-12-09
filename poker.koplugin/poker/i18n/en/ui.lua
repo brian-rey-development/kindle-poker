@@ -1,0 +1,73 @@
+return {
+    ["ui.app.title"] = "Poker",
+    ["ui.app.open_failed"] = "Poker could not be opened.",
+    ["ui.app.error"] = "Something went wrong. Open the table again.",
+    ["ui.demo"] = "Demo",
+    ["ui.header.hand"] = "Hand {hand} · Blinds {blinds}",
+    ["ui.header.level"] = "Level {level} · Blinds {blinds}",
+    ["ui.header.menu"] = "Menu",
+
+    ["ui.action.fold"] = "Fold",
+    ["ui.action.check"] = "Check",
+    ["ui.action.call"] = "Call",
+    ["ui.action.bet"] = "Bet",
+    ["ui.action.raise"] = "Raise",
+    ["ui.action.all_in"] = "All-in",
+    ["ui.action.next_hand"] = "Next hand",
+    ["ui.action.back"] = "Back",
+
+    ["ui.confirm.free_fold"] = "You can check for free. Fold anyway?",
+    ["ui.confirm.all_in"] = "You go all-in for {amount}. Sure?",
+    ["ui.confirm.all_in_call"] = "Calling puts you all-in for {amount}. Sure?",
+
+    ["ui.sizing.raise_to"] = "Raise to",
+    ["ui.sizing.bet"] = "Bet",
+    ["ui.sizing.all_in"] = "All-in",
+    ["ui.size.half"] = "1/2 pot",
+    ["ui.size.two_thirds"] = "2/3 pot",
+    ["ui.size.pot"] = "Pot",
+
+    ["ui.last.fold"] = "Folds",
+    ["ui.last.check"] = "Checks",
+    ["ui.last.call"] = "Calls {amount}",
+    ["ui.last.bet"] = "Bets {amount}",
+    ["ui.last.raise"] = "Raises to {amount}",
+    ["ui.last.all_in"] = "All-in {amount}",
+    ["ui.last.blind"] = "Blind {amount}",
+
+    ["ui.profile.rock"] = "Rock",
+    ["ui.profile.tag"] = "Shark",
+    ["ui.profile.lag"] = "Loose",
+    ["ui.profile.station"] = "Calling station",
+    ["ui.profile.maniac"] = "Maniac",
+
+    ["ui.seat.unknown"] = "Rival",
+    ["ui.seat.out"] = "Out",
+    ["ui.hero.name"] = "You",
+    ["ui.hero.committed"] = "In for {amount}",
+    ["ui.pot"] = "Pot",
+
+    ["ui.result.won"] = "You won {amount}",
+    ["ui.result.lost"] = "You lost {amount}",
+    ["ui.result.even"] = "Split",
+    ["ui.status.thinking"] = "{name} is thinking",
+
+    ["ui.coach.equity"] = "Equity {value}",
+    ["ui.coach.numbers"] = "Equity {equity} · Pot odds {odds}",
+
+    ["ui.menu.title"] = "Menu",
+    ["ui.menu.coach"] = "Coach",
+    ["ui.menu.on"] = "On",
+    ["ui.menu.off"] = "Off",
+    ["ui.menu.amounts"] = "Amounts",
+    ["ui.menu.amounts_money"] = "Dollars",
+    ["ui.menu.amounts_chips"] = "Chips",
+    ["ui.menu.pause"] = "Pause between rivals",
+    ["ui.menu.leave"] = "Leave the table",
+    ["ui.menu.resume"] = "Keep playing",
+
+    ["ui.demo.coach_call"] = "You need to win {odds} of the time for calling to pay, and you win {equity}.",
+    ["ui.demo.coach_check"] = "Checking is free. With your hand, betting for value pays more.",
+
+    ["ui.list.empty"] = "Nothing to show.",
+}
