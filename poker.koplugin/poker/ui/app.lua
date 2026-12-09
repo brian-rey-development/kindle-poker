@@ -1,6 +1,5 @@
 local i18n = require("poker/i18n/init")
 
-local clock = require("poker/platform/clock")
 local drills = require("poker/coach/drills")
 local game = require("poker/play/game")
 local gateway = require("poker/ui/gateway")
@@ -10,7 +9,6 @@ local library = require("poker/ai/library")
 local live_source = require("poker/ui/live_source")
 local metrics = require("poker/stats/metrics")
 local rng = require("poker/core/rng")
-local storage = require("poker/platform/storage")
 local TableApp = require("poker/ui/table_app")
 local venues = require("poker/career/venues")
 
@@ -20,23 +18,22 @@ App.__index = App
 local SEED_STEP = 104729
 local HOME = "home"
 
-local function translator()
-    return i18n.new(i18n.language_from(G_reader_settings:readSetting("language")))
-end
-
-local function language()
-    return i18n.language_from(G_reader_settings:readSetting("language"))
-end
-
 local function fresh_seed()
     return os.time() % 2147483647
+end
+
+local function platform_env()
+    return {
+        storage = require("poker/platform/storage"), clock = require("poker/platform/clock"), now = os.time,
+        seed = fresh_seed, language = i18n.language_from(G_reader_settings:readSetting("language")),
+    }
 end
 
 function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
         game = self.game, library = library, venues = venues, drills = drills, metrics = metrics, t = self.t,
-        language = language(), new_rng = function()
+        language = self.language, new_rng = function()
             seed = seed + SEED_STEP
             return rng.new(seed)
         end,
@@ -91,9 +88,11 @@ function App:hub_exited(result)
     end)
 end
 
-function App.open()
-    local self = setmetatable({ t = translator() }, App)
-    self.game = game.new({ storage = storage, clock = clock, now = os.time, seed = fresh_seed })
+-- env carries the storage, the clock and the language, so the same code runs on the device and in the specs.
+function App.open(env)
+    env = env or platform_env()
+    local self = setmetatable({ t = i18n.new(env.language), language = env.language }, App)
+    self.game = game.new({ storage = env.storage, clock = env.clock, now = env.now, seed = env.seed })
     self:show_hub(self:default_start())
     if self.game.save_error then guard.say(self.t, "ui.app.save_failed") end
     return self

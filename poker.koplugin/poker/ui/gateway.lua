@@ -56,8 +56,10 @@ end
 
 local function session_end_data(deps)
     local game, last = deps.game, deps.game:last_session()
+    if not last then return nil, { code = "no_session" } end
     return { venue = deps.venues.get(last.venue_id), bought_in = last.bought_in, chips = last.chips,
-        hands = last.hands, bankroll = game:career().bankroll, placement = last.placement, players = last.players }
+        hands = last.hands, bankroll = game:career().bankroll, placement = last.placement, players = last.players,
+        over = game:is_over() }
 end
 
 local function drill_data(deps, args)
