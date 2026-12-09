@@ -9,7 +9,7 @@ help: ## List targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 lint: ## Static checks
-	$(ROCKS)/luacheck poker.koplugin spec tools
+	$(ROCKS)/luacheck poker.koplugin spec $(wildcard tools/*.lua)
 
 test: ## Unit, property and architecture tests
 	$(ROCKS)/busted
