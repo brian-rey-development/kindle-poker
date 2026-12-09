@@ -1,0 +1,26 @@
+return {
+    ["career.event.venue_unlocked"] = "Desbloqueaste {venue}.",
+    ["career.event.character_met"] = "Conociste a {name}.",
+    ["career.event.trophy_won"] = "Ganaste el trofeo de {venue}.",
+    ["career.event.career_over"] = "Tu carrera terminó con una banca máxima de {peak}.",
+
+    ["career.error.unknown_venue"] = "Ese lugar no existe.",
+    ["career.error.venue_locked"] = "Todavía no desbloqueaste ese lugar.",
+    ["career.error.already_seated"] = "Ya estás sentado en una mesa.",
+    ["career.error.invalid_amount"] = "El buy-in tiene que estar entre el mínimo y el máximo de la mesa.",
+    ["career.error.insufficient_bankroll"] = "Tu banca no alcanza para ese buy-in.",
+    ["career.error.career_over"] = "Tu carrera ya terminó.",
+    ["career.error.no_open_seat"] = "No hay ningún asiento libre.",
+    ["career.error.no_characters"] = "No quedan personajes disponibles para este lugar.",
+
+    ["career.summary.title"] = "Fin de la carrera",
+    ["career.summary.peak_bankroll"] = "Banca máxima",
+    ["career.summary.hands"] = "Manos jugadas",
+    ["career.summary.biggest_pot"] = "Pozo más grande",
+    ["career.summary.busted_by"] = "Te fundieron",
+    ["career.summary.trophies"] = "Trofeos",
+    ["career.summary.characters_met"] = "Rivales conocidos",
+    ["career.summary.venues_unlocked"] = "Lugares desbloqueados",
+    ["career.hall.title"] = "Salón de la fama",
+    ["career.hall.empty"] = "Todavía no hay carreras terminadas.",
+}
