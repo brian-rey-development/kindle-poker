@@ -9,7 +9,6 @@ local BASELINES = { name = 25, stack = 53, action = 75 }
 local DEALER_SIZE = 26
 local DEALER_LETTER = "D"
 local NAME_GAP = 8
-local MIN_STYLE_WIDTH = 40
 local TURN_BORDER = 2
 local TURN_RADIUS = 8
 
@@ -25,14 +24,6 @@ local function text_ink(seat)
     return seat.status == "folded" and ink.MID or ink.BLACK
 end
 
-local function draw_style(canvas, l, box, seat, from_x, baseline)
-    local room = box.x + box.w - l.px(PAD) - from_x
-    if not seat.style or room < l.px(MIN_STYLE_WIDTH) then return from_x end
-    local used = canvas:text(seat.style, { x = from_x, w = room, align = "left", baseline = baseline,
-        size = l.text.s, bold = false, ink = ink.DARK })
-    return from_x + used
-end
-
 local function draw_dealer_marker(canvas, l, box, seat, from_x, baseline)
     if not seat.is_button then return end
     local size = l.px(DEALER_SIZE)
@@ -46,10 +37,7 @@ local function draw_name_row(canvas, l, box, seat)
     local reserved = seat.is_button and l.px(DEALER_SIZE) + l.px(NAME_GAP) or 0
     local used = canvas:text(seat.name, { x = box.x + pad, w = box.w - 2 * pad - reserved, align = "left",
         baseline = baseline, size = l.text.m, bold = true, ink = text_ink(seat) })
-    local after_name = box.x + pad + used
-    local style_box = { x = box.x, w = box.w - reserved }
-    local after_style = draw_style(canvas, l, style_box, seat, after_name + l.px(NAME_GAP), baseline)
-    draw_dealer_marker(canvas, l, box, seat, math.max(after_name, after_style), baseline)
+    draw_dealer_marker(canvas, l, box, seat, box.x + pad + used, baseline)
 end
 
 local function text_width(l, box, seat)

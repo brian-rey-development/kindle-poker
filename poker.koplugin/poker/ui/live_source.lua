@@ -1,34 +1,44 @@
 local live_source = {}
 
-local HERO_SEAT = 1
-
 local LiveSource = {}
 LiveSource.__index = LiveSource
 
-function live_source.new(options)
-    return setmetatable({
-        session = options.session,
-        api = options.api,
-        driver = options.driver,
-        legal = options.legal,
-        advise = options.advise,
-        describe = options.describe,
-        driver_deps = { clock = options.clock, budget_ms = options.budget_ms },
-    }, LiveSource)
+-- A bot's reason for an action is for the engine log only, so no screen ever receives it.
+local function public_events(events)
+    local out = {}
+    for index, event in ipairs(events) do
+        local copy = {}
+        for key, value in pairs(event) do
+            if key ~= "reason" then copy[key] = value end
+        end
+        out[index] = copy
+    end
+    return out
+end
+
+-- Gives the table screen what it needs from a running table, as frames it can present.
+-- coach_on is asked on every turn, so the live coach only costs time while it is switched on.
+function live_source.new(run, coach_on)
+    return setmetatable({ run = run, coach_on = coach_on }, LiveSource)
 end
 
 function LiveSource:frame(events)
-    local state = self.api.current_hand(self.session)
-    local hero_turn = state.to_act == HERO_SEAT
+    local run = self.run
+    local legal = run:legal()
     return {
-        session = self.describe(self.session),
-        state = state,
+        session = run:describe(),
+        state = run.hand,
         turn = {
-            legal = hero_turn and self.legal(state) or nil,
-            advice = hero_turn and self.advise and self.advise(state) or nil,
-            pending_events = events,
+            legal = legal,
+            advice = legal and self.coach_on() and run:advice() or nil,
+            pending_events = public_events(events),
+            session_over = run:hand_finished() and run:is_over(),
         },
     }
+end
+
+function LiveSource:rebind(run)
+    self.run = run
 end
 
 function LiveSource:open()
@@ -36,25 +46,31 @@ function LiveSource:open()
 end
 
 function LiveSource:human_act(action)
-    local session, events = self.driver.human_act(self.session, action)
-    if not session then return nil, events end
-    self.session = session
+    local events, err = self.run:human_act(action)
+    if not events then return nil, err end
     return self:frame(events)
 end
 
 function LiveSource:advance()
-    local session, events = self.driver.advance(self.session, self.driver_deps)
-    self.session = session
-    return self:frame(events)
+    return self:frame(self.run:advance())
 end
 
 function LiveSource:next_hand()
-    local finished = self.api.finish_hand(self.session, self.api.current_hand(self.session))
-    local session, _, events = self.api.start_hand(finished)
-    self.session = session
+    local events, err = self.run:next_hand()
+    if not events then return nil, err end
     return self:frame(events)
 end
 
-function LiveSource.close() end
+function LiveSource:review()
+    self.run:annotate(true)
+end
+
+function LiveSource:is_over()
+    return self.run:is_over()
+end
+
+function LiveSource:leave()
+    return self.run.game:close_table(self.run)
+end
 
 return live_source

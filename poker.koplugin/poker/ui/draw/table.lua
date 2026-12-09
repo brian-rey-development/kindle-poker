@@ -11,16 +11,11 @@ local table_view = {}
 
 local HEADER_RULE = 1
 local HEADER_PAD = 16
-local DEMO_GAP = 10
 
 local function draw_header(canvas, l, model)
     local baseline = typeset.baseline_in(l.header, l.text.m)
-    local used = canvas:text(model.header.text, { x = l.left, w = l.menu.x - l.left, align = "left",
+    canvas:text(model.header.text, { x = l.left, w = l.menu.x - l.left, align = "left",
         baseline = baseline, size = l.text.m, bold = false, ink = ink.DARK })
-    if model.labels.demo then
-        canvas:text(model.labels.demo, { x = l.left + used + l.px(DEMO_GAP), w = l.menu.x - l.left - used,
-            align = "left", baseline = baseline, size = l.text.s, bold = true, ink = ink.BLACK })
-    end
     local thickness = math.max(1, l.px(HEADER_RULE))
     canvas:fill({ x = l.left, y = l.header.h - thickness, w = l.content_width, h = thickness }, ink.LIGHT)
 end

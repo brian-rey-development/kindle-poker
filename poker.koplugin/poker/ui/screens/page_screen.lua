@@ -23,6 +23,7 @@ local PageScreen = InputContainer:extend{
     stop_events_propagation = true,
     nav = nil,
     on_exit = nil,
+    on_error = nil,
 }
 
 function PageScreen:init()
@@ -64,8 +65,24 @@ function PageScreen:request_refresh(kind)
     UIManager:setDirty(self, function() return refresh.settle(mode), self.dimen end)
 end
 
+-- A failing step shows its message and goes back to what the store says, so a half-applied change never stays
+-- on the screen.
+function PageScreen:safely(step)
+    local ok, err = xpcall(step, debug.traceback)
+    if ok then return end
+    if self.on_error then self.on_error(err) end
+    pcall(function()
+        self.nav:reload()
+        self:rearrange()
+        self:request_refresh("full")
+    end)
+end
+
 function PageScreen:finish(result)
-    if self.on_exit then self.on_exit(result) end
+    if self.on_exit then
+        local ok, err = xpcall(self.on_exit, debug.traceback, result)
+        if not ok and self.on_error then self.on_error(err) end
+    end
     UIManager:close(self)
 end
 
@@ -80,22 +97,22 @@ end
 
 function PageScreen:onTap(_, ges)
     local control = table_controls.at(self.tappable, ges.pos.x, ges.pos.y)
-    if control then self:apply(self.nav:tap(control)) end
+    if control then self:safely(function() self:apply(self.nav:tap(control)) end) end
     return true
 end
 
 function PageScreen:onSwipe(_, ges)
     local direction = ges.direction
     if direction == DIRECTION_NEXT then
-        self:apply(self.nav:tap({ id = "page_next" }))
+        self:safely(function() self:apply(self.nav:tap({ id = "page_next" })) end)
     elseif direction == DIRECTION_PREVIOUS then
-        self:apply(self.nav:tap({ id = "page_prev" }))
+        self:safely(function() self:apply(self.nav:tap({ id = "page_prev" })) end)
     end
     return true
 end
 
 function PageScreen:onBack()
-    self:apply(self.nav:apply({ back = true }))
+    self:safely(function() self:apply(self.nav:apply({ back = true })) end)
     return true
 end
 

@@ -1,8 +1,11 @@
 return {
     ["ui.app.title"] = "Poker",
     ["ui.app.open_failed"] = "No se pudo abrir Poker.",
-    ["ui.app.error"] = "Algo salió mal. Volvé a abrir la mesa.",
-    ["ui.demo"] = "Demo",
+    ["ui.app.error"] = "Algo salió mal, pero lo guardado quedó intacto. Volvé a intentarlo.",
+    ["ui.app.save_failed"] = "No se pudo guardar la partida. Podés seguir, pero revisá el espacio del Kindle.",
+    ["ui.app.cannot_sit"] = "No pudiste sentarte en esa mesa. Revisá tu banca y volvé a probar.",
+    ["ui.app.table_closed"] = "La mesa ya había terminado. Mirá cómo te fue.",
+    ["ui.app.table_lost"] = "No se pudo recuperar la mesa. Tus fichas volvieron a la banca.",
     ["ui.header.hand"] = "Mano {hand} · Ciegas {blinds}",
     ["ui.header.level"] = "Nivel {level} · Ciegas {blinds}",
     ["ui.header.menu"] = "Menú",
@@ -13,6 +16,7 @@ return {
     ["ui.action.bet"] = "Apostar",
     ["ui.action.raise"] = "Subir",
     ["ui.action.all_in"] = "All-in",
+    ["ui.action.finish"] = "Terminar",
     ["ui.action.next_hand"] = "Siguiente mano",
     ["ui.action.back"] = "Volver",
 
@@ -34,12 +38,6 @@ return {
     ["ui.last.raise"] = "Sube a {amount}",
     ["ui.last.all_in"] = "All-in {amount}",
     ["ui.last.blind"] = "Ciega {amount}",
-
-    ["ui.profile.rock"] = "Roca",
-    ["ui.profile.tag"] = "Tiburón",
-    ["ui.profile.lag"] = "Loco",
-    ["ui.profile.station"] = "Calling station",
-    ["ui.profile.maniac"] = "Maníaco",
 
     ["ui.seat.unknown"] = "Rival",
     ["ui.seat.out"] = "Eliminado",
@@ -65,9 +63,6 @@ return {
     ["ui.menu.pause"] = "Pausa entre rivales",
     ["ui.menu.leave"] = "Salir de la mesa",
     ["ui.menu.resume"] = "Seguir jugando",
-
-    ["ui.demo.coach_call"] = "Necesitás ganar {odds} de las veces para que pagar convenga, y ganás {equity}.",
-    ["ui.demo.coach_check"] = "Pasar es gratis. Con tu mano conviene apostar por valor.",
 
     ["ui.list.empty"] = "No hay nada para mostrar.",
 
@@ -119,6 +114,8 @@ return {
     ["ui.session.result"] = "Resultado de la sesión",
     ["ui.session.carried"] = "Llevaste {bought} y volviste con {chips}",
     ["ui.session.hands"] = "Manos jugadas",
+    ["ui.session.place"] = "Puesto",
+    ["ui.session.place_of"] = "{place} de {players}",
     ["ui.session.bankroll"] = "Tu banca ahora",
     ["ui.session.continue"] = "Volver al inicio",
 
@@ -144,34 +141,22 @@ return {
     ["ui.library.progress"] = "Conocés a {known} de {total}",
     ["ui.library.appears"] = "Aparece en {places}",
     ["ui.library.and"] = " y ",
-    ["ui.library.row_detail"] = "{name} · {hands}",
 
     ["ui.character.age"] = "Edad",
     ["ui.character.years"] = "{n} años",
     ["ui.character.origin"] = "Origen",
-    ["ui.character.style"] = "Cómo juega",
-    ["ui.character.difficulty"] = "Dificultad",
+    ["ui.character.observed"] = "Lo que viste",
+    ["ui.observed.hands"] = "Manos vistas",
+    ["ui.observed.vpip"] = "Entra a jugar (VPIP)",
+    ["ui.observed.pfr"] = "Sube antes del flop (PFR)",
+    ["ui.observed.af"] = "Agresión",
+    ["ui.observed.wtsd"] = "Llega al showdown (WTSD)",
+    ["ui.observed.none"] = "Todavía no jugaste una mano contra este rival.",
+    ["ui.observed.small"] = "Pocas manos para sacar conclusiones. Tomalo como una pista.",
     ["ui.character.record"] = "Tu récord contra este rival",
-    ["ui.character.hands"] = "Manos",
+    ["ui.character.hands"] = "Manos jugadas",
     ["ui.character.net"] = "Resultado",
     ["ui.character.even"] = "Parejo",
-    ["ui.difficulty.easy"] = "Fácil",
-    ["ui.difficulty.normal"] = "Normal",
-    ["ui.difficulty.hard"] = "Difícil",
-
-    ["ui.style.line"] = "{selectivity} y {initiative}.",
-    ["ui.style.sel.very_tight"] = "Juega muy pocas manos",
-    ["ui.style.sel.tight"] = "Elige bien sus manos",
-    ["ui.style.sel.loose"] = "Juega bastantes manos",
-    ["ui.style.sel.wild"] = "Juega casi cualquier mano",
-    ["ui.style.init.aggressive"] = "apuesta y sube sin pedir permiso",
-    ["ui.style.init.mixed"] = "alterna entre apostar y pagar",
-    ["ui.style.init.passive"] = "prefiere pagar a subir",
-    ["ui.style.trait.bluffs"] = "Farolea seguido.",
-    ["ui.style.trait.honest"] = "Casi nunca farolea.",
-    ["ui.style.trait.sticky"] = "Paga hasta el final con manos medias.",
-    ["ui.style.trait.folds"] = "Se retira rápido ante la presión.",
-    ["ui.style.trait.balanced"] = "No tiene hábitos que se noten.",
 
     ["ui.train.title"] = "Entrenamiento",
     ["ui.train.sub"] = "Ejercicios cortos, con la cuenta explicada",
@@ -251,19 +236,4 @@ return {
     ["ui.settings.off"] = "No",
     ["ui.settings.language_es"] = "Español",
     ["ui.settings.language_en"] = "English",
-
-    ["ui.demo.drill.pot_odds_prompt"] = "Tenés proyecto de color. El rival apuesta {bet} en un pozo de {pot}. ¿Pagás?",
-    ["ui.demo.drill.call"] = "Pagar",
-    ["ui.demo.drill.fold"] = "No ir",
-    ["ui.demo.drill.pot_odds_explain"] = "Pagar {call} para ganar {pot} pide ganar {needed} de las veces, y tu "
-        .. "color llega {equity} de las veces.",
-    ["ui.demo.review.open"] = "Subir con un par de damas antes del flop es la jugada estándar.",
-    ["ui.demo.review.call"] = "Pagar la subida te dejaba con 31% contra una mano que ya te ganaba. Era un pago "
-        .. "ajustado.",
-    ["ui.demo.review.fold"] = "Necesitabas 27% para pagar y tenías 12%. Retirarte fue lo correcto.",
-    ["ui.demo.drill.best_hand_prompt"] = "El board es 9, 8, 7, 2, K. ¿Qué mano se lleva el pozo?",
-    ["ui.demo.drill.hand_a"] = "La mano de arriba",
-    ["ui.demo.drill.hand_b"] = "La mano de abajo",
-    ["ui.demo.drill.best_hand_explain"] = "La mano de arriba forma escalera de 7 a J y le gana al trío de reyes de "
-        .. "la de abajo.",
 }

@@ -71,14 +71,6 @@ function format.card_text(card)
     return format.rank_label(card) .. format.suit_letter(card)
 end
 
-function format.cards_text(list)
-    local parts = {}
-    for index, card in ipairs(list) do
-        parts[index] = format.card_text(card)
-    end
-    return table.concat(parts, " ")
-end
-
 function format.first_name(name)
     return name:match("^%S+") or name
 end
