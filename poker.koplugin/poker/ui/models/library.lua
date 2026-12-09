@@ -42,9 +42,8 @@ end
 
 local function met_row(t, character, record)
     return {
-        kind = "row", title = character.nickname, trail = common.signed_money(record.net),
-        detail = t("ui.library.row_detail", { name = character.name,
-            hands = common.count(t, "ui.count.hands", record.hands) }),
+        kind = "row", title = character.name, trail = common.signed_money(record.net),
+        detail = common.count(t, "ui.count.hands", record.hands),
         go = common.go("character", { character_id = character.id }),
     }
 end

@@ -11,7 +11,7 @@ local function detail_of(t, data, summary)
     local parts = { common.count(t, "ui.count.hands", summary.hands) }
     if summary.days then parts[#parts + 1] = common.count(t, "ui.count.days", summary.days) end
     local character = data.characters[career_over.top_buster(summary.busted_by) or ""]
-    if character then parts[#parts + 1] = t("ui.hall.busted_by", { name = character.nickname }) end
+    if character then parts[#parts + 1] = t("ui.hall.busted_by", { name = character.name }) end
     return table.concat(parts, " · ")
 end
 

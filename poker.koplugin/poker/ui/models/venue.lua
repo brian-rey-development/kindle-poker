@@ -52,7 +52,7 @@ local function regulars_text(t, data)
     local met, unknown = {}, 0
     for _, character in ipairs(data.characters) do
         if data.career.met[character.id] then
-            met[#met + 1] = character.nickname
+            met[#met + 1] = character.name
         else
             unknown = unknown + 1
         end
