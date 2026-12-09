@@ -1,10 +1,9 @@
-local history = require("poker/stats/history")
 local venues = require("poker/career/venues")
 
 local store = {}
 
 local VERSION = 1
-local CAREER, HISTORY, HALL, SETTINGS = "career", "history", "hall", "settings"
+local CAREER, HALL, SETTINGS = "career", "hall", "settings"
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money" }
 local AMOUNT_MODES = { money = true, chips = true }
 local MAX_HALL = 50
@@ -48,21 +47,6 @@ local function valid_career_doc(doc)
         and valid_table(doc.table) and (doc.last_session == nil or type(doc.last_session) == "table")
 end
 
-local function valid_record(record)
-    return type(record) == "table" and is_count(record.id) and is_count(record.hand_number)
-        and type(record.events) == "table" and type(record.roster) == "table"
-end
-
-local function clean_history(doc)
-    local records = {}
-    for _, record in ipairs(doc.records) do
-        if valid_record(record) then
-            records[#records + 1] = record
-        end
-    end
-    return { version = VERSION, records = records }
-end
-
 local function clean_hall(doc)
     local careers = {}
     for _, entry in ipairs(doc.careers) do
@@ -103,9 +87,6 @@ end
 local READERS = {
     [CAREER] = function(doc)
         return valid_career_doc(doc) and doc or nil
-    end,
-    [HISTORY] = function(doc)
-        return type(doc.records) == "table" and clean_history(doc) or nil
     end,
     [HALL] = function(doc)
         return type(doc.careers) == "table" and clean_hall(doc) or nil
@@ -148,14 +129,6 @@ end
 
 function Store:save_career(doc)
     return write(self, CAREER, doc)
-end
-
-function Store:load_history()
-    return read(self, HISTORY) or history.new()
-end
-
-function Store:save_history(doc)
-    return write(self, HISTORY, doc)
 end
 
 function Store:load_hall()

@@ -23,9 +23,14 @@ end
 function storage.load(name)
     local path = path_of(name)
     if lfs.attributes(path, "mode") ~= "file" then return nil end
-    local data = LuaSettings:open(path).data
-    if type(data) ~= "table" or next(data) == nil then return nil end
+    local ok, data = pcall(function() return LuaSettings:open(path).data end)
+    if not ok or type(data) ~= "table" or next(data) == nil then return nil end
     return data
+end
+
+function storage.remove(name)
+    os.remove(path_of(name))
+    return true
 end
 
 local function write_temp(path, data)
