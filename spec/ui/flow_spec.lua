@@ -1,6 +1,6 @@
 local controls = require("poker/ui/controls")
-local demo = require("poker/ui/demo")
-local i18n = require("poker/i18n/init")
+local demo = require("support/demo/frames")
+local translator = require("support/demo/translator")
 local interaction = require("poker/ui/interaction")
 local layout = require("poker/ui/layout")
 local live_source = require("poker/ui/live_source")
@@ -9,7 +9,7 @@ local refresh = require("poker/ui/refresh")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
 
-local SETTINGS = { t = i18n.new("es"), coach = true, demo = true }
+local SETTINGS = { t = translator.new("es"), coach = true }
 local SCREENS = {
     { width = 600, height = 800, dpi = 167 },
     { width = 1072, height = 1448, dpi = 300 },

@@ -1,14 +1,14 @@
-local demo_gateway = require("poker/ui/demo_gateway")
-local demo_career = require("poker/ui/demo_career")
-local demo_records = require("poker/ui/demo_records")
+local demo_gateway = require("support/demo/gateway")
+local demo_career = require("support/demo/career")
+local demo_records = require("support/demo/records")
 local gateway = require("poker/ui/gateway")
-local i18n = require("poker/i18n/init")
+local translator = require("support/demo/translator")
 local navigator = require("poker/ui/navigator")
 local page_layout = require("poker/ui/page_layout")
 local registry = require("poker/ui/models/registry")
 local svg_canvas = require("support/svg_canvas")
 
-local t = i18n.new("es")
+local t = translator.new("es")
 local SCREEN = { width = 600, height = 800, dpi = 167 }
 
 local function open(start, args)

@@ -2,7 +2,6 @@ return {
     ["ui.app.title"] = "Poker",
     ["ui.app.open_failed"] = "Poker could not be opened.",
     ["ui.app.error"] = "Something went wrong. Open the table again.",
-    ["ui.demo"] = "Demo",
     ["ui.header.hand"] = "Hand {hand} · Blinds {blinds}",
     ["ui.header.level"] = "Level {level} · Blinds {blinds}",
     ["ui.header.menu"] = "Menu",
@@ -35,12 +34,6 @@ return {
     ["ui.last.all_in"] = "All-in {amount}",
     ["ui.last.blind"] = "Blind {amount}",
 
-    ["ui.profile.rock"] = "Rock",
-    ["ui.profile.tag"] = "Shark",
-    ["ui.profile.lag"] = "Loose",
-    ["ui.profile.station"] = "Calling station",
-    ["ui.profile.maniac"] = "Maniac",
-
     ["ui.seat.unknown"] = "Rival",
     ["ui.seat.out"] = "Out",
     ["ui.hero.name"] = "You",
@@ -65,9 +58,6 @@ return {
     ["ui.menu.pause"] = "Pause between rivals",
     ["ui.menu.leave"] = "Leave the table",
     ["ui.menu.resume"] = "Keep playing",
-
-    ["ui.demo.coach_call"] = "You need to win {odds} of the time for calling to pay, and you win {equity}.",
-    ["ui.demo.coach_check"] = "Checking is free. With your hand, betting for value pays more.",
 
     ["ui.list.empty"] = "Nothing to show.",
 
@@ -251,18 +241,4 @@ return {
     ["ui.settings.off"] = "Off",
     ["ui.settings.language_es"] = "Español",
     ["ui.settings.language_en"] = "English",
-
-    ["ui.demo.drill.pot_odds_prompt"] = "You hold a flush draw. The rival bets {bet} into a pot of {pot}. Do you call?",
-    ["ui.demo.drill.call"] = "Call",
-    ["ui.demo.drill.fold"] = "Fold",
-    ["ui.demo.drill.pot_odds_explain"] = "Calling {call} to win {pot} needs you to win {needed} of the time, and "
-        .. "your flush arrives {equity} of the time.",
-    ["ui.demo.review.open"] = "Raising a pair of queens before the flop is the standard play.",
-    ["ui.demo.review.call"] = "Calling the raise left you at 31% against a hand that already led. It was a thin call.",
-    ["ui.demo.review.fold"] = "You needed 27% to call and had 12%. Folding was correct.",
-    ["ui.demo.drill.best_hand_prompt"] = "The board is 9, 8, 7, 2, K. Which hand takes the pot?",
-    ["ui.demo.drill.hand_a"] = "The top hand",
-    ["ui.demo.drill.hand_b"] = "The bottom hand",
-    ["ui.demo.drill.best_hand_explain"] = "The top hand makes a seven-to-jack straight and beats the set of kings "
-        .. "below.",
 }

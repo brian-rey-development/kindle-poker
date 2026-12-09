@@ -23,11 +23,12 @@ local function interpolate(text, params)
     end))
 end
 
-function i18n.new(lang)
+function i18n.new(lang, extra)
     local strings = load_language(lang)
     local fallback = lang == FALLBACK and strings or load_language(FALLBACK)
+    extra = extra or {}
     return function(key, params)
-        local text = strings[key] or fallback[key] or key
+        local text = extra[key] or strings[key] or fallback[key] or key
         return interpolate(text, params)
     end
 end
