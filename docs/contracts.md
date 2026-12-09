@@ -1,0 +1,433 @@
+# Contratos entre módulos
+
+Cada línea de trabajo se construye contra estos contratos y no contra el código de otra línea. Si una línea necesita cambiar un contrato, el cambio se acuerda primero en este archivo y después se programa. Los tipos se escriben en notación de LuaLS (`---@class`, `---@param`), y cada módulo los declara en su cabecera para que el editor los verifique.
+
+## Convenciones
+
+- Todo módulo vive en `poker.koplugin/poker/` y se carga con el prefijo, por ejemplo `require("poker/core/cards")`. KOReader agrega la carpeta del plugin a `package.path`, y el prefijo evita choques con módulos de KOReader. En la Mac, `.busted` agrega `poker.koplugin/?.lua`.
+- `Rng` también acepta llamadas con dos puntos, `r:next_int(n)`.
+- Un módulo devuelve una tabla local y no define globales.
+- Las funciones que pueden fallar por datos del usuario devuelven `nil, err`, donde `err` es una tabla `{ code = "...", detail = ... }`. Los errores de programación usan `error()`.
+- Las cantidades de fichas son enteros. Nunca hay fracciones de ficha.
+- Los asientos se numeran de 1 a 6. El jugador humano siempre ocupa el asiento 1.
+- Las calles son `"preflop"`, `"flop"`, `"turn"`, `"river"` y `"showdown"`.
+- Las tablas que devuelve el núcleo no se modifican. Los tests lo verifican con `spec/support/freeze.lua`.
+
+## core/cards.lua
+
+```lua
+---@alias Card integer   -- 0..51, rank = math.floor(card / 4) (0 = 2 ... 12 = A), suit = card % 4 (0 = c, 1 = d, 2 = h, 3 = s)
+-- LuaJIT es Lua 5.1, no existe el operador //
+
+cards.parse(text)            --> Card | nil, err      "As", "Td", "7c"
+cards.format(card)           --> string               "As"
+cards.rank(card)             --> integer 0..12
+cards.suit(card)             --> integer 0..3
+cards.deck()                 --> Card[]               52 cartas ordenadas
+cards.shuffle(deck, rng)     --> Card[]               copia mezclada, Fisher-Yates
+cards.parse_list(text)       --> Card[] | nil, err    "As Kd 7c"
+```
+
+## core/rng.lua
+
+```lua
+---@class Rng
+rng.new(seed)                --> Rng
+rng.derive(seed, label)      --> Rng                  generador independiente por etiqueta, "deal" | "bots" | "coach"
+rng.next_int(r, n)           --> integer 1..n, uniforme sin sesgo
+rng.next_float(r)            --> number [0, 1)
+rng.snapshot(r)              --> RngState             tabla serializable
+rng.restore(snapshot)        --> Rng
+```
+
+El generador es xoshiro128** sobre la librería `bit`. Con la misma semilla produce la misma secuencia en la Mac y en el Kindle.
+
+## core/evaluator.lua
+
+```lua
+evaluator.evaluate(cards)    --> integer              5, 6 o 7 cartas, mayor es mejor
+evaluator.evaluate7(c1, c2, c3, c4, c5, c6, c7) --> integer   camino caliente, sin tablas
+evaluator.category(value)    --> HandCategory
+evaluator.describe(cards)    --> { category = HandCategory, best = Card[5], key = string }
+```
+
+`HandCategory` es uno de `"high_card"`, `"pair"`, `"two_pair"`, `"trips"`, `"straight"`, `"flush"`, `"full_house"`, `"quads"` y `"straight_flush"`. `key` es una clave de traducción, por ejemplo `"hand.two_pair"`, con sus parámetros de rangos.
+
+## core/equity.lua
+
+```lua
+---@class Range           -- { [hand_index] = weight }, hand_index 1..1326, ver core/combos.lua
+---@class EquityResult
+---@field equity number    -- victorias + empates repartidos, 0..1
+---@field win number
+---@field tie number
+---@field samples integer
+---@field stderr number
+---@field exact boolean
+
+equity.estimate({
+  hero = Card[2],
+  board = Card[0..5],
+  opponents = (Range | "random")[],
+  dead = Card[]?,
+  budget_ms = integer,
+  rng = Rng,
+  clock = Clock,
+}) --> EquityResult
+```
+
+`Clock` se inyecta desde `platform/clock.lua` en producción y es un reloj falso en los tests. El núcleo nunca lee la hora por su cuenta.
+
+## core/engine
+
+```lua
+---@class TableConfig
+---@field seats integer             -- 2..6
+---@field small_blind integer
+---@field big_blind integer
+---@field ante integer
+
+---@class Player
+---@field seat integer
+---@field stack integer
+---@field hole Card[]?              -- nil para quien no tiene cartas
+---@field status "active"|"folded"|"all_in"|"out"
+---@field committed integer         -- apostado en esta calle
+---@field total_committed integer   -- apostado en la mano
+
+---@class HandState
+---@field config TableConfig
+---@field hand_number integer
+---@field button integer
+---@field street Street
+---@field board Card[]
+---@field deck Card[]               -- cartas que quedan, en orden
+---@field players Player[]
+---@field to_act integer?           -- nil cuando la mano terminó
+---@field current_bet integer
+---@field min_raise integer
+---@field pots Pot[]
+---@field log Event[]
+
+---@class Action
+---@field type "fold"|"check"|"call"|"bet"|"raise"|"all_in"
+---@field amount integer?           -- total de la apuesta en la calle, para bet y raise
+
+---@class SeatStack
+---@field seat integer
+---@field stack integer             -- los asientos ausentes no aparecen
+
+state.new_hand(config, seat_stacks, button, deck, hand_number) --> HandState, Event[]
+actions.legal(state)         --> LegalActions
+reducer.apply(state, seat, action) --> HandState, Event[] | nil, err
+reducer.is_over(state)       --> boolean
+pots.build(players)          --> Pot[]          { amount, eligible = integer[] }
+```
+
+`LegalActions` tiene esta forma. Todos los montos son el total apostado en la calle, nunca el agregado.
+
+```lua
+---@class LegalActions
+---@field fold boolean
+---@field check boolean
+---@field call integer?             -- total a igualar
+---@field bet { min: integer, max: integer }?
+---@field raise { min: integer, max: integer }?
+---@field all_in integer?           -- total si va todo, presente siempre que tenga fichas
+```
+
+Ir all-in con menos que una subida mínima completa no reabre la apuesta para quienes ya actuaron, como dice la regla estándar de la TDA. Si `all_in` coincide con `bet.max` o `raise.max`, las dos formas son válidas y producen el mismo estado.
+
+`Event` es una tabla con `type` y sus datos. Los tipos son estos.
+
+| type | datos |
+|---|---|
+| `hand_started` | `hand_number`, `button`, `stacks`, `config` |
+| `blind_posted` | `seat`, `amount`, `kind` (`"small"`, `"big"`, `"ante"`) |
+| `hole_dealt` | `seat`, `cards`. El log guarda todas las cartas, y `view.for_seat` filtra las ajenas. |
+| `acted` | `seat`, `action`, `to` (total en la calle), `added` (fichas puestas ahora), `stack_after`, `reason` (opcional, solo para bots) |
+| `street_dealt` | `street`, `cards` |
+| `shown` | `seat`, `cards`, `hand_value` |
+| `uncalled_returned` | `seat`, `amount`. La parte de una apuesta que nadie igualó vuelve antes de repartir. |
+| `rake_taken` | `amount` |
+| `pot_awarded` | `pot_index`, `amount`, `winners` |
+| `hand_ended` | `stacks` |
+
+Las garantías del motor se verifican con tests de propiedades. Las fichas totales se conservan. `reducer.apply` rechaza toda acción que no está en `actions.legal`. Toda mano termina en una cantidad finita de acciones. La suma de `pot_awarded` es igual a la suma de lo apostado.
+
+## core/engine/session.lua y modes/
+
+```lua
+---@class SeatInfo
+---@field seat integer
+---@field name string
+---@field profile_id string?        -- nil para el humano
+---@field difficulty "easy"|"normal"|"hard"?
+
+---@class ModeConfig
+---@field kind "cash"|"tournament"
+---@field seats integer             -- 2..6
+---@field starting_stack integer
+---@field levels { small_blind, big_blind, ante, hands }[]   -- cash tiene un solo nivel
+---@field rebuy boolean
+---@field replace_busted boolean    -- cash reemplaza rivales eliminados
+---@field rake { percent: number, cap: integer }?   -- solo en cash de casino
+
+session.new(mode_config, roster, seed) --> Session
+session.start_hand(s)        --> Session, HandState, Event[]
+session.finish_hand(s, state) --> Session, Event[]
+session.rebuy(s, seat)       --> Session, Event[] | nil, err
+session.current_hand(s)      --> HandState?
+session.with_hand(s, state)  --> Session          guarda la mano en curso dentro de la sesión
+session.snapshot(s)          --> table            incluye la mano en curso, el roster y los generadores
+session.restore(t)           --> Session | nil, err
+
+modes.cash.config(opts)      --> ModeConfig
+modes.tournament.config(opts) --> ModeConfig
+modes.roster.build(mode_config, choices, rng) --> SeatInfo[]   nombres, perfiles y dificultad
+```
+
+Los asientos conservan su número toda la sesión. Un asiento eliminado queda con estado `"out"` y se saltea. En cash, `replace_busted` pone un rival nuevo en el mismo asiento al empezar la mano siguiente. En una mesa de menos de 6, los asientos van de 1 a `seats`.
+
+Eventos de sesión, que `finish_hand` y `rebuy` devuelven.
+
+| type | datos |
+|---|---|
+| `eliminated` | `seat`, `placement` (en torneo) |
+| `replaced` | `seat`, `seat_info` |
+| `rebought` | `seat`, `amount` |
+| `level_up` | `level`, `small_blind`, `big_blind`, `ante` |
+| `game_over` | `placement` del humano, `winner_seat` |
+
+### Generadores
+
+La sesión tiene tres generadores independientes, derivados de la semilla con `rng.derive(seed, label)`. `"deal"` mezcla las cartas, `"bots"` alimenta a los rivales y `"coach"` alimenta al entrenador. Así, activar el entrenador no cambia las cartas que salen. Los tres se guardan en el snapshot.
+
+## play/driver.lua
+
+El driver es Lua puro y está entre `ai` y `ui`. Hace avanzar la mano hasta que le toca al humano o la mano termina.
+
+```lua
+driver.human_act(session, action) --> Session, Event[] | nil, err
+driver.advance(session, deps)  --> Session, Event[]   juega a los bots hasta el turno del humano o el fin de la mano
+                                                     deps = { clock, budget_ms }
+```
+
+Lo construye la línea de rivales. La interfaz solo llama al driver y nunca al motor directamente.
+
+## ai/
+
+```lua
+---@class PlayerView                -- lo que ve un jugador, nunca cartas ajenas
+---@field seat integer
+---@field hole Card[2]
+---@field board Card[]
+---@field street Street
+---@field button integer
+---@field blinds { small: integer, big: integer, ante: integer }
+---@field pot integer               -- total de todos los pozos más lo apostado en la calle
+---@field to_call integer           -- fichas que faltan para igualar
+---@field legal LegalActions
+---@field seats { seat, stack, committed, status, position, profile_id? }[]
+---@field active_opponents integer
+---@field history Event[]          -- eventos de la mano, filtrados para este asiento
+
+`position` es `"sb"`, `"bb"`, `"utg"`, `"mp"`, `"co"` o `"btn"`, calculada según la cantidad de jugadores. `profile_id` de cada rival es visible porque el apodo está en la mesa.
+
+---@class Decision
+---@field action Action
+---@field reason { line: "value"|"bluff"|"draw"|"pot_odds"|"fold_weak"|"trap", equity: number, pot_odds: number, note_key: string }
+
+view.for_seat(state, seat)   --> PlayerView     (en core/engine/view.lua)
+---@class Profile                  -- todos los valores van de 0 a 1
+---@field id string                 -- "rock" | "tag" | "lag" | "station" | "maniac"
+---@field vpip number               -- fracción de manos que juega
+---@field pfr number                -- fracción de manos que sube antes del flop
+---@field three_bet number
+---@field aggression number         -- preferencia por apostar o subir frente a pagar
+---@field bluff number
+---@field cbet number               -- apuesta de continuación en el flop
+---@field call_down number          -- tendencia a pagar hasta el final con manos medias
+---@field fold_to_pressure number
+---@field tilt number               -- cuánto se suelta después de perder un pozo grande
+
+profiles.get(id)             --> Profile        datos puros
+ranges.estimate(view, seat)  --> Range          rango probable de un rival según su perfil y sus acciones en la mano
+profiles.list()              --> Profile[]
+decide.decide(view, profile, difficulty, rng, clock) --> Decision
+```
+
+`ranges.estimate` es el único estimador de rangos. Lo usan los bots en dificultad difícil y el entrenador, así que el consejo nunca compara tu mano contra una mano al azar cuando el rival ya mostró fuerza.
+
+`difficulty` es `"easy"`, `"normal"` o `"hard"`. `decide` siempre devuelve una acción legal y nunca tarda más de 60 ms en el Kindle.
+
+## coach/
+
+```lua
+---@class DecisionReview
+---@field street Street
+---@field chosen Action
+---@field verdict "good"|"questionable"|"mistake"
+---@field ev table<string, number>   -- EV en fichas de fold, call y raise
+---@field equity number
+---@field pot_odds number
+---@field explain { key: string, params: table }
+
+coach.advise(view, rng, clock, budget_ms) --> { equity, pot_odds, recommended: Action, explain }
+coach.review(hand_record, seat, rng, clock, budget_ms) --> DecisionReview[]
+```
+
+El entrenador estima la probabilidad de abandono de cada rival con `profiles.get(view.seats[i].profile_id)`. La revisión corre una sola vez al terminar la mano, con un presupuesto de 100 ms por decisión, y su resultado se guarda en el registro de la mano.
+
+## stats/
+
+```lua
+---@class HandRecord               -- lo que se guarda por mano
+---@field version integer
+---@field hand_number integer
+---@field mode "cash"|"tournament"
+---@field roster SeatInfo[]
+---@field events Event[]           -- log completo, con todas las cartas y los motivos de los bots
+---@field review DecisionReview[]? -- del humano, calculada al terminar la mano
+
+history.append(store, hand_record) --> store       buffer circular de 500 manos
+history.list(store, offset, limit) --> HandSummary[]
+history.replay(hand_record)  --> iterador de (HandState, Event)
+metrics.compute(hand_records, seat) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accuracy }
+```
+
+`coach_accuracy` se calcula con las revisiones guardadas y nunca vuelve a correr simulaciones.
+
+## platform/
+
+```lua
+storage.load(name)           --> table | nil       name = "settings" | "session" | "history"
+storage.save(name, data)     --> true | nil, err   escritura atómica, archivo temporal y rename
+clock.now_ms()               --> number
+```
+
+## ui/
+
+La interfaz consume los contratos anteriores y no expone nada a otras capas. `ui/app.lua` es el único módulo que conecta núcleo, rivales, entrenador y guardado. Las pantallas reciben datos ya preparados (`TableModel`) y nunca llaman al motor directamente.
+
+```lua
+---@class TableModel               -- todo lo que la mesa necesita para dibujarse
+---@field header { hand_number, blinds, level? }
+---@field seats SeatModel[]        -- nombre, perfil, stack, apuesta, estado, cartas visibles, es_boton
+---@field board Card[]
+---@field pot integer
+---@field hero { cards, stack, coach? }
+---@field actions ActionButton[]
+---@field pending_events Event[]   -- eventos a mostrar en este refresco
+
+presenter.table_model(session, state, settings) --> TableModel   (ui/presenter.lua, Lua puro, con tests)
+```
+
+`ui/presenter.lua` es Lua puro y tiene tests, así que la lógica de qué se muestra queda probada aunque el dibujo no lo esté.
+
+### Ritmo y refresco
+
+La acción del humano se dibuja enseguida, en menos de 300 ms. Después, si hay rivales que actúan, la pantalla espera una sola pausa de 300 a 600 ms para todo el grupo y dibuja todas sus acciones en un refresco. `pending_events` trae ese grupo. La pausa se puede desactivar y no cuenta para el límite de 300 ms, porque es ritmo y no demora de cálculo.
+
+## Piezas compartidas y sus dueños
+
+| Pieza | Dueño | Notas |
+|---|---|---|
+| `core/combos.lua` | Línea 1 | Las 1326 combinaciones en orden canónico, `index(c1, c2)` con `c1 < c2`, y las 169 clases de mano. Orden de clases: pares de AA a 22, después suited y después offsuit, cada grupo de mayor a menor. |
+| `ai/data/preflop_equity.lua` y `tools/gen_preflop.lua` | Línea 1 | `[class_index][opponents] = equity`, con opponents de 1 a 5. |
+| `i18n/es/<prefijo>.lua` y `i18n/en/<prefijo>.lua` | Cada línea, su prefijo | Prefijos `hand.` (línea 1), `engine.` (línea 2), `ai.` (línea 3), `coach.` y `stats.` (línea 4), `ui.` (línea 5). `i18n/init.lua` los une. Los parámetros son tablas con nombre, por ejemplo `{ high = "A", low = "8" }`. |
+| `platform/`, `main.lua`, `tools/deploy` | Línea 5 | `main.lua` registra un solo ítem en el menú, con la clave `poker`, un `callback` directo y sin submenú. Así el launcher de ZenOS lo toma como una sola entrada, igual que a Ink Knight. |
+| `play/driver.lua` | Línea 3 | |
+| `Makefile`, `.luacheckrc`, `spec/architecture_spec.lua`, `spec/support/freeze.lua` | Base | Se hacen antes de abrir las líneas, y `make check` pasa en la Mac antes de que se abra ninguna línea. |
+| `spec/fixtures/` | Base | Un `HandState`, su lista de `Event` y un `HandRecord` reales, escritos a mano y validados. Las líneas de interfaz, entrenador y estadísticas programan contra estos ejemplos hasta que el motor esté listo. |
+
+## Dinero
+
+Todo el dinero es un entero en centavos de dólar. Una ficha es un centavo, así que las apuestas del motor ya son dinero. `ui/format.lua` muestra `1250` como `USD 12,50`.
+
+## ai/library.lua
+
+```lua
+---@class Character
+---@field id string                 -- "ch_001" .. "ch_100", estable para siempre
+---@field name string
+---@field nickname string
+---@field age integer
+---@field origin string
+---@field bio string                -- dos líneas, en español
+---@field profile_id string         -- perfil base de ai/profiles.lua
+---@field tweaks table<string, number>  -- ajustes sobre el perfil base, mismas claves que Profile
+---@field difficulty "easy"|"normal"|"hard"
+---@field venues string[]           -- ids de lugares donde aparece
+
+library.all()                --> Character[]       100 personajes, datos puros en ai/data/characters.lua
+library.get(id)              --> Character?
+library.for_venue(venue_id)  --> Character[]
+library.profile_for(character) --> Profile         perfil base con los ajustes aplicados
+```
+
+`SeatInfo` de un bot incluye `character_id`, y `profile_id` sigue siendo el perfil base.
+
+## career/
+
+```lua
+---@class Venue
+---@field id string
+---@field name string
+---@field intro string
+---@field kind "cash"|"tournament"
+---@field small_blind integer       -- centavos
+---@field big_blind integer
+---@field buy_in { min: integer, max: integer }
+---@field rake { percent: number, cap: integer }?
+---@field unlock_bankroll integer   -- banca necesaria para desbloquearlo
+---@field seats integer
+
+---@class CareerState
+---@field version integer
+---@field id string
+---@field seed integer
+---@field bankroll integer          -- centavos
+---@field peak_bankroll integer
+---@field hands integer
+---@field biggest_pot integer
+---@field unlocked_venues table<string, boolean>
+---@field met table<string, { hands: integer, net: integer }>   -- récord por personaje
+---@field trophies { venue_id: string, hand_number: integer }[]
+---@field busted_by table<string, integer>
+---@field over boolean
+
+venues.all()                 --> Venue[]           datos en career/data/venues.lua
+career.new(seed)             --> CareerState       banca inicial 20000
+career.sit(state, venue_id, amount) --> CareerState | nil, err   descuenta el buy-in
+career.leave(state, venue_id, chips) --> CareerState             devuelve las fichas a la banca
+career.record_hand(state, hand_record) --> CareerState, Event[]  actualiza récords, desbloqueos y trofeos
+career.check_over(state)     --> CareerState, boolean            termina si la banca no alcanza el buy-in mínimo más barato
+career.summary(state)        --> CareerSummary                   para la pantalla de fin y el salón de la fama
+career.build_table(state, venue_id, rng) --> ModeConfig, SeatInfo[]   elige personajes de library.for_venue
+```
+
+Eventos de carrera.
+
+| type | datos |
+|---|---|
+| `venue_unlocked` | `venue_id` |
+| `character_met` | `character_id` |
+| `trophy_won` | `venue_id` |
+| `career_over` | `summary` |
+
+El rake se descuenta del pozo en `pot_awarded` cuando el `ModeConfig` lo trae, con `rake = { percent, cap }` y la regla de "sin flop no hay rake". Lo implementa la línea 2.
+
+## coach/drills.lua
+
+```lua
+---@class Drill
+---@field kind "pot_odds"|"preflop_open"|"best_hand"|"equity_guess"
+---@field prompt { key: string, params: table }
+---@field spot table                -- cartas, pozo, apuesta, posición, según el tipo
+---@field options { id: string, label_key: string }[]
+---@field answer string             -- id de la opción correcta
+
+drills.generate(kind, rng)   --> Drill
+drills.check(drill, option_id) --> { correct: boolean, explain: { key: string, params: table } }
+```

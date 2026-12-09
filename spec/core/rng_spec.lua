@@ -1,0 +1,38 @@
+local rng = require("poker/core/rng")
+
+local REFERENCE_SEED = 20261209
+
+describe("rng", function()
+    it("repeats the same sequence for the same seed", function()
+        local a, b = rng.new(REFERENCE_SEED), rng.new(REFERENCE_SEED)
+        for _ = 1, 1000 do
+            assert.are.equal(a:next_u32(), b:next_u32())
+        end
+    end)
+
+    it("resumes exactly from a snapshot", function()
+        local r = rng.new(REFERENCE_SEED)
+        for _ = 1, 50 do r:next_u32() end
+        local copy = rng.restore(r:snapshot())
+        for _ = 1, 100 do
+            assert.are.equal(r:next_u32(), copy:next_u32())
+        end
+    end)
+
+    it("gives independent streams per label", function()
+        local deal, bots = rng.derive(REFERENCE_SEED, "deal"), rng.derive(REFERENCE_SEED, "bots")
+        assert.are_not.equal(deal:next_u32(), bots:next_u32())
+    end)
+
+    it("draws next_int uniformly within range", function()
+        local r, counts, draws, n = rng.new(1), {}, 60000, 6
+        for _ = 1, draws do
+            local v = r:next_int(n)
+            assert.is_true(v >= 1 and v <= n)
+            counts[v] = (counts[v] or 0) + 1
+        end
+        for v = 1, n do
+            assert.is_true(math.abs(counts[v] - draws / n) < draws / n * 0.05)
+        end
+    end)
+end)
