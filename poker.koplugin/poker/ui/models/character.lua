@@ -4,6 +4,10 @@ local character_model = {}
 
 local BIO_LINES = 6
 local SMALL_SAMPLE = 30
+local SECTION_BEFORE = 20
+local function section(text)
+    return { kind = "text", size = "s", bold = true, ink = "dark", text = text, before = SECTION_BEFORE }
+end
 local OBSERVED = {
     { key = "vpip", label = "ui.observed.vpip", format = common.percent },
     { key = "pfr", label = "ui.observed.pfr", format = common.percent },
@@ -26,7 +30,7 @@ end
 
 local function observed_blocks(t, observed)
     local blocks = {
-        { kind = "text", size = "s", ink = "dark", text = t("ui.character.observed"), before = 14 },
+        section(t("ui.character.observed")),
         { kind = "fact", label = t("ui.observed.hands"), value = tostring(observed.hands), before = 4 },
     }
     if observed.hands == 0 then
@@ -50,7 +54,7 @@ function character_model.page(_, data, t)
             before = 4 },
         { kind = "fact", label = t("ui.character.origin"), value = character.origin },
         { kind = "text", text = character.bio, max_lines = BIO_LINES, before = 12 },
-        { kind = "text", size = "s", ink = "dark", text = t("ui.character.record"), before = 14 },
+        section(t("ui.character.record")),
     }
     for _, block in ipairs(record_blocks(t, data.record or { hands = 0, net = 0 })) do blocks[#blocks + 1] = block end
     for _, block in ipairs(observed_blocks(t, data.observed or { hands = 0 })) do blocks[#blocks + 1] = block end
