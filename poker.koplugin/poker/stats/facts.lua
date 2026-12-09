@@ -94,4 +94,14 @@ function facts.summarize(events, seat)
     return f
 end
 
+function facts.dealt_seats(events)
+    local seats = {}
+    for _, event in ipairs(events) do
+        if event.type == "hole_dealt" then
+            seats[event.seat] = true
+        end
+    end
+    return seats
+end
+
 return facts
