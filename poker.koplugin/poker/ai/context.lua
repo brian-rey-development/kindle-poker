@@ -8,20 +8,10 @@ local SEED_SPACE = 2147483647
 local DEFAULT_BUDGET_MS = 25
 local MIN_EQUITY_MS = 2
 
--- Takes a single draw from the caller's generator and works from a private child, so a decision
--- advances the bots stream by the same amount whichever way it goes.
-function context.new(view, profile, level, rng, clock, budget_ms)
+local function seat_numbers(view)
     local me = view.seats[view.seat]
     local owed = view.to_call
     return {
-        view = view,
-        profile = profile,
-        setting = difficulty.get(level),
-        roll = rng_module.new(rng_module.next_int(rng, SEED_SPACE)),
-        clock = clock,
-        budget_ms = budget_ms or DEFAULT_BUDGET_MS,
-        started_ms = clock.now_ms(),
-        scan = facts.scan(view),
         legal = view.legal,
         pot = view.pot,
         to_call = owed,
@@ -34,6 +24,18 @@ function context.new(view, profile, level, rng, clock, budget_ms)
         opponents = view.active_opponents,
         players = facts.seated_count(view),
     }
+end
+
+-- Takes a single draw from the caller's generator and works from a private child, so a decision
+-- advances the bots stream by the same amount whichever way it goes.
+function context.new(view, profile, level, rng, clock, budget_ms)
+    local ctx = seat_numbers(view)
+    ctx.view, ctx.profile, ctx.setting = view, profile, difficulty.get(level)
+    ctx.roll = rng_module.new(rng_module.next_int(rng, SEED_SPACE))
+    ctx.clock, ctx.budget_ms = clock, budget_ms or DEFAULT_BUDGET_MS
+    ctx.started_ms = clock.now_ms()
+    ctx.scan = facts.scan(view)
+    return ctx
 end
 
 -- What is left of the decision's budget, never less than a short run so the estimate still means something.
