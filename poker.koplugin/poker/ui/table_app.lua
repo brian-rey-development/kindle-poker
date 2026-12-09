@@ -23,10 +23,33 @@ function TableApp:model_of(frame)
     }, frame.turn)
 end
 
+-- After a failed step the table is rebuilt from the last save, because the run in memory may be half way
+-- through an action that was never stored.
 function TableApp:guarded(step)
     local ok = guard.call(self.t, step)
-    if not ok then self.screen:unlock() end
+    if not ok then self:recover() end
     return ok
+end
+
+function TableApp:cancel_timer()
+    if not self.timer then return end
+    UIManager:unschedule(self.timer)
+    self.timer = nil
+end
+
+function TableApp:recover()
+    self:cancel_timer()
+    local run = self.game:resume()
+    if run then
+        self.source:rebind(run)
+        return self:show(self.source:open(), "full")
+    end
+    UIManager:close(self.screen)
+    guard.call(self.t, self.on_leave)
+end
+
+function TableApp:menu_action(step)
+    return function() guard.call(self.t, step) end
 end
 
 function TableApp:present(frame, kind)
@@ -103,10 +126,7 @@ end
 
 function TableApp:closed()
     self.alive = false
-    if self.timer then
-        UIManager:unschedule(self.timer)
-        self.timer = nil
-    end
+    self:cancel_timer()
 end
 
 function TableApp:toggle(key)
@@ -129,11 +149,12 @@ function TableApp:menu_items()
     local amounts = self.preferences.amounts == "money" and "ui.menu.amounts_money" or "ui.menu.amounts_chips"
     return {
         { text = t("ui.menu.coach"), mandatory = self:on_off(self.preferences.coach),
-            callback = function() self:toggle("coach") end },
-        { text = t("ui.menu.amounts"), mandatory = t(amounts), callback = function() self:toggle("amounts") end },
+            callback = self:menu_action(function() self:toggle("coach") end) },
+        { text = t("ui.menu.amounts"), mandatory = t(amounts),
+            callback = self:menu_action(function() self:toggle("amounts") end) },
         { text = t("ui.menu.pause"), mandatory = self:on_off(self.preferences.pause),
-            callback = function() self:toggle("pause") end },
-        { text = t("ui.menu.resume"), callback = function() self:close_menu() end },
+            callback = self:menu_action(function() self:toggle("pause") end) },
+        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:close_menu() end) },
         { text = t("ui.menu.leave"), callback = function() self:leave() end },
     }
 end

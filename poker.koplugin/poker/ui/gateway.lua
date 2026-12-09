@@ -22,6 +22,10 @@ local function public_characters(list)
     return out
 end
 
+local function characters_by_id(library)
+    return common.index_by(public_characters(library.all()), "id")
+end
+
 local function cheapest_buy_in(venues)
     local lowest
     for _, venue in ipairs(venues) do
@@ -66,9 +70,8 @@ local function drill_data(deps, args)
     end }
 end
 
-local function loaders(deps)
-    local game, library, venues = deps.game, deps.library, deps.venues
-    local function characters() return common.index_by(public_characters(library.all()), "id") end
+local function home_loaders(deps)
+    local game, venues, library = deps.game, deps.venues, deps.library
     return {
         home = function()
             return { career = game:career(), venues = venues.all(), resume = game:resume_info(), days = game:days() }
@@ -79,12 +82,20 @@ local function loaders(deps)
         end,
         session_end = function() return session_end_data(deps) end,
         career_over = function()
-            return { summary = game:summary(), characters = characters(),
+            return { summary = game:summary(), characters = characters_by_id(library),
                 minimum_buy_in = cheapest_buy_in(venues.all()) }
         end,
-        hall = function() return { careers = game:hall_entries(), characters = characters() } end,
+        hall = function() return { careers = game:hall_entries(), characters = characters_by_id(library) } end,
+        settings = function() return { preferences = game:preferences(), language = deps.language } end,
+    }
+end
+
+local function library_loaders(deps)
+    local game, library = deps.game, deps.library
+    return {
         library = function()
-            return { characters = public_characters(library.all()), met = game:career().met, venues = venues.all() }
+            return { characters = public_characters(library.all()), met = game:career().met,
+                venues = deps.venues.all() }
         end,
         character = function(args)
             return { character = public_character(library.get(args.character_id)),
@@ -92,6 +103,12 @@ local function loaders(deps)
         end,
         training = function() return { progress = game:drill_progress() } end,
         drill = function(args) return drill_data(deps, args) end,
+    }
+end
+
+local function history_loaders(deps)
+    local game = deps.game
+    return {
         stats = function()
             local records = game:records()
             return { metrics = deps.metrics.compute(records, HERO_SEAT),
@@ -103,8 +120,15 @@ local function loaders(deps)
             if not record then return nil, { code = "unknown_hand", detail = args.id } end
             return { record = record, hero_seat = HERO_SEAT }
         end,
-        settings = function() return { preferences = game:preferences(), language = deps.language } end,
     }
+end
+
+local function loaders(deps)
+    local out = {}
+    for _, group in ipairs({ home_loaders(deps), library_loaders(deps), history_loaders(deps) }) do
+        for name, loader in pairs(group) do out[name] = loader end
+    end
+    return out
 end
 
 local function effects(deps)

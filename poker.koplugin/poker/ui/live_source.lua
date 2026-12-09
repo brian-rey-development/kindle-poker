@@ -37,6 +37,10 @@ function LiveSource:frame(events)
     }
 end
 
+function LiveSource:rebind(run)
+    self.run = run
+end
+
 function LiveSource:open()
     return self:frame({})
 end
