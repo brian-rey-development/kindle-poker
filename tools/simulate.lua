@@ -1,5 +1,6 @@
 package.path = "poker.koplugin/?.lua;" .. package.path
 
+local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local driver = require("poker/play/driver")
 local library = require("poker/ai/library")
@@ -14,27 +15,47 @@ local BUDGET_MS = 8
 local CLOCK_STEP_MS = 1
 local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
-local DUEL_HARD, DUEL_EASY = "tag", "station"
+local DEFAULT_DUEL = "tag/hard,station/easy"
 
-local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--duel] [--seed N]"
+local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--duel [profile/level,profile/level]] [--seed N]"
 
 local mode = assert(cash.config({ seats = SEATS }))
 local big_blind = mode.levels[1].big_blind
 
+local function parse_duel(spec)
+    local sides = {}
+    for profile, level in spec:gmatch("(%a+)/(%a+)") do
+        sides[#sides + 1] = { profile_id = profile, difficulty = level }
+    end
+    assert(#sides == 2, USAGE)
+    return sides
+end
+
+-- Handles the flag at argv[i] and returns the index of the last word it used.
+local function apply_flag(options, argv, i)
+    local word = argv[i]
+    if word == "--base" then
+        options.roster = "base"
+    elseif word == "--duel" then
+        options.roster = "duel"
+        if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
+            i = i + 1
+            options.duel = parse_duel(argv[i])
+        end
+    elseif word == "--seed" then
+        i = i + 1
+        options.seed = assert(tonumber(argv[i]), USAGE)
+    else
+        options.hands = assert(tonumber(word), USAGE)
+    end
+    return i
+end
+
 local function parse_args(argv)
-    local options = { hands = DEFAULT_HANDS, seed = SEED, roster = "characters" }
+    local options = { hands = DEFAULT_HANDS, seed = SEED, roster = "characters", duel = parse_duel(DEFAULT_DUEL) }
     local i = 1
     while i <= #argv do
-        local word = argv[i]
-        if word == "--base" or word == "--duel" then
-            options.roster = word:sub(3)
-        elseif word == "--seed" then
-            i = i + 1
-            options.seed = assert(tonumber(argv[i]), USAGE)
-        else
-            options.hands = assert(tonumber(word), USAGE)
-        end
-        i = i + 1
+        i = apply_flag(options, argv, i) + 1
     end
     return options
 end
@@ -54,11 +75,7 @@ local function shuffled_indices(count, generator)
     for i = 1, count do
         order[i] = i
     end
-    for i = count, 2, -1 do
-        local j = rng.next_int(generator, i)
-        order[i], order[j] = order[j], order[i]
-    end
-    return order
+    return cards.shuffle(order, generator)
 end
 
 local function character_roster(generator)
@@ -82,13 +99,12 @@ local function base_roster(generator)
     return roster
 end
 
-local function duel_roster()
+local function duel_roster(_, options)
     local roster = {}
     for seat = 1, SEATS do
-        local hard = seat % 2 == 1
+        local side = options.duel[(seat + 1) % 2 + 1]
         roster[seat] = {
-            seat = seat, name = "Bot " .. seat, profile_id = hard and DUEL_HARD or DUEL_EASY,
-            difficulty = hard and "hard" or "easy",
+            seat = seat, name = "Bot " .. seat, profile_id = side.profile_id, difficulty = side.difficulty,
         }
     end
     return roster
@@ -163,32 +179,36 @@ local function tally(lines, roster, events, options)
     end
 end
 
+-- The driver swaps an illegal bot action for a safe one without a reason, so a missing reason counts as a bug.
 local function play_hand(roster, seed, deps)
     local s, _, events = assert(session.start_hand(assert(session.new(mode, roster, seed))))
+    local fallbacks = 0
     while session.current_hand(s).to_act do
         local new_events
         s, new_events = driver.bot_turn(s, deps)
         for _, event in ipairs(new_events) do
             events[#events + 1] = event
+            fallbacks = fallbacks + (event.type == "acted" and not event.reason and 1 or 0)
         end
     end
-    return events
+    return events, fallbacks
 end
 
 local function simulate(options)
-    local generator, lines, errors = rng.new(options.seed), {}, 0
+    local generator, lines, problems = rng.new(options.seed), {}, { errors = 0, fallbacks = 0 }
     local deps = { clock = step_clock(), budget_ms = BUDGET_MS }
     for hand = 1, options.hands do
-        local roster = ROSTERS[options.roster](generator)
-        local ok, result = pcall(play_hand, roster, options.seed + hand, deps)
+        local roster = ROSTERS[options.roster](generator, options)
+        local ok, events, fallbacks = pcall(play_hand, roster, options.seed + hand, deps)
         if ok then
-            tally(lines, roster, result, options)
+            tally(lines, roster, events, options)
+            problems.fallbacks = problems.fallbacks + fallbacks
         else
-            errors = errors + 1
-            io.stderr:write(string.format("engine error in hand %d: %s\n", hand, tostring(result)))
+            problems.errors = problems.errors + 1
+            io.stderr:write(string.format("engine error in hand %d: %s\n", hand, tostring(events)))
         end
     end
-    return lines, errors
+    return lines, problems
 end
 
 local function percent(part, whole)
@@ -202,7 +222,7 @@ local function print_line(label, line)
         percent(line.showdowns, line.hands), HANDS_PER_REPORT_UNIT * line.net / line.hands))
 end
 
-local function report(lines, errors)
+local function report(lines, problems)
     print(string.format("%-14s %8s %6s %6s %6s %6s %8s", "group", "hands", "VPIP", "PFR", "AF", "SD%", "bb/100"))
     local labels = {}
     for label in pairs(lines) do
@@ -212,7 +232,7 @@ local function report(lines, errors)
     for _, label in ipairs(labels) do
         print_line(label, lines[label])
     end
-    print(string.format("engine errors: %d", errors))
+    print(string.format("engine errors: %d, illegal bot actions replaced: %d", problems.errors, problems.fallbacks))
 end
 
 local function main()

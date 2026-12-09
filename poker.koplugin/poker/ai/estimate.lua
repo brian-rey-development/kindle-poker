@@ -2,12 +2,9 @@ local context = require("poker/ai/context")
 local dice = require("poker/ai/dice")
 local equity = require("poker/core/equity")
 local ranges = require("poker/ai/ranges")
+local state = require("poker/core/engine/state")
 
 local estimate = {}
-
-local function in_hand(entry)
-    return entry.status == "active" or entry.status == "all_in"
-end
 
 local function wants_range(ctx, seat)
     local mode = ctx.setting.ranges
@@ -20,7 +17,7 @@ end
 local function opponents_of(ctx, use_ranges)
     local view, list = ctx.view, {}
     for _, entry in ipairs(view.seats) do
-        if entry.seat ~= view.seat and in_hand(entry) then
+        if entry.seat ~= view.seat and state.in_hand(entry) then
             local ranged = use_ranges and wants_range(ctx, entry.seat)
             list[#list + 1] = ranged and ranges.estimate(view, entry.seat, ctx.scan) or "random"
         end
@@ -41,7 +38,8 @@ local function run(ctx, opponents)
 end
 
 local function raw_equity(ctx)
-    local result = run(ctx, opponents_of(ctx, true)) or run(ctx, opponents_of(ctx, false))
+    local attentive = dice.chance(ctx.roll, ctx.setting.attention)
+    local result = run(ctx, opponents_of(ctx, attentive)) or run(ctx, opponents_of(ctx, false))
     return result and result.equity or 1 / (ctx.opponents + 1)
 end
 

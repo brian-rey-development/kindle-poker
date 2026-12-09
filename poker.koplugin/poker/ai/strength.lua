@@ -43,7 +43,7 @@ local function straight_outs(mask)
 end
 
 local function board_info(board)
-    local info = { size = #board, on_board = {}, suits = { [0] = 0, 0, 0, 0 }, mask = 0 }
+    local info = { size = #board, on_board = {}, suits = { [0] = 0, 0, 0, 0 }, mask = 0, memo = {} }
     for _, card in ipairs(board) do
         local suit = cards.suit(card)
         info.on_board[card] = true
@@ -102,9 +102,15 @@ local function flush_draw_outs(c1, c2, suits)
     return 0
 end
 
+-- At most 91 masks occur on a board, so the 13-rank scan is memoised per analysis.
 local function straight_draw_outs(c1, c2, info)
     local mask = bor(info.mask, lshift(1, cards.rank(c1)), lshift(1, cards.rank(c2)))
-    return math.max(0, straight_outs(mask) - info.outs)
+    local outs = info.memo[mask]
+    if not outs then
+        outs = math.max(0, straight_outs(mask) - info.outs)
+        info.memo[mask] = outs
+    end
+    return outs
 end
 
 local function draw_equity(c1, c2, info)

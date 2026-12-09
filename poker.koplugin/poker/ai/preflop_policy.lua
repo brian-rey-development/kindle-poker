@@ -10,6 +10,8 @@ local OPEN_BASE_BB, OPEN_AGGRESSION_BB = 2.5, 1.0
 local THREE_BET_MULT, FOUR_BET_MULT = 3.0, 2.3
 local OUT_OF_POSITION_BONUS = 0.5
 local SHORT_STACK_BB = 10
+local CHEAP_CALL_ODDS = 0.15
+local RAISED_EQUITY_SHARE = 0.8
 local BLIND_POSITIONS = { sb = true, bb = true }
 local RAISE_NOTES = { [0] = "open_raise", [1] = "three_bet" }
 
@@ -49,13 +51,22 @@ end
 
 local CHOICES = { raise = raise_choice, call = call_choice, check = pass_choice, fold = pass_choice }
 
-function preflop_policy.decide(ctx)
-    local class = preflop.class_of(ctx.view.hole)
+local function choose(ctx, class, raises)
     local noise = dice.gauss(ctx.roll, ctx.setting.preflop_noise)
-    local raises = ctx.scan.preflop_raises
     local choice = preflop.choose(ctx.profile, ctx.position, ctx.players, raises, ctx.to_call / ctx.bb,
         preflop.percentile(class) + noise, ctx.legal.check)
-    return CHOICES[choice](ctx, raises, preflop.equity(class, ctx.opponents))
+    if choice == "fold" and ctx.to_call > 0 and ctx.pot_odds < CHEAP_CALL_ODDS then
+        return "call"
+    end
+    return choice
+end
+
+-- Equity against random hands overstates a hand that faces a raise, so each raise takes a share off it.
+function preflop_policy.decide(ctx)
+    local class = preflop.class_of(ctx.view.hole)
+    local raises = ctx.scan.preflop_raises
+    local equity = preflop.equity(class, ctx.opponents) * RAISED_EQUITY_SHARE ^ raises
+    return CHOICES[choose(ctx, class, raises)](ctx, raises, equity)
 end
 
 return preflop_policy
