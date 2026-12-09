@@ -26,34 +26,40 @@ local function ramp(x, low, high)
     return x >= high and 1 or (x - low) / (high - low)
 end
 
-local function semi_bluff(profile, draw)
-    return profile.aggression * math.min(1, draw * DRAW_SCALE)
-end
-
-local function bet_factor(profile, action, spot, pct, draw)
+-- Each model is built once per action, with everything that does not depend on the combo already worked out,
+-- and then answers for a combo's made-hand percentile and draw equity.
+local function bet_model(profile, action, spot)
     local size = math.min(action.frac, MAX_FRACTION_SHIFT)
     local low = BET_LOW + BET_SIZE_SHIFT * size + BET_RAISE_SHIFT * action.raises_before
     local air = profile.bluff * BLUFF_SHARE
     if spot.cbet then
         air = math.max(air, profile.cbet * CBET_BLUFF_SHARE)
     end
-    return math.max(ramp(pct, low, low + BET_SPAN), semi_bluff(profile, draw), air)
+    local high, aggression = low + BET_SPAN, profile.aggression
+    return function(pct, draw)
+        return math.max(ramp(pct, low, high), aggression * math.min(1, draw * DRAW_SCALE), air)
+    end
 end
 
-local function call_factor(profile, action, _, pct, draw)
+local function call_model(profile, action)
     local size = math.min(action.frac, MAX_FRACTION_SHIFT)
     local low = CALL_LOW + CALL_SIZE_SHIFT * size - CALL_DOWN_SHIFT * profile.call_down
-    local value = ramp(pct, low, low + CALL_SPAN)
-    value = value * (1 - MONSTER_RAISE_SHARE * profile.aggression * ramp(pct, MONSTER_START, 1))
-    local chasing = math.min(1, draw * DRAW_SCALE) * CALL_DRAW_SHARE
-    return math.max(value, chasing, profile.call_down * AIR_CALL_SHARE)
+    local high, air = low + CALL_SPAN, profile.call_down * AIR_CALL_SHARE
+    local raise_share = MONSTER_RAISE_SHARE * profile.aggression
+    return function(pct, draw)
+        local value = ramp(pct, low, high) * (1 - raise_share * ramp(pct, MONSTER_START, 1))
+        return math.max(value, math.min(1, draw * DRAW_SCALE) * CALL_DRAW_SHARE, air)
+    end
 end
 
-local function check_factor(profile, _, _, pct)
-    return 1 - TRAP_SHARE * profile.aggression * ramp(pct, TRAP_START, TRAP_END)
+local function check_model(profile)
+    local trap = TRAP_SHARE * profile.aggression
+    return function(pct)
+        return 1 - trap * ramp(pct, TRAP_START, TRAP_END)
+    end
 end
 
-local FACTORS = { bet = bet_factor, raise = bet_factor, call = call_factor, check = check_factor }
+local MODELS = { bet = bet_model, raise = bet_model, call = call_model, check = check_model }
 
 local function copy_weights(source)
     local out = {}
@@ -84,17 +90,12 @@ local function preflop_prior(view, info, profile, scan)
     return copy_weights(preflop.combo_weights(low, high))
 end
 
-local function narrow(weights, profile, action, spot, strengths)
-    local factor = FACTORS[action.kind]
-    if not factor then
-        return
-    end
+local function narrow(weights, model, strengths)
     local pct, draw = strengths.pct, strengths.draw
     for index = 1, combos.COUNT do
         local weight = weights[index]
         if weight and pct[index] then
-            local scaled = weight * factor(profile, action, spot, pct[index], draw[index] or 0)
-            weights[index] = math.max(scaled, weight * WEIGHT_FLOOR)
+            weights[index] = math.max(weight * model(pct[index], draw[index] or 0), weight * WEIGHT_FLOOR)
         else
             weights[index] = nil
         end
@@ -103,11 +104,11 @@ end
 
 local function narrow_postflop(weights, view, seat, profile, scan)
     for _, action in ipairs(scan.by_seat[seat] or {}) do
-        local size = BOARD_SIZE[action.street]
-        if size and #view.board >= size then
+        local size, build = BOARD_SIZE[action.street], MODELS[action.kind]
+        if size and build and #view.board >= size then
             local spot = { cbet = scan.pf_aggressor == seat and action.street == "flop"
                 and action.raises_before == 0 and action.kind == "bet" }
-            narrow(weights, profile, action, spot, strength.for_board({ unpack(view.board, 1, size) }))
+            narrow(weights, build(profile, action, spot), strength.for_board({ unpack(view.board, 1, size) }))
         end
     end
 end

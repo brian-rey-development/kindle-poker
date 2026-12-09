@@ -102,9 +102,9 @@ describe("decide on random engine states", function()
     end)
 end)
 
-local function table_of(holes, button)
+local function table_of(holes, button, stacks)
     return (harness.hand({
-        stacks = { [1] = STACK, [2] = STACK, [3] = STACK },
+        stacks = stacks or { [1] = STACK, [2] = STACK, [3] = STACK },
         holes = holes,
         board = "9c 5d 2s Kh 3c",
         button = button,
@@ -148,5 +148,15 @@ describe("decide sanity", function()
         st = harness.play(st, { "1 call", "2 call", "3 check", "2 bet 40" })
         assert.are.equal(3, st.to_act)
         assert.is_nil(kinds(st, profiles.get("tag"), "normal").fold)
+    end)
+
+    it("pays a nearly free price to see a flop even with trash", function()
+        local short = { [1] = 12, [2] = STACK, [3] = STACK }
+        local st = table_of({ [1] = "As Ad", [2] = "Qh Jd", [3] = "7c 2d" }, 1, short)
+        st = harness.play(st, { "1 all_in", "2 fold" })
+        assert.are.equal(3, st.to_act)
+        for _, level in ipairs(LEVELS) do
+            assert.are.same({ call = SEEDS }, kinds(st, profiles.get("rock"), level))
+        end
     end)
 end)
