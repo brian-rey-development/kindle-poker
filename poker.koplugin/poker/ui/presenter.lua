@@ -241,7 +241,8 @@ end
 local function action_buttons(ctx, hero)
     local legal = ctx.turn.legal
     if is_over(ctx.state) then
-        return { { id = "next", label = ctx.t("ui.action.next_hand"), primary = true } }
+        local key = ctx.turn.session_over and "ui.action.finish" or "ui.action.next_hand"
+        return { { id = "next", label = ctx.t(key), primary = true } }
     end
     if not (legal and hero.to_act) then return {} end
     local out = { fold_button(ctx, legal) }

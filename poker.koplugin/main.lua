@@ -14,9 +14,8 @@ local function translator()
     return i18n.new(i18n.language_from(G_reader_settings:readSetting("language")))
 end
 
--- The demo table is what opens until the engine, the rivals and the career are wired into ui/app.lua.
 local function launch()
-    require("poker/ui/app").demo()
+    require("poker/ui/app").open()
 end
 
 function Poker:init()
@@ -29,7 +28,7 @@ function Poker.addToMainMenu(_, menu_items)
         text = t("ui.app.title"),
         sorting_hint = "tools",
         callback = function()
-            local ok, err = pcall(launch)
+            local ok, err = xpcall(launch, debug.traceback)
             if ok then return end
             logger.warn("Poker: could not open", err)
             UIManager:show(InfoMessage:new{ text = t("ui.app.open_failed") })

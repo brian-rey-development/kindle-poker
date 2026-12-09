@@ -1,206 +1,102 @@
-local InfoMessage = require("ui/widget/infomessage")
-local UIManager = require("ui/uimanager")
-local logger = require("logger")
-
-local demo_source = require("poker/ui/demo_source")
 local i18n = require("poker/i18n/init")
-local list_screen = require("poker/ui/screens/list_screen")
-local presenter = require("poker/ui/presenter")
+
+local clock = require("poker/platform/clock")
+local drills = require("poker/coach/drills")
+local game = require("poker/play/game")
+local gateway = require("poker/ui/gateway")
+local guard = require("poker/ui/guard")
+local hub = require("poker/ui/hub")
+local library = require("poker/ai/library")
+local live_source = require("poker/ui/live_source")
+local metrics = require("poker/stats/metrics")
+local rng = require("poker/core/rng")
 local storage = require("poker/platform/storage")
-local TableScreen = require("poker/ui/screens/table_screen")
+local TableApp = require("poker/ui/table_app")
+local venues = require("poker/career/venues")
 
 local App = {}
 App.__index = App
 
-local HERO_SEAT = 1
-local PAUSE_SECONDS = 0.45
-local SETTINGS_NAME = "settings"
-local PREFERENCES_KEY = "ui"
-local DEFAULT_PREFERENCES = { coach = false, amounts = "money", pause = true }
-local DEMO_PREFERENCES = { coach = true, amounts = "money", pause = true }
+local SEED_STEP = 104729
+local HOME = "home"
 
-local function load_preferences(defaults)
-    local stored = storage.load(SETTINGS_NAME) or {}
-    local saved = stored[PREFERENCES_KEY] or {}
-    local out = {}
-    for key, value in pairs(defaults) do
-        if saved[key] ~= nil then out[key] = saved[key] else out[key] = value end
-    end
-    return out
-end
-
-local function save_preferences(preferences)
-    local stored = storage.load(SETTINGS_NAME) or {}
-    stored[PREFERENCES_KEY] = preferences
-    local ok, err = storage.save(SETTINGS_NAME, stored)
-    if not ok then logger.warn("Poker: could not save preferences", err and err.code) end
-end
-
-local function rivals_to_move(frame)
-    local to_act = frame.state.to_act
-    return to_act ~= nil and to_act ~= HERO_SEAT
-end
-
-function App:model_of(frame)
-    return presenter.table_model(frame.session, frame.state, {
-        t = self.t, coach = self.preferences.coach, amounts = self.preferences.amounts, demo = self.demo,
-    }, frame.turn)
-end
-
-function App:guarded(step)
-    local ok, err = xpcall(step, debug.traceback)
-    if ok then return end
-    logger.warn("Poker: step failed", err)
-    self.screen:unlock()
-    UIManager:show(InfoMessage:new{ text = self.t("ui.app.error") })
-end
-
-function App:present(frame, kind)
-    self.frame = frame
-    self.screen:show_model(self:model_of(frame), kind)
-end
-
-function App:schedule_rivals(frame)
-    if not rivals_to_move(frame) then return end
-    self.timer = function()
-        self.timer = nil
-        self:guarded(function() self:advance() end)
-    end
-    UIManager:scheduleIn(self.preferences.pause and PAUSE_SECONDS or 0, self.timer)
-end
-
-function App:advance()
-    local frame = self.source:advance()
-    local hand_over = frame.state.to_act == nil
-    self:present(frame, hand_over and "hand_end" or "batch")
-    self:schedule_rivals(frame)
-end
-
-function App:submit(action)
-    self:guarded(function()
-        local frame, err = self.source:human_act(action)
-        if not frame then
-            logger.warn("Poker: action rejected", err and err.code)
-            self.screen:unlock()
-            return
-        end
-        self:present(frame, "batch")
-        self:schedule_rivals(frame)
-    end)
-end
-
-function App:next_hand()
-    self:guarded(function()
-        local frame = self.source:next_hand()
-        self:present(frame, "full")
-        self:schedule_rivals(frame)
-    end)
-end
-
-function App:suspend_timer()
-    if not self.timer then return end
-    UIManager:unschedule(self.timer)
-    self.timer_waiting = true
-end
-
-function App:resume_timer()
-    if not (self.timer and self.timer_waiting) then return end
-    self.timer_waiting = false
-    UIManager:scheduleIn(0, self.timer)
-end
-
-function App:closed()
-    if self.timer then
-        UIManager:unschedule(self.timer)
-        self.timer = nil
-    end
-    self.source:close()
-end
-
-function App:toggle(key)
-    local current = self.preferences[key]
-    if key == "amounts" then
-        self.preferences.amounts = current == "money" and "chips" or "money"
-    else
-        self.preferences[key] = not current
-    end
-    save_preferences(self.preferences)
-    self.menu.set_items(self:menu_items())
-end
-
-function App:on_off(value)
-    return self.t(value and "ui.menu.on" or "ui.menu.off")
-end
-
-function App:menu_items()
-    local t = self.t
-    local amounts = self.preferences.amounts == "money" and "ui.menu.amounts_money" or "ui.menu.amounts_chips"
-    return {
-        { text = t("ui.menu.coach"), mandatory = self:on_off(self.preferences.coach),
-            callback = function() self:toggle("coach") end },
-        { text = t("ui.menu.amounts"), mandatory = t(amounts), callback = function() self:toggle("amounts") end },
-        { text = t("ui.menu.pause"), mandatory = self:on_off(self.preferences.pause),
-            callback = function() self:toggle("pause") end },
-        { text = t("ui.menu.resume"), callback = function() self:close_menu() end },
-        { text = t("ui.menu.leave"), callback = function() self:leave() end },
-    }
-end
-
-function App:menu_closed()
-    self.menu = nil
-    self.screen:show_model(self:model_of(self.frame), "full")
-end
-
-function App:open_menu()
-    if self.menu then return end
-    self.menu = list_screen.show({
-        title = self.t("ui.menu.title"), items = self:menu_items(), on_close = function() self:menu_closed() end,
-    })
-end
-
-function App:close_menu()
-    if not self.menu then return end
-    self.menu.close()
-    self:menu_closed()
-end
-
-function App:leave()
-    if self.menu then
-        self.menu.close()
-        self.menu = nil
-    end
-    UIManager:close(self.screen)
-end
-
-local function default_translator()
+local function translator()
     return i18n.new(i18n.language_from(G_reader_settings:readSetting("language")))
 end
 
-function App.start(options)
-    local self = setmetatable({
-        source = options.source,
-        t = options.t or default_translator(),
-        demo = options.demo == true,
-    }, App)
-    self.preferences = load_preferences(self.demo and DEMO_PREFERENCES or DEFAULT_PREFERENCES)
-    self.frame = self.source:open()
-    self.screen = TableScreen:new{
-        model = self:model_of(self.frame),
-        on_submit = function(action) self:submit(action) end,
-        on_next_hand = function() self:next_hand() end,
-        on_menu = function() self:open_menu() end,
-        on_back = function() self:open_menu() end,
-        on_suspend = function() self:suspend_timer() end,
-        on_resume = function() self:resume_timer() end,
-        on_closed = function() self:closed() end,
-    }
-    UIManager:show(self.screen)
-    self:schedule_rivals(self.frame)
-    return self
+local function language()
+    return i18n.language_from(G_reader_settings:readSetting("language"))
 end
 
-function App.demo()
-    return App.start({ source = demo_source.new(), demo = true })
+local function fresh_seed()
+    return os.time() % 2147483647
+end
+
+function App:gateway()
+    local seed = fresh_seed()
+    return gateway.new({
+        game = self.game, library = library, venues = venues, drills = drills, metrics = metrics, t = self.t,
+        language = language(), new_rng = function()
+            seed = seed + SEED_STEP
+            return rng.new(seed)
+        end,
+    })
+end
+
+function App:show_hub(start)
+    local function open(name)
+        return hub.open({
+            gateway = self:gateway(), t = self.t, start = name,
+            on_exit = function(result) self:hub_exited(result) end,
+        })
+    end
+    local screen, err = open(start)
+    screen = screen or open(HOME)
+    if not screen then error(err and err.code or "hub") end
+end
+
+function App:default_start()
+    return self.game:is_over() and "career_over" or HOME
+end
+
+function App:play(run)
+    local current = self.game
+    TableApp.start({
+        source = live_source.new(run, function() return current:preferences().coach end),
+        game = current, t = self.t,
+        on_leave = function() self:show_hub("session_end") end,
+    })
+end
+
+function App:sit(request)
+    local run = self.game:sit(request.venue_id, request.amount)
+    if run then return self:play(run) end
+    guard.say(self.t, "ui.app.cannot_sit")
+    self:show_hub(HOME)
+end
+
+function App:resume()
+    local run, err = self.game:resume()
+    if run then return self:play(run) end
+    local ended = err and err.code == "session_over"
+    guard.say(self.t, ended and "ui.app.table_closed" or "ui.app.table_lost")
+    self:show_hub(ended and "session_end" or HOME)
+end
+
+function App:hub_exited(result)
+    if not result then return end
+    guard.call(self.t, function()
+        if result.sit then return self:sit(result.sit) end
+        if result.resume then return self:resume() end
+    end)
+end
+
+function App.open()
+    local self = setmetatable({ t = translator() }, App)
+    self.game = game.new({ storage = storage, clock = clock, now = os.time, seed = fresh_seed })
+    self:show_hub(self:default_start())
+    if self.game.save_error then guard.say(self.t, "ui.app.save_failed") end
+    return self
 end
 
 return App
