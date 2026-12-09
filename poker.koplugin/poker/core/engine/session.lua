@@ -33,7 +33,11 @@ local function update(s, changes)
         out[k] = v
     end
     for k, v in pairs(changes) do
-        out[k] = v ~= CLEAR and v or nil
+        if v == CLEAR then
+            out[k] = nil
+        else
+            out[k] = v
+        end
     end
     return out
 end
@@ -215,10 +219,14 @@ local function started_stack(hand, seat)
 end
 
 -- Worst finish first: smaller starting stack, then the higher seat number.
+local function played_in(hand, seat)
+    return hand.players[seat].status ~= "out"
+end
+
 local function busted_seats(s, hand)
     local busted = {}
-    for seat, entry in ipairs(s.seats) do
-        if entry.status == "active" and hand.players[seat].stack == 0 then
+    for seat in ipairs(s.seats) do
+        if played_in(hand, seat) and hand.players[seat].stack == 0 then
             busted[#busted + 1] = seat
         end
     end
@@ -235,7 +243,7 @@ end
 local function copy_stacks(s, hand)
     local seats = state.slice(s.seats, 1)
     for seat, entry in ipairs(seats) do
-        if entry.status == "active" then
+        if played_in(hand, seat) then
             seats[seat] = update(entry, { stack = hand.players[seat].stack })
         end
     end

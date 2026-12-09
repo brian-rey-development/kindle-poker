@@ -194,6 +194,18 @@ describe("cash tables", function()
         assert.is_false(finished.over)
     end)
 
+    it("keeps the chips of a player who sits down while a hand is running", function()
+        local mode = assert(cash.config({ seats = 3, starting_stack = 1000 }))
+        local s = assert(session.new(mode, roster(2), 8))
+        local running = played(s, { [1] = 1000, [2] = 1000 }, { [1] = "Ah Ad", [2] = "Kh Kd" }, { "1 raise 30" })
+        local seated = assert(session.seat(running, { seat = 3, name = "Nuevo" }, 700))
+        local hand = harness.act(session.current_hand(seated), 2, { type = "fold" })
+        local finished, events = session.finish_hand(session.with_hand(seated, hand), hand)
+        assert.are.equal(0, #of_type(events, "eliminated"))
+        assert.are.same({ "active", 700 }, { finished.seats[3].status, finished.seats[3].stack })
+        assert.are.equal(1010, finished.seats[1].stack)
+    end)
+
     it("lets a busted human rebuy only when the table allows it", function()
         local s = with_stacks(cash_session({ seats = 3, starting_stack = 1000 }), { [1] = 300 })
         local ready = played(s, { [1] = 300, [2] = 1000, [3] = 1000 },

@@ -10,7 +10,7 @@ random_play.install_evaluator()
 local SESSIONS = 60
 local MAX_STEPS = 6000
 local FORK_WINDOW = 120
-local FORK_RANGE = 400
+local MAX_GAME_STEPS = 300
 
 local function roster(count)
     local list = {}
@@ -21,13 +21,13 @@ local function roster(count)
 end
 
 local function random_mode(seed)
-    local seats = 2 + seed % 5
+    local seats = 3 + seed % 4
     if seed % 2 == 0 then
-        return assert(tournament.config({ seats = seats, starting_stack = 300, hands_per_level = 2 }))
+        return assert(tournament.config({ seats = seats, starting_stack = 1500, hands_per_level = 3 }))
     end
     return assert(cash.config({
         seats = seats,
-        starting_stack = 400,
+        starting_stack = 1000,
         small_blind = 5,
         big_blind = 10,
         ante = seed % 3,
@@ -61,22 +61,20 @@ local function total_stacks(s)
     return sum
 end
 
-local function run(s, driver, steps, record)
-    local all = {}
+local function run(s, driver, steps)
+    local all, taken = {}, 0
     for _ = 1, steps do
         local events, done
         s, events, done = random_play.step(s, driver)
+        taken = taken + 1
         for _, event in ipairs(events) do
             all[#all + 1] = event
-        end
-        if record then
-            record(s)
         end
         if done then
             break
         end
     end
-    return s, all
+    return s, all, taken
 end
 
 describe("session properties over random games", function()
@@ -108,11 +106,13 @@ describe("session properties over random games", function()
     end)
 
     it("continues identically after a snapshot and restore, even in the middle of a hand", function()
+        local mid_hand = 0
         for seed = 1, SESSIONS do
             local mode = random_mode(seed)
-            local s = assert(session.new(mode, roster(mode.seats), seed))
+            local fresh = assert(session.new(mode, roster(mode.seats), seed))
+            local _, _, length = run(fresh, rng.new(seed * 17), MAX_GAME_STEPS)
             local driver = rng.new(seed * 17)
-            s = run(s, driver, 1 + (seed * 37) % FORK_RANGE)
+            local s = run(fresh, driver, (seed * 37) % length)
             local restored = assert(session.restore(session.snapshot(s)))
             local twin_driver = rng.restore(driver:snapshot())
             local direct_state, direct_events = freeze.assert_unchanged(s, function()
@@ -121,6 +121,9 @@ describe("session properties over random games", function()
             local forked_state, forked_events = run(restored, twin_driver, FORK_WINDOW)
             assert.are.same(direct_events, forked_events, "seed " .. seed)
             assert.are.same(direct_state, forked_state, "seed " .. seed)
+            assert.is_true(#direct_events > 0, "seed " .. seed .. " forked after the game ended")
+            mid_hand = mid_hand + (session.current_hand(s) and 1 or 0)
         end
+        assert.is_true(mid_hand >= SESSIONS / 3, "only " .. mid_hand .. " forks landed inside a hand")
     end)
 end)

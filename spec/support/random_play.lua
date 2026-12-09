@@ -95,14 +95,14 @@ function random_play.scenario(rng)
 end
 
 local function amount_in(range, rng)
-    local roll = rng:next_int(4)
-    if roll == 1 then
+    local roll = rng:next_int(8)
+    if roll <= 3 then
         return range.min
     end
-    if roll == 2 then
-        return range.max
+    if roll <= 6 then
+        return random_between(rng, range.min, math.min(range.max, 4 * range.min))
     end
-    return random_between(rng, range.min, range.max)
+    return roll == 7 and random_between(rng, range.min, range.max) or range.max
 end
 
 -- Every action it returns is legal, so the engine has to accept all of them.
@@ -114,8 +114,8 @@ function random_play.random_action(legal, rng)
         end
     end
     add(legal.check and 1 or 2, { type = "fold" })
-    add(legal.check and 4 or 0, { type = "check" })
-    add(legal.call and 4 or 0, { type = "call" })
+    add(legal.check and 8 or 0, { type = "check" })
+    add(legal.call and 8 or 0, { type = "call" })
     add(legal.bet and 3 or 0, legal.bet and { type = "bet", amount = amount_in(legal.bet, rng) })
     add(legal.raise and 3 or 0, legal.raise and { type = "raise", amount = amount_in(legal.raise, rng) })
     add(legal.all_in and 1 or 0, { type = "all_in" })
