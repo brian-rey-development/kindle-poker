@@ -16,6 +16,11 @@ function career.new(seed)
     return state.new(seed)
 end
 
+local function valid_amount(venue, amount)
+    local is_whole = type(amount) == "number" and amount == math.floor(amount)
+    return is_whole and amount >= venue.buy_in.min and amount <= venue.buy_in.max
+end
+
 local function sit_error(current, venue, amount)
     if current.over then
         return "career_over"
@@ -29,8 +34,7 @@ local function sit_error(current, venue, amount)
     if not current.unlocked_venues[venue.id] then
         return "venue_locked"
     end
-    local is_whole = type(amount) == "number" and amount == math.floor(amount)
-    if not is_whole or amount < venue.buy_in.min or amount > venue.buy_in.max then
+    if not valid_amount(venue, amount) then
         return "invalid_amount"
     end
     if amount > current.bankroll then
