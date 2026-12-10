@@ -249,6 +249,28 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(painted + 1, ko.repaints)
     end)
 
+    it("opens a position bubble from a badge and closes it with a tap that acts on nothing", function()
+        local _, _, window = coached_table()
+        local guard = 30
+        while not window.model.hero.to_act and guard > 0 do
+            guard = guard - 1
+            table.remove(ko.tasks, 1)()
+        end
+        local badge = window.layout.hero.badge
+        local painted = ko.repaints
+        window:onTap(nil, { pos = { x = badge.x + 4, y = badge.y + 4 } })
+        assert.is_table(window.bubble)
+        assert.are.equal(painted + 1, ko.repaints)
+        local action = window.controls[1].rect
+        window:onTap(nil, { pos = { x = action.x + 4, y = action.y + 4 } })
+        assert.is_nil(window.bubble)
+        assert.is_false(window.locked)
+        assert.is_true(ko.driver.tap(window, "help"))
+        assert.are.equal(6, #window.bubble.items)
+        window:onTap(nil, { pos = { x = 1, y = 1 } })
+        assert.is_nil(window.bubble)
+    end)
+
     it("saves the table when the Kindle goes to sleep", function()
         local _, storage, window = coached_table()
         local saves = storage.saves

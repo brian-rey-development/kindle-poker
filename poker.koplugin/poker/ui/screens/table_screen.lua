@@ -4,6 +4,7 @@ local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 
+local bubble = require("poker/ui/draw/bubble")
 local controls = require("poker/ui/controls")
 local guard = require("poker/ui/guard")
 local interaction = require("poker/ui/interaction")
@@ -15,6 +16,8 @@ local suits = require("poker/ui/draw/suits")
 local table_view = require("poker/ui/draw/table")
 
 local Screen = Device.screen
+
+local ALWAYS_TAPPABLE = { menu = true, help = true }
 
 local TableScreen = InputContainer:extend{
     name = "poker_table",
@@ -48,6 +51,7 @@ function TableScreen:setup()
     self.refresh = refresh.new()
     self.interaction = interaction.new()
     self.locked = false
+    self.bubble = nil
     self.asleep = false
     self.signatures = refresh.zone_signatures(self.model)
     self:relayout()
@@ -67,7 +71,7 @@ end
 function TableScreen:zone_rects(zones)
     local out = {}
     for _, zone in ipairs(zones) do
-        out[#out + 1] = self:zone_rect(zone)
+        out[#out + 1] = type(zone) == "table" and zone or self:zone_rect(zone)
     end
     return out
 end
@@ -84,7 +88,7 @@ function TableScreen:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     local clip = not self.full_pending and self.clip or nil
     self.full_pending, self.clip = false, nil
-    table_view.paint(ko_canvas.new(bb), self.layout, self.model, self.interaction, self.controls, clip)
+    table_view.paint(ko_canvas.new(bb), self.layout, self.model, self.interaction, self.controls, clip, self.bubble)
 end
 
 function TableScreen:request_refresh(kind, zones)
@@ -99,9 +103,27 @@ function TableScreen:request_refresh(kind, zones)
     UIManager:setDirty(self, function() return refresh.settle(mode), geometry end)
 end
 
+function TableScreen:open_bubble(request)
+    self.bubble = bubble.build(ko_canvas.new(nil), self.layout, self.model, request)
+    self:request_refresh("batch", { self.bubble.bounds })
+end
+
+function TableScreen:take_bubble_bounds()
+    local open = self.bubble
+    self.bubble = nil
+    return open and open.bounds or nil
+end
+
+function TableScreen:close_bubble()
+    local bounds = self:take_bubble_bounds()
+    if bounds then self:request_refresh("batch", { bounds }) end
+end
+
 function TableScreen:show_model(model, kind)
     local signatures = refresh.zone_signatures(model)
     local changed = refresh.diff(self.signatures, signatures)
+    local covered = self:take_bubble_bounds()
+    if covered then changed[#changed + 1] = covered end
     self.signatures = signatures
     local seats_changed = #model.seats ~= #self.model.seats
     self.model = model
@@ -127,6 +149,7 @@ function TableScreen:unlock()
 end
 
 function TableScreen:press(control, hold)
+    if control.id == "help" then return self:open_bubble({ kind = "all" }) end
     local state, outcome = interaction.press(self.interaction, self.model, control, hold)
     self.interaction = state
     self.controls = controls.build(self.layout, self.model, self.interaction)
@@ -154,10 +177,17 @@ function TableScreen:safely(step)
 end
 
 function TableScreen:onTap(_, ges)
-    local control = controls.at(self.controls, ges.pos.x, ges.pos.y)
-    if control and not (self.locked and control.id ~= "menu") then
-        self:safely(function() self:press(control, false) end)
+    if self.bubble then
+        self:close_bubble()
+        return true
     end
+    local control = controls.at(self.controls, ges.pos.x, ges.pos.y)
+    if control and not (self.locked and not ALWAYS_TAPPABLE[control.id]) then
+        self:safely(function() self:press(control, false) end)
+        return true
+    end
+    local request = not control and bubble.hit(self.layout, self.model, ges.pos.x, ges.pos.y)
+    if request then self:safely(function() self:open_bubble(request) end) end
     return true
 end
 
