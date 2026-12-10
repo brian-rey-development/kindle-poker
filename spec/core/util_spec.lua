@@ -27,7 +27,38 @@ describe("util copies", function()
     end)
 end)
 
+describe("util.update", function()
+    it("merges changes and removes a key set to CLEAR without touching the base", function()
+        local base = { a = 1, b = 2, c = 3 }
+        local out = util.update(base, { a = 9, b = util.CLEAR, d = 4 })
+        assert.are.same({ a = 9, c = 3, d = 4 }, out)
+        assert.are.same({ a = 1, b = 2, c = 3 }, base)
+    end)
+end)
+
+describe("util.deep_copy with a leaf mapper", function()
+    it("maps every value that is not a table and keeps the shape", function()
+        local original = { 1, { 2, name = "x" }, flag = false }
+        local copy = util.deep_copy(original, function(value)
+            return type(value) == "number" and value * 10 or value
+        end)
+        assert.are.same({ 10, { 20, name = "x" }, flag = false }, copy)
+        assert.are.same({ 1, { 2, name = "x" }, flag = false }, original)
+    end)
+
+    it("lets a leaf map to false", function()
+        assert.is_false(util.deep_copy(true, function() return false end))
+    end)
+end)
+
 describe("util lists", function()
+    it("sorts a copy and leaves the list alone", function()
+        local list = { 3, 1, 2 }
+        assert.are.same({ 3, 2, 1 }, util.sorted_copy(list, function(a, b) return a > b end))
+        assert.are.same({ 1, 2, 3 }, util.sorted_copy(list))
+        assert.are.same({ 3, 1, 2 }, list)
+    end)
+
     it("turns a list into a set", function()
         assert.are.same({ a = true, b = true }, util.set_of({ "a", "b", "a" }))
     end)
@@ -41,6 +72,15 @@ describe("util lists", function()
 end)
 
 describe("util numbers", function()
+    it("accepts only finite whole numbers as whole", function()
+        for _, value in ipairs({ 0, 3, -7, 2 ^ 40 }) do
+            assert.is_true(util.is_whole(value))
+        end
+        for _, value in ipairs({ 0.5, -1.5, math.huge, -math.huge, 0 / 0, "3", false }) do
+            assert.is_false(util.is_whole(value))
+        end
+    end)
+
     it("rounds halves up", function()
         assert.are.equal(3, util.round(2.5))
         assert.are.equal(2, util.round(2.49))

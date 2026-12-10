@@ -6,6 +6,8 @@ local view = {}
 local HEADS_UP = 2
 local BUTTON_AND_BLINDS = 3
 
+view.POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
+
 local function early_position(index, count)
     if index == 1 then
         return "utg"

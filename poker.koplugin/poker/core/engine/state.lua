@@ -6,8 +6,12 @@ local state = {}
 local HOLE_CARDS = 2
 local FLOP_CARDS = 3
 local MIN_PLAYERS = 2
-local NEXT_STREET = { preflop = "flop", flop = "turn", turn = "river" }
-local STREET_CARDS = { flop = FLOP_CARDS, turn = 1, river = 1 }
+local PREFLOP, FLOP, TURN, RIVER = "preflop", "flop", "turn", "river"
+local NEXT_STREET = { [PREFLOP] = FLOP, [FLOP] = TURN, [TURN] = RIVER }
+local STREET_CARDS = { [FLOP] = FLOP_CARDS, [TURN] = 1, [RIVER] = 1 }
+
+state.STREETS = { PREFLOP, FLOP, TURN, RIVER }
+state.PREFLOP, state.FLOP, state.TURN, state.RIVER = PREFLOP, FLOP, TURN, RIVER
 
 function state.slice(list, first, last)
     local out = {}
@@ -246,7 +250,7 @@ local function hand_value(p, board)
 end
 
 local function showdown(st)
-    while st.street ~= "river" do
+    while st.street ~= RIVER do
         open_next_street(st)
     end
     st.street = "showdown"
@@ -281,7 +285,7 @@ local function close_round(st)
         return_uncalled(st)
     end
     collect_street(st)
-    if st.street == "river" or state.count(st.players, state.can_act) <= 1 then
+    if st.street == RIVER or state.count(st.players, state.can_act) <= 1 then
         return true
     end
     open_next_street(st)
@@ -321,7 +325,7 @@ local function blank_hand(config, seat_stacks, button, deck, hand_number)
         config = config,
         hand_number = hand_number,
         button = button,
-        street = "preflop",
+        street = PREFLOP,
         board = {},
         deck = deck,
         players = initial_players(config, seat_stacks),

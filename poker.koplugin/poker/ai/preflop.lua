@@ -30,19 +30,8 @@ local percentile = {}
 local band_cache = util.memo(MAX_CACHED_BANDS)
 
 local function build_percentiles()
-    local order = {}
-    for class = 1, combos.CLASS_COUNT do
-        order[class] = class
-    end
-    table.sort(order, function(a, b)
-        local ea, eb = equity_table[a][HEADS_UP_COLUMN], equity_table[b][HEADS_UP_COLUMN]
-        if ea ~= eb then
-            return ea > eb
-        end
-        return a < b
-    end)
     local before = 0
-    for _, class in ipairs(order) do
+    for _, class in ipairs(preflop.ranked_classes(HEADS_UP_COLUMN)) do
         local size = #combos.class_combos(class)
         percentile[class] = (before + size / 2) / combos.COUNT
         before = before + size
@@ -60,6 +49,21 @@ end
 function preflop.equity(class, opponents)
     local column = util.clamp(opponents, 1, MAX_OPPONENTS)
     return equity_table[class][column]
+end
+
+-- Every starting class, strongest first by equity against `behind` random hands, ties by class index.
+function preflop.ranked_classes(behind)
+    local order = {}
+    for class = 1, combos.CLASS_COUNT do
+        order[class] = class
+    end
+    return util.sorted_copy(order, function(a, b)
+        local equity_a, equity_b = preflop.equity(a, behind), preflop.equity(b, behind)
+        if equity_a ~= equity_b then
+            return equity_a > equity_b
+        end
+        return a < b
+    end)
 end
 
 -- A reader leans harder on position at a full table, where it is worth the most.

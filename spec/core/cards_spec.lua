@@ -8,6 +8,17 @@ describe("cards", function()
         end
     end)
 
+    it("exports the deck and rank sizes the rest of core builds on", function()
+        assert.are.equal(52, cards.DECK_SIZE)
+        assert.are.equal(13, cards.RANK_COUNT)
+        assert.are.equal(cards.DECK_SIZE, #cards.deck())
+    end)
+
+    it("writes a list of cards as space separated text", function()
+        assert.are.equal("As Td 2c", cards.text(cards.parse_list("As Td 2c")))
+        assert.are.equal("", cards.text({}))
+    end)
+
     it("rejects malformed text with an error code", function()
         for _, text in ipairs({ "", "A", "1s", "Ax", "Asd" }) do
             local card, err = cards.parse(text)

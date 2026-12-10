@@ -2,6 +2,8 @@ local util = {}
 
 local WEAK_KEYS = { __mode = "k" }
 
+util.CLEAR = {}
+
 function util.copy(map)
     local out = {}
     for key, value in pairs(map) do
@@ -18,14 +20,35 @@ function util.merge(base, extra)
     return out
 end
 
-function util.deep_copy(value)
+-- Like merge, but a change set to util.CLEAR removes the key.
+function util.update(base, changes)
+    local out = util.merge(base, changes)
+    for key, value in pairs(changes) do
+        if value == util.CLEAR then
+            out[key] = nil
+        end
+    end
+    return out
+end
+
+-- leaf, when given, maps every value that is not a table.
+function util.deep_copy(value, leaf)
     if type(value) ~= "table" then
+        if leaf then
+            return leaf(value)
+        end
         return value
     end
     local out = {}
     for key, item in pairs(value) do
-        out[key] = util.deep_copy(item)
+        out[key] = util.deep_copy(item, leaf)
     end
+    return out
+end
+
+function util.sorted_copy(list, less)
+    local out = util.copy(list)
+    table.sort(out, less)
     return out
 end
 
@@ -59,9 +82,13 @@ function util.is_finite(value)
     return type(value) == "number" and math.abs(value) < math.huge
 end
 
+function util.is_whole(value)
+    return util.is_finite(value) and value == math.floor(value)
+end
+
 -- A finite whole number of at least minimum, which is 0 when left out.
 function util.is_count(value, minimum)
-    return util.is_finite(value) and value == math.floor(value) and value >= (minimum or 0)
+    return util.is_whole(value) and value >= (minimum or 0)
 end
 
 function util.fail(code, detail)

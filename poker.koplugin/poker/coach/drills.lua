@@ -6,7 +6,9 @@ local util = require("poker/core/util")
 
 local drills = {}
 
-local KINDS = {
+drills.KINDS = { "pot_odds", "preflop_open", "best_hand", "equity_guess" }
+
+local GENERATORS = {
     pot_odds = pot_odds,
     preflop_open = preflop_open,
     best_hand = best_hand,
@@ -18,7 +20,7 @@ local function untranslated(key)
 end
 
 function drills.generate(kind, rng)
-    local drill_kind = KINDS[kind]
+    local drill_kind = GENERATORS[kind]
     if not drill_kind then
         return util.fail("unknown_drill", kind)
     end
@@ -37,7 +39,7 @@ end
 -- translate is optional. With it, hand names in the explanation come out translated, and without
 -- it they stay as translation keys.
 function drills.check(drill, option_id, translate)
-    local drill_kind = KINDS[drill.kind]
+    local drill_kind = GENERATORS[drill.kind]
     if not drill_kind then
         return util.fail("unknown_drill", drill.kind)
     end

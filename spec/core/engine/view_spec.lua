@@ -19,6 +19,17 @@ local function by_seat(list)
     return out
 end
 
+describe("view.POSITION_LABELS", function()
+    it("labels every position a table can produce", function()
+        for count = 2, 6 do
+            for _, id in pairs(view.positions((table_of(count, count)))) do
+                assert.is_string(view.POSITION_LABELS[id])
+            end
+        end
+        assert.are.equal("HJ", view.POSITION_LABELS.mp)
+    end)
+end)
+
 describe("view.positions", function()
     local function positions(count)
         return view.positions((table_of(count, count)))

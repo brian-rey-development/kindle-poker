@@ -4,8 +4,12 @@ local cards = {}
 
 local RANKS = "23456789TJQKA"
 local SUITS = "cdhs"
-local DECK_SIZE = 52
 local SUIT_COUNT = 4
+local DECK_SIZE = #RANKS * SUIT_COUNT
+
+cards.DECK_SIZE = DECK_SIZE
+cards.RANK_COUNT = #RANKS
+cards.SUIT_COUNT = SUIT_COUNT
 
 function cards.rank(card)
     return math.floor(card / SUIT_COUNT)
@@ -34,6 +38,14 @@ end
 function cards.format(card)
     local rank, suit = cards.rank(card) + 1, cards.suit(card) + 1
     return RANKS:sub(rank, rank) .. SUITS:sub(suit, suit)
+end
+
+function cards.text(list)
+    local parts = {}
+    for i, card in ipairs(list) do
+        parts[i] = cards.format(card)
+    end
+    return table.concat(parts, " ")
 end
 
 function cards.parse_list(text)

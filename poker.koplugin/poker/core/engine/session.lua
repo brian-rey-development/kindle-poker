@@ -13,17 +13,7 @@ local HUMAN_SEAT = 1
 session.HUMAN_SEAT = HUMAN_SEAT
 local MIN_PLAYERS = 2
 local RNG_LABELS = { "deal", "bots" }
-local CLEAR = {}
-
-local function update(s, changes)
-    local out = util.merge(s, changes)
-    for key, value in pairs(changes) do
-        if value == CLEAR then
-            out[key] = nil
-        end
-    end
-    return out
-end
+local CLEAR, update = util.CLEAR, util.update
 
 local function update_seat(s, seat, changes)
     local seats = state.slice(s.seats, 1)

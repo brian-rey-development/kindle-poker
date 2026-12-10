@@ -1,0 +1,15 @@
+local harness = require("core/engine/harness")
+local state = require("poker/core/engine/state")
+
+describe("state streets", function()
+    it("lists the streets in order with named ends", function()
+        assert.are.same({ "preflop", "flop", "turn", "river" }, state.STREETS)
+        assert.are.equal("preflop", state.PREFLOP)
+        assert.are.equal("river", state.RIVER)
+    end)
+
+    it("starts a hand preflop", function()
+        local st = harness.hand({ stacks = { 1000, 1000 }, holes = { "As Ad", "Kc Kd" }, board = "2c 7d 3h 3s 4c" })
+        assert.are.equal(state.PREFLOP, st.street)
+    end)
+end)

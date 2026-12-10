@@ -193,6 +193,13 @@ describe("equity guess drills", function()
 end)
 
 describe("drills", function()
+    it("list every kind in order and generate each one", function()
+        assert.are.same({ "pot_odds", "preflop_open", "best_hand", "equity_guess" }, drills.KINDS)
+        for _, kind in ipairs(drills.KINDS) do
+            assert.are.equal(kind, assert(drills.generate(kind, rng.new(SEED))).kind)
+        end
+    end)
+
     it("generate the same drill from the same seed", function()
         for _, kind in ipairs(drill_kinds) do
             local first = assert(drills.generate(kind, rng.new(SEED)))
