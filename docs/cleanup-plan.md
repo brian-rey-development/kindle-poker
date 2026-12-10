@@ -54,9 +54,18 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 Filled in when the audit reports.
 
-### Performance (from the device audit)
+### Performance (lane P)
 
-Filled in when the audit reports.
+- [ ] P1 Partial refresh at hand end and next hand, flash every 10 hands or on wake (E1)
+- [ ] P2 Refresh each changed zone, not one union box (E2)
+- [ ] P3 Paint before saving the hero action, still save before bots act (S1)
+- [ ] P4 Session end reads only the last session's shards (H1)
+- [ ] P5 Opening one hand reads one shard (H2)
+- [ ] P6 Review only when the coach is on (R1)
+- [ ] P7 Coach equity stops at stderr 0.01, preflop uses the table (C1)
+- [ ] P8 Inline the evaluator inner calls (Q2)
+- [ ] P9 No thinking paint when pause is off, no suspend write when nothing changed (E3, S2)
+- Later: faster RNG for sampling (Q1, changes fixtures), one append-only history log (H3), measure only visible rows (P1 audit), keep width cache across screens (C2), LRU image cache (I1)
 
 ## Round 2
 
