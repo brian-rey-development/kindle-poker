@@ -21,7 +21,7 @@ local characters = {
         origin = "Belo Horizonte, Brasil",
         bio = "Trabaja en el área comercial de una empresa de equipamiento médico. Aprendió a jugar "
             .. "durante la universidad y retomó el póker después de mudarse por trabajo.",
-        profile_id = "station", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "lag", difficulty = "easy", venues = { "home_game", "westbury_arms" },
         tweaks = { vpip = 0.08, call_down = 0.05, fold_to_pressure = -0.05 },
     },
     {
@@ -149,7 +149,7 @@ local characters = {
         origin = "Monterrey, México",
         bio = "Editor de video freelance. Descubrió el juego en la universidad y suele reunir a sus "
             .. "amigos cuando alguno termina un proyecto importante.",
-        profile_id = "lag", difficulty = "normal", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
+        profile_id = "station", difficulty = "normal", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
         tweaks = { bluff = 0.08, three_bet = 0.06, fold_to_pressure = -0.04 },
     },
     {
@@ -222,7 +222,7 @@ local characters = {
         origin = "San Diego, Estados Unidos",
         bio = "Emigró de México con su familia durante la adolescencia. Trabajó en el sistema escolar y "
             .. "comenzó a frecuentar una sala de cartas tras jubilarse.",
-        profile_id = "station", difficulty = "easy", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
+        profile_id = "nit", difficulty = "easy", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
         tweaks = { call_down = 0.1, vpip = 0.06, aggression = -0.06, tilt = -0.08 },
     },
     {
@@ -230,7 +230,7 @@ local characters = {
         origin = "Bratislava, Eslovaquia",
         bio = "Técnico de telecomunicaciones retirado. Jugaba a distintas variantes de póker mucho "
             .. "antes de abrir su primera cuenta online.",
-        profile_id = "nit", difficulty = "easy", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
+        profile_id = "station", difficulty = "easy", venues = { "westbury_arms", "sunday_deepstack", "central_club" },
         tweaks = { vpip = -0.05, fold_to_pressure = 0.05, aggression = 0.04, call_down = -0.04 },
     },
     {
@@ -239,7 +239,7 @@ local characters = {
         bio = "Abogada especializada en derecho societario. Vivió seis años en Londres, donde empezó a "
             .. "participar en pequeños torneos. Actualmente compagina el póker con su carrera "
             .. "profesional.",
-        profile_id = "tag", difficulty = "normal",
+        profile_id = "rock", difficulty = "normal",
         venues = { "fremont_room", "casino_championship", "pacific_room", "kingsway_casino", "european_open" },
         tweaks = { aggression = 0.06, bluff = 0.07, cbet = 0.07 },
     },
@@ -323,7 +323,7 @@ local characters = {
         origin = "Lisboa, Portugal",
         bio = "Dirige el área de reservas de una cadena hotelera. Participa en encuentros de póker "
             .. "cuando su calendario laboral lo permite.",
-        profile_id = "tag", difficulty = "normal", venues = { "fremont_room", "pacific_room" },
+        profile_id = "trapper", difficulty = "normal", venues = { "fremont_room", "pacific_room" },
         tweaks = { pfr = 0.04, cbet = 0.1, fold_to_pressure = -0.04 },
     },
     {
@@ -432,7 +432,7 @@ local characters = {
         origin = "Bilbao, España",
         bio = "Socio de una asesoría laboral. Participa desde hace años en torneos locales y reserva "
             .. "parte de sus vacaciones para encuentros de mayor duración.",
-        profile_id = "rock", difficulty = "normal",
+        profile_id = "tag", difficulty = "normal",
         venues = { "casino_championship", "pacific_room", "kingsway_casino", "european_open" },
         tweaks = { cbet = 0.05, bluff = -0.05, fold_to_pressure = 0.04 },
     },
@@ -487,7 +487,7 @@ local characters = {
         origin = "Bogotá, Colombia",
         bio = "Consultor de seguridad bancaria. Empezó a jugar en reuniones privadas durante sus años "
             .. "como empleado de una entidad financiera.",
-        profile_id = "trapper", difficulty = "normal", venues = { "kingsway_casino", "european_open", "riviera_club" },
+        profile_id = "tag", difficulty = "normal", venues = { "kingsway_casino", "european_open", "riviera_club" },
         tweaks = { vpip = -0.07, fold_to_pressure = 0.06, bluff = -0.07 },
     },
     {
@@ -523,7 +523,7 @@ local characters = {
         origin = "Zúrich, Suiza",
         bio = "Veterinaria y socia de una clínica. Durante una excedencia de seis meses recorrió varias "
             .. "salas de cartas europeas; desde entonces juega con mayor regularidad.",
-        profile_id = "tag", difficulty = "normal", venues = { "kingsway_casino", "european_open", "riviera_club" },
+        profile_id = "trapper", difficulty = "normal", venues = { "kingsway_casino", "european_open", "riviera_club" },
         tweaks = { call_down = -0.05, cbet = 0.06, tilt = -0.08 },
     },
     {
@@ -557,7 +557,7 @@ local characters = {
         origin = "Birmingham, Reino Unido",
         bio = "Profesor de matemáticas jubilado. Durante muchos años organizó torneos recreativos en su "
             .. "club local y ahora prefiere participar sin encargarse de la organización.",
-        profile_id = "trapper", difficulty = "normal",
+        profile_id = "tag", difficulty = "normal",
         venues = { "fremont_room", "casino_championship", "pacific_room" },
         tweaks = { pfr = 0.03, fold_to_pressure = 0.05, aggression = -0.04 },
     },
