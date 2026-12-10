@@ -5,6 +5,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 
 local controls = require("poker/ui/controls")
+local guard = require("poker/ui/guard")
 local interaction = require("poker/ui/interaction")
 local ko_canvas = require("poker/ui/draw/ko_canvas")
 local layout = require("poker/ui/layout")
@@ -25,6 +26,7 @@ local TableScreen = InputContainer:extend{
     on_menu = nil,
     on_back = nil,
     on_closed = nil,
+    on_error = nil,
     on_suspend = nil,
     on_resume = nil,
 }
@@ -128,10 +130,20 @@ function TableScreen:press(control, hold)
     end
 end
 
+function TableScreen:safely(step)
+    if guard.attempt(step, self.on_error) then return end
+    self.locked = false
+    pcall(function()
+        self.interaction = interaction.new()
+        self.controls = controls.build(self.layout, self.model, self.interaction)
+        self:request_refresh("full")
+    end)
+end
+
 function TableScreen:onTap(_, ges)
     local control = controls.at(self.controls, ges.pos.x, ges.pos.y)
     if control and not (self.locked and control.id ~= "menu") then
-        self:press(control, false)
+        self:safely(function() self:press(control, false) end)
     end
     return true
 end
@@ -139,7 +151,7 @@ end
 function TableScreen:onHold(_, ges)
     local control = controls.at(self.controls, ges.pos.x, ges.pos.y)
     if control and not self.locked and (control.id == "step_up" or control.id == "step_down") then
-        self:press(control, true)
+        self:safely(function() self:press(control, true) end)
     end
     return true
 end
@@ -185,9 +197,8 @@ TableScreen.onSetRotationMode = portrait.ignore_rotation
 function TableScreen:onCloseWidget()
     suits.clear()
     ko_canvas.clear_cache()
-    portrait.close(self)
     if self.on_closed then self.on_closed() end
-    UIManager:setDirty(nil, "full")
+    portrait.release(self)
 end
 
 return TableScreen

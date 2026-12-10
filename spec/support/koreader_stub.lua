@@ -53,7 +53,10 @@ local function build_ui(state)
             if state.tasks[index] == task then table.remove(state.tasks, index) end
         end
     end
-    function manager.setDirty() state.repaints = state.repaints + 1 end
+    function manager.setDirty(_, widget, mode)
+        state.repaints = state.repaints + 1
+        if widget == nil and mode == "full" then state.full_refreshes = state.full_refreshes + 1 end
+    end
     return manager
 end
 
@@ -145,7 +148,9 @@ end
 
 -- Registers the stand-ins and returns the state to look at and the controls to drive it with.
 function koreader_stub.install()
-    local state = { windows = {}, tasks = {}, messages = {}, warnings = {}, rotations = {}, repaints = 0 }
+    local state = {
+        windows = {}, tasks = {}, messages = {}, warnings = {}, rotations = {}, repaints = 0, full_refreshes = 0,
+    }
     state.modules = install_modules(state)
     state.screen = state.modules["device"].screen
     state.driver = drive(state)
