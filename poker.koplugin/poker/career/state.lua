@@ -10,36 +10,9 @@ local STARTING_BANKROLL = 20000
 
 state.VERSION = VERSION
 
-function state.with(current, changes)
-    local out = {}
-    for k, v in pairs(current) do
-        out[k] = v
-    end
-    for k, v in pairs(changes) do
-        out[k] = v
-    end
-    return out
-end
-
 function state.without(current, key)
-    local out = {}
-    for k, v in pairs(current) do
-        if k ~= key then
-            out[k] = v
-        end
-    end
-    return out
-end
-
-function state.appended(list, item, limit)
-    local out = {}
-    for index, value in ipairs(list) do
-        out[index] = value
-    end
-    out[#out + 1] = item
-    while limit and #out > limit do
-        table.remove(out, 1)
-    end
+    local out = util.copy(current)
+    out[key] = nil
     return out
 end
 
@@ -87,7 +60,7 @@ function state.worth(current)
 end
 
 function state.raise_peak(current)
-    return state.with(current, { peak_bankroll = math.max(current.peak_bankroll, state.worth(current)) })
+    return util.merge(current, { peak_bankroll = math.max(current.peak_bankroll, state.worth(current)) })
 end
 
 local is_count, is_finite = util.is_count, util.is_finite

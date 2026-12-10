@@ -1,18 +1,24 @@
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
+local util = require("poker/core/util")
 
 describe("settings that cannot be saved", function()
+    local function snapshot(game)
+        return {
+            preferences = game:preferences(), drills = util.deep_copy(game:drill_progress()),
+            careers_started = game.settings.careers_started,
+        }
+    end
+
     local function unchanged_after(call)
         local backend = memory_storage.new()
         local game = play_env.new_game(backend)
-        local before = {
-            preferences = game:preferences(), drills = {}, careers_started = game.settings.careers_started,
-        }
+        local before = snapshot(game)
         backend.failing = true
         local saved, err = call(game)
         assert.is_nil(saved)
         assert.are.equal("write_failed", err.code)
-        assert.are.same(before, game.settings)
+        assert.are.same(before, snapshot(game))
     end
 
     it("leave a preference as it was", function()

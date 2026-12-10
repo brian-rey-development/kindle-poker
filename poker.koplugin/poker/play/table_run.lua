@@ -1,6 +1,5 @@
 local actions = require("poker/core/engine/actions")
 local analyze = require("poker/coach/analyze")
-local career = require("poker/career/career")
 local driver = require("poker/play/driver")
 local field = require("poker/career/field")
 local field_table = require("poker/play/field_table")
@@ -10,6 +9,8 @@ local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
 local venues = require("poker/career/venues")
 local view = require("poker/core/engine/view")
+local career_record = require("poker/career/record")
+local tables = require("poker/career/tables")
 
 local table_run = {}
 
@@ -125,7 +126,7 @@ end
 
 local function refill_seat(self, current, seat_event)
     local generator = rng.derive(self.seed + self.hand.hand_number, "seat" .. seat_event.seat)
-    local info, stack = career.replace_busted(self.game:career(), current, self.venue.id, generator)
+    local info, stack = tables.replace_busted(self.game:career(), current, self.venue.id, generator)
     if not info then
         return current
     end
@@ -188,7 +189,7 @@ function Run:settle()
     local record = hand_record.build(self.game:career().hands + 1, self.hand, self.venue.kind, roster, {
         venue_id = self.venue.id, day = self.game:career().day, run_id = self.run_id, hero_seat = HERO,
     })
-    local updated, career_events = career.record_hand(self.game:career(), record, events)
+    local updated, career_events = career_record.apply(self.game:career(), record, events)
     self.session = refill(self, finished, events)
     self.pending, self.hands = record, self.hands + 1
     self.result = result_of(events, career_events) or self.result

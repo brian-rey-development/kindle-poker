@@ -1,10 +1,11 @@
 local career = require("poker/career/career")
 local state = require("poker/career/state")
+local util = require("poker/core/util")
 
 local HOME = "home_game"
 
 local function seated_with(kind, chips, buy_in)
-    return state.with(career.new(1), {
+    return util.merge(state.new(1), {
         bankroll = 1000, peak_bankroll = 1000,
         seated = { venue_id = HOME, kind = kind, chips = chips, buy_in = buy_in },
     })
@@ -23,7 +24,7 @@ describe("giving a table's money back", function()
     end)
 
     it("changes nothing when nobody is seated", function()
-        local current = career.new(1)
+        local current = state.new(1)
         assert.are.equal(current, career.refund(current))
     end)
 

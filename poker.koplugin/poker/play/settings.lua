@@ -1,0 +1,75 @@
+local store_module = require("poker/play/store")
+local util = require("poker/core/util")
+
+local settings = {}
+
+local Settings = {}
+Settings.__index = Settings
+
+function settings.new(store)
+    local loaded = store:load_settings()
+    return setmetatable({
+        store = store, preferences = loaded.preferences, drills = loaded.drills,
+        careers_started = loaded.careers_started, language_unset = loaded.language_unset,
+    }, Settings)
+end
+
+-- The training screen keeps a reference to the drill progress, so that table is updated in place.
+function Settings:adopt(changed)
+    for kind, progress in pairs(changed.drills) do
+        self.drills[kind] = progress
+    end
+    self.preferences, self.careers_started = changed.preferences, changed.careers_started
+end
+
+-- The change is made on a copy, so memory only moves once the file has.
+function Settings:change(change)
+    local changed = {
+        preferences = util.copy(self.preferences), drills = util.copy(self.drills),
+        careers_started = self.careers_started,
+    }
+    change(changed)
+    local saved, err = self.store:save_settings(changed)
+    if not saved then
+        return nil, err
+    end
+    self:adopt(changed)
+    return true
+end
+
+function Settings:copy_preferences()
+    return util.copy(self.preferences)
+end
+
+function Settings:set_preference(key, value)
+    if not store_module.valid_preference(key, value) then
+        return nil, { code = "unknown_preference", detail = key }
+    end
+    return self:change(function(changed) changed.preferences[key] = value end)
+end
+
+function Settings:note_drill(kind, correct)
+    return self:change(function(changed)
+        local progress = changed.drills[kind] or { done = 0, correct = 0 }
+        changed.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
+    end)
+end
+
+-- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
+function Settings:next_career_stamp()
+    local started = self.careers_started + 1
+    local saved, err = self:change(function(changed) changed.careers_started = started end)
+    if not saved then
+        return nil, err
+    end
+    return os.time() .. "-" .. started
+end
+
+function Settings:settle_language(current)
+    local language = store_module.migrated_language(self, current)
+    if language then
+        self:change(function(changed) changed.preferences.language = language end)
+    end
+end
+
+return settings

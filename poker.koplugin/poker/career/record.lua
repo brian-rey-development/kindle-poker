@@ -1,3 +1,4 @@
+local util = require("poker/core/util")
 local facts = require("poker/stats/facts")
 local payouts = require("poker/career/payouts")
 local progress = require("poker/career/progress")
@@ -37,7 +38,7 @@ local function meet_characters(current, hand_record, hero)
             events[#events + 1] = { type = "character_met", character_id = info.character_id }
         end
     end
-    return state.with(current, { met = met }), events
+    return util.merge(current, { met = met }), events
 end
 
 local function was_busted(hero)
@@ -54,7 +55,7 @@ local function record_busted_by(current, hand_record, hero)
             busted_by[info.character_id] = (busted_by[info.character_id] or 0) + 1
         end
     end
-    return state.with(current, { busted_by = busted_by })
+    return util.merge(current, { busted_by = busted_by })
 end
 
 local function find_event(lists, kind)
@@ -88,13 +89,13 @@ local function pay_out(current, venue, placement, hand_number)
     local changes = {
         bankroll = current.bankroll + mine,
         reputation = current.reputation + reputation.for_tournament(venue, placement),
-        results = state.appended(current.results, result_entry(current, venue, placement, mine), RESULTS_KEPT),
+        results = util.append_capped(current.results, result_entry(current, venue, placement, mine), RESULTS_KEPT),
     }
     if placement == 1 then
-        changes.trophies = state.appended(current.trophies, { venue_id = venue.id, hand_number = hand_number })
+        changes.trophies = util.append_capped(current.trophies, { venue_id = venue.id, hand_number = hand_number })
         events[#events + 1] = { type = "trophy_won", venue_id = venue.id }
     end
-    local paid = state.without(state.with(current, changes), "seated")
+    local paid = state.without(util.merge(current, changes), "seated")
     return staking.covers(current, venue) and staking.clear(paid) or paid, events
 end
 
@@ -111,10 +112,10 @@ end
 local function advance_table(current, hero)
     local seated = current.seated
     if seated and hero.end_stack then
-        seated = state.with(seated, { chips = hero.end_stack })
+        seated = util.merge(seated, { chips = hero.end_stack })
     end
     local biggest = hero.folded and current.biggest_pot or math.max(current.biggest_pot, hero.pot)
-    return state.with(current, {
+    return util.merge(current, {
         hands = current.hands + 1, biggest_pot = biggest, seated = seated,
         reputation = current.reputation + reputation.for_pot(hero),
     })

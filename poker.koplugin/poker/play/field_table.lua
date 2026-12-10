@@ -1,7 +1,7 @@
-local career = require("poker/career/career")
 local field = require("poker/career/field")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local tables = require("poker/career/tables")
 
 local field_table = {}
 
@@ -63,7 +63,7 @@ local function seat_from_field(args, current, seat)
     local average = field.average_stack(args.venue, chips, elsewhere)
     local available = field.total_chips(args.venue) - chips - (elsewhere - 1)
     local stack = field.refill_stack(average, available, generator)
-    local info = career.replace_busted(args.career, current, args.venue.id, generator,
+    local info = tables.replace_busted(args.career, current, args.venue.id, generator,
         { avoid = set_of(args.field.out), stack = stack })
     if not info then
         return current

@@ -1,4 +1,5 @@
 local access = require("poker/career/access")
+local util = require("poker/core/util")
 local ai_fallbacks = require("support/ai_fallbacks")
 
 ai_fallbacks.install()
@@ -19,7 +20,7 @@ local HOST, OTHER_HOST = "ch_046", "ch_044"
 local ENOUGH_HANDS = 150
 
 local function career_with(changes)
-    return state.with(state.new(1), changes)
+    return util.merge(state.new(1), changes)
 end
 
 describe("stages", function()
@@ -157,13 +158,13 @@ describe("invitations", function()
         })
         local issued = invitations.check(current)
         assert.are.equal(OTHER_HOST, issued[PRIVATE.id])
-        local again, events = invitations.check(state.with(current, { invitations = issued }))
+        local again, events = invitations.check(util.merge(current, { invitations = issued }))
         assert.are.same(issued, again)
         assert.are.same({}, events)
     end)
 
     it("unlock the venue and tell the player through the news when they come with the bankroll", function()
-        local rich = state.with(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
+        local rich = util.merge(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
         local after, events = progress.refresh(rich)
         assert.is_true(after.unlocked_venues[PRIVATE.id])
         local types = {}
@@ -178,12 +179,12 @@ describe("the news", function()
     it("keeps only what is worth telling, at most eight, and shows two for three days", function()
         local current = state.new(1)
         for day = 1, 12 do
-            current = news.push(state.with(current, { day = day }), {
+            current = news.push(util.merge(current, { day = day }), {
                 { type = "stage_up", stage = "professional" }, { type = "acted" },
             })
         end
         assert.are.equal(8, #current.news)
         assert.are.equal(2, #news.recent(current))
-        assert.are.equal(0, #news.recent(state.with(current, { day = 20 })))
+        assert.are.equal(0, #news.recent(util.merge(current, { day = 20 })))
     end)
 end)

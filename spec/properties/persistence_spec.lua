@@ -5,6 +5,7 @@ local history_store = require("poker/play/history_store")
 local memory_storage = require("support/memory_storage")
 local store = require("poker/play/store")
 local state = require("poker/career/state")
+local career_record = require("poker/career/record")
 
 local CAREER_VERSION = state.VERSION
 local MAX_HALL, MAX_BOOKMARKS, RING_HANDS, SHARD_SIZE = 50, 200, 500, 3
@@ -259,7 +260,7 @@ describe("persistence properties", function()
                     career.summary(c)
                     career.check_over(c)
                     career.rest(c)
-                    career.record_hand(c, { events = {}, roster = {} }, {})
+                    career_record.apply(c, { events = {}, roster = {} }, {})
                     return career.sit(c, "home_game", 1000)
                 end)
                 assert.is_true(usable, "a loaded career crashed the game: " .. tostring(err))

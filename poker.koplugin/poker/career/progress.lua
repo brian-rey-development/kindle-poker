@@ -4,6 +4,7 @@ local news = require("poker/career/news")
 local stages = require("poker/career/stages")
 local state = require("poker/career/state")
 local venues = require("poker/career/venues")
+local util = require("poker/core/util")
 
 local progress = {}
 
@@ -18,7 +19,7 @@ local function unlock_reached(current)
             events[#events + 1] = { type = "venue_unlocked", venue_id = venue.id }
         end
     end
-    return state.with(current, { unlocked_venues = unlocked }), events
+    return util.merge(current, { unlocked_venues = unlocked }), events
 end
 
 local function join(first, second)
@@ -44,7 +45,7 @@ end
 function progress.refresh(current)
     local raised = state.raise_peak(current)
     local issued, invited = invitations.check(raised)
-    local unlocked, opened = unlock_reached(state.with(raised, { invitations = issued }))
+    local unlocked, opened = unlock_reached(util.merge(raised, { invitations = issued }))
     local events = join(join(invited, opened), stage_events(current, unlocked))
     return news.push(unlocked, events), events
 end

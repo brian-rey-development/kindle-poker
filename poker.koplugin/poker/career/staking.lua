@@ -1,5 +1,6 @@
 local state = require("poker/career/state")
 local venues = require("poker/career/venues")
+local util = require("poker/core/util")
 
 local staking = {}
 
@@ -61,11 +62,11 @@ function staking.accept(current)
     if not staking.is_offered(current) then
         return current
     end
-    return state.with(current, { stake = state.with(current.stake, { phase = ACTIVE }) })
+    return util.merge(current, { stake = util.merge(current.stake, { phase = ACTIVE }) })
 end
 
 function staking.clear(current)
-    return state.with(state.without(current, "stake"), { last_stake_day = current.day })
+    return util.merge(state.without(current, "stake"), { last_stake_day = current.day })
 end
 
 function staking.covers(current, venue)

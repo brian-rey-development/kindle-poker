@@ -1,5 +1,7 @@
 local ai_fallbacks = require("support/ai_fallbacks")
 local harness = require("core/engine/harness")
+local state = require("poker/career/state")
+local tables = require("poker/career/tables")
 
 ai_fallbacks.install()
 
@@ -17,7 +19,7 @@ local ALL_IN_STACK = 100000
 local HERO, VILLAIN = 1, 2
 
 local function build(venue_id, current)
-    local mode, roster = career.build_table(current or career.new(1), venue_id, rng.new(SEED))
+    local mode, roster = tables.build(current or state.new(1), venue_id, rng.new(SEED))
     return assert(mode), roster
 end
 
@@ -29,7 +31,7 @@ local function ids_of(list)
     return ids
 end
 
-describe("career.build_table", function()
+describe("tables.build", function()
     it("builds a table a session accepts for every venue", function()
         for _, venue in ipairs(venues.all()) do
             local mode, roster = build(venue.id)
@@ -91,20 +93,20 @@ describe("career.build_table", function()
 
     it("seats the human with exactly the chips of the buy-in", function()
         local amount = venues.get(HOME).buy_in.min + 500
-        local seated = assert(career.sit(career.new(1), HOME, amount))
+        local seated = assert(career.sit(state.new(1), HOME, amount))
         local mode, roster = build(HOME, seated)
         local created = assert(session.new(mode, roster, SEED))
         assert.are.equal(amount, created.seats[1].stack)
     end)
 
     it("reports an unknown venue", function()
-        local mode, err = career.build_table(career.new(1), "nowhere", rng.new(SEED))
+        local mode, err = tables.build(state.new(1), "nowhere", rng.new(SEED))
         assert.is_nil(mode)
         assert.are.equal("unknown_venue", err.code)
     end)
 end)
 
-describe("career.replace_busted", function()
+describe("tables.replace_busted", function()
     local function table_with_open_seat()
         local mode, roster = build(HOME)
         local created = assert(session.new(mode, roster, SEED))
@@ -125,7 +127,7 @@ describe("career.replace_busted", function()
         local open = table_with_open_seat()
         local allowed = ids_of(library.for_venue(HOME))
         for seed = 1, 30 do
-            local info, stack = career.replace_busted(career.new(1), open, HOME, rng.new(seed))
+            local info, stack = tables.replace_busted(state.new(1), open, HOME, rng.new(seed))
             assert.are.equal(3, info.seat)
             assert.are.equal(open.mode.starting_stack, stack)
             assert.is_true(allowed[info.character_id])
@@ -139,7 +141,7 @@ describe("career.replace_busted", function()
     it("fails when no seat is open", function()
         local mode, roster = build(HOME)
         local full = assert(session.new(mode, roster, SEED))
-        local info, err = career.replace_busted(career.new(1), full, HOME, rng.new(SEED))
+        local info, err = tables.replace_busted(state.new(1), full, HOME, rng.new(SEED))
         assert.is_nil(info)
         assert.are.equal("no_open_seat", err.code)
     end)

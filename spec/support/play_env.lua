@@ -1,5 +1,4 @@
 -- Builds a whole game on the real modules with a text-file backend, a stepping clock and scripted players.
-local career = require("poker/career/career")
 local clock = require("poker/platform/clock")
 local game = require("poker/play/game")
 local memory_storage = require("support/memory_storage")
@@ -38,7 +37,7 @@ end
 -- A saved career with the given bankroll, ready to be loaded by a new game. open_all unlocks every venue
 -- and day picks the day of the career, which decides which tournaments run.
 local function saved_career(bankroll, open_all, day)
-    local saved = career.new(CAREER_SEED)
+    local saved = state.new(CAREER_SEED)
     saved.day = day or saved.day
     saved.bankroll, saved.peak_bankroll = bankroll, math.max(bankroll, saved.peak_bankroll)
     for _, venue in ipairs(venues.all()) do

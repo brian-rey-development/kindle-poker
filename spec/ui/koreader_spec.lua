@@ -1,4 +1,4 @@
-local career_module = require("poker/career/career")
+local career_record = require("poker/career/record")
 local facts = require("poker/stats/facts")
 local koreader_stub = require("support/koreader_stub")
 local ladder = require("support/ladder")
@@ -148,9 +148,9 @@ describe("the plugin on KOReader's screens", function()
     end)
 
     it("rebuilds the table from the last save when settling a hand fails, and no chip is lost", function()
-        local original, shown = career_module.record_hand, #ko.messages
-        career_module.record_hand = function()
-            career_module.record_hand = original
+        local original, shown = career_record.apply, #ko.messages
+        career_record.apply = function()
+            career_record.apply = original
             error("settle broke")
         end
         local turns = 0
@@ -158,7 +158,7 @@ describe("the plugin on KOReader's screens", function()
             play_turns(1)
             turns = turns + 1
         end
-        career_module.record_hand = original
+        career_record.apply = original
         assert.is_true(#ko.messages > shown)
         local reloaded = play_env.new_game(memory_storage.copy_of(backend))
         assert.are.equal(owned, worth(reloaded))

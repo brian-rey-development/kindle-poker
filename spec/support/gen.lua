@@ -2,6 +2,9 @@
 -- derived from a case number, so a failure prints the number and PROP_SEED=<n> replays exactly that case.
 local cards = require("poker/core/cards")
 local rng = require("poker/core/rng")
+local util = require("poker/core/util")
+local career_record = require("poker/career/record")
+local tables = require("poker/career/tables")
 
 local gen = {}
 
@@ -428,10 +431,9 @@ local HERO = 1
 
 local function replace_bots(table_sim, r)
     local session = require("poker/core/engine/session")
-    local career = require("poker/career/career")
     for _, entry in ipairs(table_sim.session.seats) do
         if entry.status == "open" then
-            local info, stack = career.replace_busted(table_sim.career, table_sim.session, table_sim.venue.id, r)
+            local info, stack = tables.replace_busted(table_sim.career, table_sim.session, table_sim.venue.id, r)
             if not info then
                 return false
             end
@@ -453,8 +455,7 @@ end
 -- legal actions for every seat and returns the hand record the career consumes.
 function gen.table_sim(r, seated_career, venue, seed)
     local session = require("poker/core/engine/session")
-    local career = require("poker/career/career")
-    local mode, roster = career.build_table(seated_career, venue.id, gen.rng(seed, "table"))
+    local mode, roster = tables.build(seated_career, venue.id, gen.rng(seed, "table"))
     assert(mode, roster and roster.code)
     local sim = { career = seated_career, venue = venue, hands = 0, over = false, id_base = 0 }
     sim.session = assert(session.new(mode, roster, seed))
@@ -503,22 +504,21 @@ end
 
 -- Starts a career that is sometimes rich, sometimes poor and sometimes poor with a backer waiting.
 function gen.start_career(r, seed)
-    local career = require("poker/career/career")
     local progress = require("poker/career/progress")
     local staking = require("poker/career/staking")
     local state = require("poker/career/state")
     local library = require("poker/ai/library")
-    local current = career.new(seed, gen.int(r, 1, 999))
+    local current = state.new(seed, gen.int(r, 1, 999))
     local kind = r:next_int(4)
     if kind == 1 then
         local backer = library.for_venue("home_game")[1].id
-        return (progress.refresh(state.with(current, {
+        return (progress.refresh(util.merge(current, {
             bankroll = gen.int(r, 0, 900), reputation = staking.MIN_REPUTATION,
             met = { [backer] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } },
         })))
     end
     local bankroll = kind == 2 and gen.int(r, 1000, 6000) or gen.int(r, 6000, 400000)
-    return (progress.refresh(state.with(current, { bankroll = bankroll, day = gen.int(r, 1, 60) })))
+    return (progress.refresh(util.merge(current, { bankroll = bankroll, day = gen.int(r, 1, 60) })))
 end
 
 local function garbage_amount(r)
@@ -604,13 +604,12 @@ function Walk:sit()
 end
 
 function Walk:play()
-    local career = require("poker/career/career")
     local record, session_events = self.sim:step()
     if not record then
         return
     end
     self:apply("record", function()
-        local updated, events = career.record_hand(self.current, record, session_events)
+        local updated, events = career_record.apply(self.current, record, session_events)
         return updated, events
     end)
     self.sim = self.current.seated and self.sim or nil
@@ -657,7 +656,7 @@ function Walk:answer_check()
     end
     self:apply("stake_answer", function()
         if gen.chance(self.r, 60) then
-            return career.accept_stake(self.current), {}
+            return staking.accept(self.current), {}
         end
         return (career.decline_stake(self.current)), {}
     end)
@@ -725,8 +724,8 @@ local function table_entry(r, current, seed)
         end
     end
     local chips = sim:hero_chips()
-    local seated = require("poker/career/state").with(sat.seated, { chips = chips })
-    return require("poker/career/state").with(sat, { seated = seated }), {
+    local seated = util.merge(sat.seated, { chips = chips })
+    return util.merge(sat, { seated = seated }), {
         venue_id = venue.id, run_id = gen.int(r, 1, 30), hands = sim.hands, bought_in = venue.buy_in.min,
         snapshot = session.snapshot(sim.session),
     }

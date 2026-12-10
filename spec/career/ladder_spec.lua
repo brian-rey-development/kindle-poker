@@ -1,6 +1,7 @@
 local ladder = require("poker/career/ladder")
 local state = require("poker/career/state")
 local venues = require("poker/career/venues")
+local util = require("poker/core/util")
 
 local function venue_of(kind)
     for _, venue in ipairs(venues.all()) do
@@ -9,7 +10,7 @@ local function venue_of(kind)
 end
 
 local function career_with(changes)
-    return state.with(state.new(1), changes)
+    return util.merge(state.new(1), changes)
 end
 
 describe("ladder", function()
