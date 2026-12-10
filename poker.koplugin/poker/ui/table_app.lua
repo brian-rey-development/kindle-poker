@@ -241,6 +241,10 @@ function TableApp:leave()
         self.menu = nil
     end
     local ok, last = guard.call(self.t, function() return self.source:leave() end)
+    if ok and not last then
+        guard.say(self.t, "ui.app.save_failed")
+        return
+    end
     if ok then guard.call(self.t, self.on_leave, last) end
     UIManager:close(self.screen)
 end

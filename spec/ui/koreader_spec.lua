@@ -246,6 +246,19 @@ describe("the plugin on KOReader's screens", function()
         return live, storage, ko.driver.top()
     end
 
+    it("stays at the table with a warning when the save that closes it fails", function()
+        local live, storage, window = coached_table()
+        local shown = #ko.messages
+        storage.failing = true
+        assert.is_true(ko.driver.tap(window, "menu"))
+        ko.driver.select(ko.driver.top(), "Salir de la mesa")
+        storage.failing = false
+        assert.is_true(#ko.messages > shown)
+        assert.are.equal("poker_table", ko.driver.top().name)
+        assert.is_not_nil(live.game:career().seated)
+        assert.is_not_nil(live.game:resume_info())
+    end)
+
     it("paints the hero's turn before the coach advice and fills the coach zone afterwards", function()
         local _, _, window = coached_table()
         local guard = 30
