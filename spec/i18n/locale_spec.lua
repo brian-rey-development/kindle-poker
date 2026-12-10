@@ -1,6 +1,8 @@
 local format = require("poker/ui/format")
+local hand_record = require("poker/stats/hand_record")
 local i18n = require("poker/i18n/init")
 local locale = require("poker/i18n/locale")
+local memory_storage = require("support/memory_storage")
 local numbers = require("poker/coach/numbers")
 
 describe("locale numbers", function()
@@ -110,5 +112,18 @@ describe("i18n.resolve", function()
     it("treats an unknown preference as auto", function()
         assert.are.equal("es", i18n.resolve("fr", "es_ES"))
         assert.are.equal("en", i18n.resolve(nil, nil))
+    end)
+end)
+
+describe("a saved review with tagged numbers", function()
+    it("survives the file and reads in the language of the day it is opened", function()
+        local explain = { key = "x.saved", params = { need = numbers.pct(0.4), amount = numbers.chips(1240) } }
+        local record = hand_record.with_review({ id = 1 }, { { street = "flop", explain = explain } })
+        local backend = memory_storage.new()
+        assert(backend.save("history", record))
+        local loaded = assert(backend.load("history")).review[1].explain
+        local extra = { ["x.saved"] = "{need}% for {amount}" }
+        assert.are.equal("40% for 1.240", i18n.new("es", extra)(loaded.key, loaded.params))
+        assert.are.equal("40% for 1,240", i18n.new("en", extra)(loaded.key, loaded.params))
     end)
 end)

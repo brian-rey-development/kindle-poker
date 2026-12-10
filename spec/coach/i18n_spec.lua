@@ -4,7 +4,7 @@ local i18n = require("poker/i18n/init")
 local rng = require("poker/core/rng")
 
 local PREFIXES = { "coach" }
-local LANGUAGES = { "es" }
+local LANGUAGES = { "es", "en" }
 local PLUGIN = "poker.koplugin/poker/"
 local SEED = 5
 
@@ -83,7 +83,9 @@ describe("coach texts", function()
             local t = i18n.new(lang)
             for key in pairs(strings_of(lang, "coach")) do
                 if key:find("^coach%.advise%.") or key:find("^coach%.review%.") then
-                    assert.is_false(unresolved(t(key, params)), key .. " " .. lang)
+                    local text = t(key, params)
+                    assert.is_false(unresolved(text), key .. " " .. lang)
+                    assert.is_nil(text:find("%%%%"), key .. " " .. lang)
                 end
             end
         end
