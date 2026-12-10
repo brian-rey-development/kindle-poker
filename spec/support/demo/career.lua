@@ -1,6 +1,5 @@
 local cards = require("poker/core/cards")
 local library = require("poker/ai/library")
-local payouts = require("poker/career/payouts")
 local state = require("poker/career/state")
 local venue_data = require("poker/career/venues")
 local util = require("poker/core/util")
@@ -11,8 +10,6 @@ local FIRST_MET_VENUES = { home_game = true, westbury_arms = true, sunday_deepst
 local HOST = "ch_046"
 local HOST_HANDS = 180
 local DEMO_DAY = 24
-local RESULT_PLACE = 4
-local RESULT_VENUE_ID = "sunday_deepstack"
 local MET_LIMIT = 16
 local SERIES_HANDS = 320
 local LCG_MUL, LCG_ADD, LCG_MOD = 1103515245, 12345, 2147483648
@@ -61,17 +58,12 @@ local function met_records()
 end
 
 function demo_career.career()
-    local result_venue = source.venues.get(RESULT_VENUE_ID, source.language)
     return util.merge(state.new(7), {
         id = "demo", bankroll = 78500, peak_bankroll = 124050, hands = 812, biggest_pot = 31200, day = DEMO_DAY,
         reputation = 34, unlocked_venues = { home_game = true, westbury_arms = true, sunday_deepstack = true,
             central_club = true },
         met = met_records(), busted_by = { ch_002 = 4, ch_004 = 2 },
-        news = {
-            { day = DEMO_DAY - 1, type = "invited", venue_id = "westbourne_private", character_id = HOST },
-            { day = DEMO_DAY, type = "tournament_result", venue_id = result_venue.id, placement = RESULT_PLACE,
-                field = result_venue.field, prize = payouts.prize(result_venue, RESULT_PLACE), backer_share = 0 },
-        },
+        news = { { day = DEMO_DAY - 1, type = "invited", venue_id = "westbourne_private", character_id = HOST } },
         invitations = { westbourne_private = HOST },
     })
 end
