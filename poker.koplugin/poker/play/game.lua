@@ -25,6 +25,22 @@ local function copy_map(map)
     return out
 end
 
+local function set_of(list)
+    local out = {}
+    for _, item in ipairs(list) do
+        out[item] = true
+    end
+    return out
+end
+
+local function list_of(set)
+    local out = {}
+    for item in pairs(set) do
+        out[#out + 1] = item
+    end
+    return out
+end
+
 -- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
 local function career_stamp(self)
     local started = self.settings.careers_started + 1
@@ -44,6 +60,7 @@ function game.new(deps)
     self.doc, self.damaged = doc or fresh_doc(self), damaged
     self.history = history_store.new(deps.storage)
     self.hall = self.store:load_hall()
+    self.bookmarks = set_of(self.store:load_bookmarks())
     self:recover()
     return self
 end
@@ -263,6 +280,8 @@ end
 
 function Game:new_career()
     self.history:reset()
+    self.bookmarks = {}
+    self.store:save_bookmarks({})
     self.doc, self.damaged = fresh_doc(self), false
     return self.store:save_career(self.doc)
 end
@@ -285,6 +304,22 @@ function Game:record(id)
             return record
         end
     end
+end
+
+function Game:is_bookmarked(id)
+    return self.bookmarks[id] == true
+end
+
+-- A failed save leaves the bookmarks as they were.
+function Game:toggle_bookmark(id)
+    local next_set = set_of(list_of(self.bookmarks))
+    next_set[id] = (not next_set[id]) or nil
+    local saved, err = self.store:save_bookmarks(list_of(next_set))
+    if not saved then
+        return nil, err
+    end
+    self.bookmarks = next_set
+    return next_set[id] == true
 end
 
 function Game:observed(character_id)

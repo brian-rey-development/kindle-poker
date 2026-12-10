@@ -47,7 +47,9 @@ local function build_summary(record)
     local run = replay.build(record, HERO_SEAT)
     local last = run.streets[#run.streets]
     return { id = record.id, hand_number = record.hand_number, net = run.net, hero = run.hero_cards or {},
-        board = last.board }
+        board = last.board, venue_id = record.venue_id, day = record.day, run_id = record.run_id,
+        position = record.position, hero_hand = record.hero_hand, pot = record.pot or run.pot,
+        hero_all_in = record.hero_all_in == true }
 end
 
 local function summary_of(record)
@@ -59,9 +61,18 @@ local function summary_of(record)
     return cached
 end
 
-local function summaries_of(records)
+local function with_bookmark(summary, game)
     local out = {}
-    for index = 1, math.min(#records, HISTORY_LIMIT) do out[index] = summary_of(records[index]) end
+    for key, value in pairs(summary) do out[key] = value end
+    out.bookmarked = game:is_bookmarked(summary.id)
+    return out
+end
+
+local function summaries_of(records, game)
+    local out = {}
+    for index = 1, math.min(#records, HISTORY_LIMIT) do
+        out[index] = with_bookmark(summary_of(records[index]), game)
+    end
     return out
 end
 
@@ -146,11 +157,11 @@ local function history_loaders(deps)
             return { metrics = deps.metrics.compute(records, HERO_SEAT),
                 series = stats.cumulative(nets_oldest_first(records)) }
         end,
-        history = function() return { summaries = summaries_of(game:records()) } end,
+        history = function() return { summaries = summaries_of(game:records(), game) } end,
         hand = function(args)
             local record = game:record(args.id)
             if not record then return nil, { code = "unknown_hand", detail = args.id } end
-            return { record = record, hero_seat = HERO_SEAT }
+            return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id) }
         end,
     }
 end
@@ -181,6 +192,7 @@ local function effects(deps)
             return { reset = "home" }
         end,
         rest = function() assert_saved(game:rest()) end,
+        toggle_bookmark = function(outcome) assert_saved(game:toggle_bookmark(outcome.id)) end,
         accept_stake = function()
             assert_saved(game:accept_stake())
             return { reset = "home" }
