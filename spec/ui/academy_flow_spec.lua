@@ -320,6 +320,18 @@ describe("an optional module", function()
     end)
 end)
 
+describe("the skills to practise", function()
+    it("leave out the hand that is only followed inside its lesson", function()
+        local data = dataset.new(function(name)
+            if name ~= "index" then return sample.load(name) end
+            return { families = { { id = "first_hand", levels = { 3 } }, { id = "rules", levels = { 1 } } } }
+        end)
+        local listed = puzzles.families({ academy = data })
+        assert.are.equal("rules", listed[1])
+        assert.is_nil(util.set_of(listed).first_hand)
+    end)
+end)
+
 describe("every academy screen", function()
     it("builds from the sample data", function()
         for _, scene in ipairs(academy_scenes.scenes()) do

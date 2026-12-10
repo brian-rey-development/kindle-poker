@@ -77,6 +77,15 @@ local function targets(step)
     return out
 end
 
+-- A key that was never translated has no space after the dot, unlike a line that starts at the end of a
+-- sentence.
+local function looks_like_key(text)
+    for _, prefix in ipairs({ "ex", "lesson", "ui" }) do
+        if text:find("^" .. prefix .. "%.[%w_]") then return true end
+    end
+    return false
+end
+
 local function check_screen(context, model, label)
     local canvas = svg_canvas.new(context.screen.width, context.screen.height)
     local arranged = page_layout.arrange(canvas, context.layout, model, 1, context.labels)
@@ -84,7 +93,7 @@ local function check_screen(context, model, label)
     if arranged.pages > 1 then context.report(label .. " needs " .. arranged.pages .. " pages") end
     for _, text in ipairs(canvas.texts) do
         if text.overflow or text.text:find("%.%.%.$") then context.report(label .. " cuts " .. text.text) end
-        if text.text:find("{%w+}") or text.text:find("^e[xs]%.") then
+        if text.text:find("{%w+}") or looks_like_key(text.text) then
             context.report(label .. " shows raw " .. text.text)
         end
     end

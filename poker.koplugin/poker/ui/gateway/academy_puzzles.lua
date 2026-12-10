@@ -6,10 +6,16 @@ local util = require("poker/core/util")
 -- Picks the exercise a puzzle screen shows and records how it went.
 local puzzles = {}
 
--- The families of the dataset first, then the ones made on the device.
+-- first_hand follows one hand street by street, so its levels are not a difficulty and it only makes
+-- sense inside its lesson.
+local LESSON_ONLY = { first_hand = true }
+
+-- The skills to practise. The families of the dataset first, then the ones made on the device.
 function puzzles.families(deps)
     local out = {}
-    for _, family in ipairs(deps.academy:families()) do out[#out + 1] = family.id end
+    for _, family in ipairs(deps.academy:families()) do
+        if not LESSON_ONLY[family.id] then out[#out + 1] = family.id end
+    end
     for _, family in ipairs(live.FAMILIES) do out[#out + 1] = family end
     return out
 end
