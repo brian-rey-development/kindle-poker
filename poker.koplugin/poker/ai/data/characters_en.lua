@@ -242,7 +242,7 @@ local characters_en = {
     },
     ch_049 = {
         origin = "Comodoro Rivadavia, Argentina",
-        bio = "Works rotating shifts at an oil services company. She learned the game in the staff housing and "
+        bio = "Works rotating shifts at an oil services company. She learned the game in the company housing and "
             .. "started attending tournaments during her breaks.",
     },
     ch_050 = {
@@ -277,8 +277,8 @@ local characters_en = {
     },
     ch_056 = {
         origin = "Gualeguaychú, Argentina",
-        bio = "Runs a family-owned petrol forecourt. His children now handle much of the operation and he has "
-            .. "more time to travel and play.",
+        bio = "Runs a family-owned fuel and service business. His children now handle much of the operation and "
+            .. "he has more time to travel and play.",
     },
     ch_057 = {
         origin = "Busan, South Korea",
@@ -485,7 +485,7 @@ local characters_en = {
     ch_097 = {
         origin = "San Sebastián, Spain",
         bio = "Ran a family transport company for thirty years. After selling it, she began traveling with her "
-            .. "sister and took up again a fondness for cards she had given up when young.",
+            .. "sister and rediscovered a fondness for cards she had given up when young.",
     },
     ch_098 = {
         origin = "Beirut, Lebanon",

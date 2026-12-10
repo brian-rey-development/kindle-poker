@@ -200,10 +200,10 @@ describe("hand replayer", function()
         local lines = texts(hand_model.page({ street = 2 }, data, t))
         local fold = nil
         for index, line in ipairs(lines) do
-            if line == "Vos no vas" then fold = index end
+            if line == "Vos te retirás" then fold = index end
         end
         assert.is_truthy(fold)
-        assert.are.equal("Elegiste no ir. Fue un error.", lines[fold + 1])
+        assert.are.equal("Elegiste retirarte. Fue un error.", lines[fold + 1])
     end)
 
     it("attaches a verdict to the hero action of its own kind, not to the first one of the street", function()

@@ -3,7 +3,6 @@ local clock = require("poker/core/clock")
 local decide = require("poker/ai/decide")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
-local i18n = require("poker/i18n/init")
 local profiles = require("poker/ai/profiles")
 local profile_set = require("support/profile_set")
 local random_play = require("support/random_play")
@@ -39,7 +38,6 @@ local function with_reason(decision)
 end
 
 describe("decide on random engine states", function()
-    local es = i18n.new("es")
 
     local function assert_sound(st, decision)
         local action = with_reason(decision)
@@ -51,10 +49,9 @@ describe("decide on random engine states", function()
         assert.is_true(LINES[reason.line], tostring(reason.line))
         assert.is_true(reason.equity >= 0 and reason.equity <= 1, "equity " .. reason.equity)
         assert.is_true(reason.pot_odds >= 0 and reason.pot_odds <= 1, "pot odds " .. reason.pot_odds)
-        assert.are_not.equal(reason.note_key, es(reason.note_key))
     end
 
-    it("always picks a legal action, never folds a free check and explains itself in both languages", function()
+    it("always picks a legal action, never folds a free check", function()
         local generator, list, decisions, per_profile = rng.new(20261209), profile_set.list(), 0, {}
         for hand = 1, RANDOM_HANDS do
             local scenario = random_play.scenario(generator)

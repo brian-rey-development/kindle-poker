@@ -129,10 +129,10 @@ describe("a saved review with tagged numbers", function()
 end)
 
 describe("placements in the shipped texts", function()
-    it("read as an ordinal in English and as a bare number after N.º in Spanish", function()
+    it("read as an ordinal in English and as a bare number in Spanish", function()
         local params = { place = { ord = 4 }, players = "12", venue = "Club" }
         assert.are.equal("You finished 4th of 12 at Club", i18n.new("en")("ui.session.title_place", params))
-        assert.are.equal("Terminaste N.º 4 de 12 en Club", i18n.new("es")("ui.session.title_place", params))
+        assert.are.equal("Quedaste en el puesto 4 de 12 en Club", i18n.new("es")("ui.session.title_place", params))
     end)
 end)
 

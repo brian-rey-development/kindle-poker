@@ -131,7 +131,7 @@ describe("training as a program", function()
         local follow = blocks_of(page, "button")[1]
         assert.are.equal("Seguir", follow.label)
         assert.are.equal("filled", follow.style)
-        assert.are.equal("Te toca Abrir según la posición", follow.detail)
+        assert.are.equal("Sigue abrir según la posición", follow.detail)
         assert.are.same({ to = "drill", args = { kind = "preflop_open" } }, follow.go)
     end)
 end)

@@ -70,7 +70,7 @@ describe("session end redesign", function()
 
     it("summarizes buy-in, cash out, hands played and won, and bankroll", function()
         local facts = facts_of(page_of(data_of(14520, { hand(1, 100), hand(2, -50), hand(3, 200) })))
-        assert.are.equal("USD 100,00 / USD 145,20", facts["Buy-in y salida"])
+        assert.are.equal("USD 100,00 / USD 145,20", facts["Buy-in y cash-out"])
         assert.are.equal("3 manos, 2 ganadas", facts["Manos jugadas"])
         assert.is_truthy(facts["Tu banca ahora"])
     end)
@@ -97,7 +97,8 @@ describe("session end redesign", function()
         local data = data_of(250000, { hand(1, 100) })
         data.venue = demo_gateway.venue_by_id("european_open")
         data.bought_in, data.players, data.placement = data.venue.buy_in.min, 36, 4
-        assert.are.equal("Terminaste N.º 4 de 36 en " .. data.venue.name, blocks_of(page_of(data), "heading")[1].text)
+        assert.are.equal("Quedaste en el puesto 4 de 36 en " .. data.venue.name,
+            blocks_of(page_of(data), "heading")[1].text)
         assert.is_truthy(facts_of(page_of(data))["Entrada y premio"])
     end)
 

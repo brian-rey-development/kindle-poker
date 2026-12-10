@@ -55,7 +55,8 @@ local function tournament_facts(t, data)
     end
     local name = lines.full_name(data.by_id, data.backer)
     return { build.fact(t("ui.session.prize_total"), format.money(data.chips + data.backer_share)),
-        build.fact(t("ui.session.backer_share", { name = name }), format.money(data.backer_share)) }
+        build.fact(t("ui.session.backer_share", { name = name }), format.money(data.backer_share)),
+        build.fact(t("ui.session.own_share"), format.money(data.chips)) }
 end
 
 local function cash_facts(t, data)

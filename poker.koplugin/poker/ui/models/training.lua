@@ -55,7 +55,7 @@ local function follow_button(t, progress)
     local kind = training.next_kind(progress)
     return {
         kind = "button", style = "filled", label = t("ui.training.follow"),
-        detail = t("ui.training.follow_detail", { kind = t("ui.train.kind." .. kind) }),
+        detail = t("ui.training.follow_detail", { kind = t("ui.train.kind_inline." .. kind) }),
         go = common.go("drill", { kind = kind }), before = GAP.PARAGRAPH,
     }
 end
