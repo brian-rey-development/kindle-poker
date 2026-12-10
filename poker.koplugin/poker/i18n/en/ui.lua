@@ -246,7 +246,6 @@ return {
     ["ui.history.empty.doubtful"] = "The coach has not rated any play as doubtful.",
     ["ui.history.empty.saved"] = "You have not saved any hand. Open one and tap Save.",
 
-    ["ui.hand.you"] = "You",
     ["ui.hand.line"] = "{name} · {action}",
     ["ui.hand.award"] = "{name} takes the pot, {amount}",
     ["ui.hand.decision"] = "You chose to {action}. {verdict}.",
@@ -329,9 +328,7 @@ return {
     ["ui.weekday.7"] = "Sunday",
 
     ["ui.home.more_locked"] = "{n} more open as you move up",
-    ["ui.home.stage_line"] = "{stage} · Reputation {points}",
     ["ui.home.today"] = "{weekday}, day {day} · {hands} · peak {peak}",
-    ["ui.home.next_stage"] = "To reach {stage} you need a bankroll of {amount}",
     ["ui.home.top_stage"] = "You reached the highest stage",
     ["ui.home.section.tables"] = "Tables",
     ["ui.home.section.tournaments"] = "Tournaments",
@@ -404,19 +401,11 @@ return {
     ["ui.home.rest_detail"] = "Moves on to {weekday}",
     ["ui.home.stake_offer"] = "You have an entry offer",
     ["ui.home.stake_offer_detail"] = "Decide before you go on",
-    ["ui.home.stake_active"] = "{name} pays your entry to {venue}. It runs on {weekday}.",
     ["ui.home.tournament_next"] = "Tournament · entry {amount} · next {weekday}",
     ["ui.home.tournament_field"] = "Tournament · entry {amount} · {players} players",
     ["ui.home.locked_reputation"] = "Needs reputation {points}",
     ["ui.home.locked_invitation"] = "Needs an invitation",
 
-    ["ui.event.invited"] = "{name} invited you to their private game at {venue}.",
-    ["ui.event.venue_unlocked"] = "You can now play at {venue}.",
-    ["ui.event.stage_up"] = "You moved up to the {stage} stage.",
-    ["ui.event.result_win"] = "You won {venue} and collected {prize}.",
-    ["ui.event.result_cash"] = "You finished {place} of {field} at {venue} and collected {prize}.",
-    ["ui.event.result_none"] = "You finished {place} of {field} at {venue}.",
-    ["ui.event.staked_suffix"] = "{name} took {share}.",
 
     ["ui.venue.need_title"] = "What you still need",
     ["ui.venue.need_bankroll"] = "A bankroll of {need}, you have {have}",
