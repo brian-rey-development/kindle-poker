@@ -190,29 +190,45 @@ local function career_variants()
     }
 end
 
-function gallery.scenes()
-    local groups = {
-        home_variants(), venue_variants(), access_variants(), training_variants(), history_variants(), empty_variants(),
-        career_variants(), { primitives.scene() },
-    }
-    return common.append({}, unpack(groups))
-end
-
-function gallery.every_character()
-    local out = {}
-    for _, character in ipairs(demo_career.characters()) do
-        local data = load("character", { character_id = character.id })
-        out[#out + 1] = scene("character_" .. character.id, "character", data)
-    end
+-- The scenes carry the data of one language, so each builder takes the source of that language
+-- ({ language, library, venues }, see demo_career.use) and nil builds the Spanish ones.
+local function built_from(source, build)
+    demo_career.use(source)
+    local ok, out = pcall(build)
+    demo_career.use(nil)
+    assert(ok, out)
     return out
 end
 
-function gallery.every_venue()
-    local out = {}
-    for _, venue in ipairs(demo_career.venues()) do
-        out[#out + 1] = venue_scene("venue_" .. venue.id, venue.id)
-    end
-    return out
+function gallery.scenes(source)
+    return built_from(source, function()
+        local groups = {
+            home_variants(), venue_variants(), access_variants(), training_variants(), history_variants(),
+            empty_variants(), career_variants(), { primitives.scene() },
+        }
+        return common.append({}, unpack(groups))
+    end)
+end
+
+function gallery.every_character(source)
+    return built_from(source, function()
+        local out = {}
+        for _, character in ipairs(demo_career.characters()) do
+            local data = load("character", { character_id = character.id })
+            out[#out + 1] = scene("character_" .. character.id, "character", data)
+        end
+        return out
+    end)
+end
+
+function gallery.every_venue(source)
+    return built_from(source, function()
+        local out = {}
+        for _, venue in ipairs(demo_career.venues()) do
+            out[#out + 1] = venue_scene("venue_" .. venue.id, venue.id)
+        end
+        return out
+    end)
 end
 
 function gallery.page_of(entry, t)

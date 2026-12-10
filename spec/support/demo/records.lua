@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local format = require("poker/ui/format")
 
 local demo_records = {}
 
@@ -56,14 +57,16 @@ end
 local function pot_odds_drill()
     return {
         kind = "pot_odds",
-        prompt = { key = "ui.demo.drill.pot_odds_prompt", params = { bet = "USD 1,20", pot = "USD 3,40" } },
+        prompt = { key = "ui.demo.drill.pot_odds_prompt",
+            params = { bet = format.money(120), pot = format.money(340) } },
         spot = { hole = parse("Ah 9h"), board = parse("Kh 7h 2c"), pot = 340, bet = 120, position = "btn" },
         options = {
             { id = "call", label_key = "ui.demo.drill.call" }, { id = "fold", label_key = "ui.demo.drill.fold" },
         },
         answer = "call",
         explain = { key = "ui.demo.drill.pot_odds_explain",
-            params = { call = "USD 1,20", pot = "USD 4,60", needed = "21%", equity = "35%" } },
+            params = { call = format.money(120), pot = format.money(460), needed = format.percent(0.21),
+                equity = format.percent(0.35) } },
     }
 end
 

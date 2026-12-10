@@ -1,9 +1,9 @@
 local cards = require("poker/core/cards")
-local characters = require("poker/ai/data/characters")
+local library = require("poker/ai/library")
 local payouts = require("poker/career/payouts")
 local state = require("poker/career/state")
 local venue_data = require("poker/career/venues")
-local venues = require("poker/career/data/venues")
+local util = require("poker/core/util")
 
 local demo_career = {}
 
@@ -12,7 +12,7 @@ local HOST = "ch_046"
 local HOST_HANDS = 180
 local DEMO_DAY = 24
 local RESULT_PLACE = 4
-local RESULT_VENUE = venue_data.get("sunday_deepstack")
+local RESULT_VENUE_ID = "sunday_deepstack"
 local MET_LIMIT = 16
 local SERIES_HANDS = 320
 local LCG_MUL, LCG_ADD, LCG_MOD = 1103515245, 12345, 2147483648
@@ -25,23 +25,31 @@ local function parse(text)
     return text == "" and {} or assert(cards.parse_list(text))
 end
 
+local DEFAULT_SOURCE = { language = "es", library = library, venues = venue_data }
+local source = DEFAULT_SOURCE
+
+-- The data the demo serves comes from one language. A source is { language, library, venues } and nil restores Spanish.
+function demo_career.use(next_source)
+    source = next_source or DEFAULT_SOURCE
+end
+
 function demo_career.venues()
-    return venues
+    return source.venues.all(source.language)
 end
 
 function demo_career.characters()
-    return characters
+    return source.library.all(source.language)
 end
 
 function demo_career.character_map()
     local out = {}
-    for _, character in ipairs(characters) do out[character.id] = character end
+    for _, character in ipairs(demo_career.characters()) do out[character.id] = character end
     return out
 end
 
 local function met_records()
     local met, count = {}, 0
-    for index, character in ipairs(characters) do
+    for index, character in ipairs(demo_career.characters()) do
         local first = character.venues[1]
         if FIRST_MET_VENUES[first] and count < MET_LIMIT then
             count = count + 1
@@ -53,22 +61,24 @@ local function met_records()
 end
 
 function demo_career.career()
-    return state.with(state.new(7), {
+    local result_venue = source.venues.get(RESULT_VENUE_ID, source.language)
+    return util.merge(state.new(7), {
         id = "demo", bankroll = 78500, peak_bankroll = 124050, hands = 812, biggest_pot = 31200, day = DEMO_DAY,
         reputation = 34, unlocked_venues = { home_game = true, westbury_arms = true, sunday_deepstack = true,
             central_club = true },
         met = met_records(), busted_by = { ch_002 = 4, ch_004 = 2 },
         news = {
             { day = DEMO_DAY - 1, type = "invited", venue_id = "westbourne_private", character_id = HOST },
-            { day = DEMO_DAY, type = "tournament_result", venue_id = RESULT_VENUE.id, placement = RESULT_PLACE,
-                field = RESULT_VENUE.field, prize = payouts.prize(RESULT_VENUE, RESULT_PLACE), backer_share = 0 },
+            { day = DEMO_DAY, type = "tournament_result", venue_id = result_venue.id, placement = RESULT_PLACE,
+                field = result_venue.field, prize = payouts.prize(result_venue, RESULT_PLACE), backer_share = 0 },
         },
         invitations = { westbourne_private = HOST },
     })
 end
 
 function demo_career.resume()
-    return { venue_id = "central_club", venue_name = "Central Club", chips = 9840, hand_number = 24 }
+    local venue = source.venues.get("central_club", source.language)
+    return { venue_id = venue.id, venue_name = venue.name, chips = 9840, hand_number = 24 }
 end
 
 function demo_career.observed()

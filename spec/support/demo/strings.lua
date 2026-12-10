@@ -16,4 +16,24 @@ return {
         ["ui.demo.review.fold"] = "Necesitabas 27% para pagar y tenías 12%. No ir fue lo correcto.",
         ["ui.demo.review.open"] = "Subir con un par de damas antes del flop es la jugada estándar.",
     },
+    en = {
+        ["ui.demo"] = "Demo",
+        ["ui.demo.coach_call"] = "You need to win {odds} of the time for a call to pay off, and you win {equity}.",
+        ["ui.demo.coach_check"] = "Checking is free. With your hand, a value bet is better.",
+        ["ui.demo.drill.best_hand_explain"] = "The top hand makes a straight from 7 to J and beats the three kings "
+            .. "in the bottom hand.",
+        ["ui.demo.drill.best_hand_prompt"] = "The board is 9, 8, 7, 2, K. Which hand wins the pot?",
+        ["ui.demo.drill.call"] = "Call",
+        ["ui.demo.drill.fold"] = "Fold",
+        ["ui.demo.drill.hand_a"] = "The top hand",
+        ["ui.demo.drill.hand_b"] = "The bottom hand",
+        ["ui.demo.drill.pot_odds_explain"] = "Calling {call} to win {pot} means winning {needed} of the time, "
+            .. "and your flush arrives {equity} of the time.",
+        ["ui.demo.drill.pot_odds_prompt"] = "You have a flush draw. The opponent bets {bet} into a pot of {pot}. "
+            .. "Do you call?",
+        ["ui.demo.review.call"] = "Calling the raise left you with 31% against a hand that was already ahead. "
+            .. "It was a close call.",
+        ["ui.demo.review.fold"] = "You needed 27% to call and had 12%. Folding was correct.",
+        ["ui.demo.review.open"] = "Raising with a pair of queens before the flop is the standard play.",
+    },
 }
