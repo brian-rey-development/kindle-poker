@@ -95,6 +95,22 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [ ] P9 No thinking paint when pause is off, no suspend write when nothing changed (E3, S2)
 - Later: faster RNG for sampling (Q1, changes fixtures), one append-only history log (H3), measure only visible rows (P1 audit), keep width cache across screens (C2), LRU image cache (I1)
 
+### Property tests (lane T)
+
+- [ ] T1 Seeded generators with replayable failures (`PROP_SEED`)
+- [ ] T2 Evaluator: best-of-21 equality, total order, suit and card-order invariance
+- [ ] T3 Engine: chip conservation, side pots, immutable states, replay determinism
+- [ ] T4 Equity bounds and symmetry, career money never negative, staking splits exact
+- [ ] T5 Save and load round-trip, corrupted files fail cleanly
+- [ ] T6 Every i18n key renders without leftover placeholders in both languages
+
 ## Round 2
 
-A second review of the whole branch after round 1, with the same four angles, then fixes.
+A second review of the whole branch after round 1, then fixes. Each reviewer gets the diff, not our conclusions.
+
+- [ ] R1 Correctness review of the full diff (bugs that pass CI)
+- [ ] R2 Clean-code review against the definition of done (duplicates, dead code, long functions, magic values)
+- [ ] R3 Bilingual review: every screen rendered in es and en, read like a native player, no AI-sounding copy
+- [ ] R4 Device review: refresh counts, saves per hand and history reads measured again
+- [ ] R5 Docs: README in both languages, `docs/design.md` and `docs/contracts.md` match the code
+- [ ] R6 Pull request description with before and after numbers and screenshots in both languages
