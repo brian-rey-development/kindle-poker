@@ -67,7 +67,7 @@ local function better_tournament(career, candidate, best)
     return candidate.buy_in.min > best.buy_in.min
 end
 
-local function todays_tournament(data)
+function opportunity.todays_tournament(data)
     local best
     for _, venue in ipairs(data.venues) do
         local playable = common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
@@ -78,7 +78,7 @@ local function todays_tournament(data)
 end
 
 local function tournament_button(t, data)
-    local venue = todays_tournament(data)
+    local venue = opportunity.todays_tournament(data)
     if not venue then return nil end
     return {
         kind = "button", style = "filled", label = t("ui.home.opp.enter", { venue = venue.name }),
@@ -97,7 +97,7 @@ local function better_table(career, candidate, best)
     return candidate.big_blind > best.big_blind
 end
 
-local function best_table(data)
+function opportunity.best_table(data)
     local best
     for _, venue in ipairs(data.venues) do
         local playable = not common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
@@ -107,8 +107,26 @@ local function best_table(data)
     return best
 end
 
+local function sooner(career, candidate, best)
+    if not best then return true end
+    local days, best_days = calendar.days_until(candidate, career.day), calendar.days_until(best, career.day)
+    if days ~= best_days then return days < best_days end
+    return candidate.buy_in.min > best.buy_in.min
+end
+
+function opportunity.next_tournament(data)
+    local today = opportunity.todays_tournament(data)
+    if today then return today end
+    local best
+    for _, venue in ipairs(data.venues) do
+        local open = common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
+        if open and sooner(data.career, venue, best) then best = venue end
+    end
+    return best
+end
+
 local function table_button(t, data)
-    local venue = best_table(data)
+    local venue = opportunity.best_table(data)
     if not venue then return nil end
     return {
         kind = "button", style = "filled", label = t("ui.home.sit", { venue = venue.name }),
