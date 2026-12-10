@@ -74,10 +74,10 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [ ] L7 Split `play/game.lua` (356 lines) into career session, settings and hand log
 - [ ] L8 Delete the v1 history migration and pass-through wrappers
 
-### Performance (lane P)
+### Performance (lane P, then the FIXES session on fix/perf)
 
-- [ ] P1 Partial refresh at hand end and next hand, flash every 10 hands or on wake (E1)
-- [ ] P2 Refresh each changed zone, not one union box (E2)
+- [x] P1 Partial refresh at hand end and next hand, flash every 10 hands or on wake (E1)
+- [x] P2 Refresh each changed zone, not one union box (E2)
 - [ ] P3 Paint before saving the hero action, still save before bots act (S1)
 - [ ] P4 Session end reads only the last session's shards (H1)
 - [ ] P5 Opening one hand reads one shard (H2)
