@@ -1,5 +1,6 @@
 local env = require("support/coach_env")
 local drills = require("poker/coach/drills")
+local drill_kinds = require("support/drill_kinds")
 local i18n = require("poker/i18n/init")
 local rng = require("poker/core/rng")
 
@@ -105,7 +106,7 @@ describe("coach texts", function()
     it("render every kind of drill with its options and explanation", function()
         for _, lang in ipairs(LANGUAGES) do
             local t = i18n.new(lang)
-            for _, kind in ipairs(drills.KINDS) do
+            for _, kind in ipairs(drill_kinds) do
                 local drill = assert(drills.generate(kind, rng.new(SEED)))
                 assert.is_false(unresolved(t(drill.prompt.key, drill.prompt.params)), kind)
                 for _, option in ipairs(drill.options) do

@@ -5,6 +5,7 @@ local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
 local i18n = require("poker/i18n/init")
 local profiles = require("poker/ai/profiles")
+local profile_set = require("support/profile_set")
 local random_play = require("support/random_play")
 local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
@@ -54,7 +55,7 @@ describe("decide on random engine states", function()
     end
 
     it("always picks a legal action, never folds a free check and explains itself in both languages", function()
-        local generator, list, decisions, per_profile = rng.new(20261209), profiles.list(), 0, {}
+        local generator, list, decisions, per_profile = rng.new(20261209), profile_set.list(), 0, {}
         for hand = 1, RANDOM_HANDS do
             local scenario = random_play.scenario(generator)
             local st = state.new_hand(scenario.config, scenario.seat_stacks, scenario.button, scenario.deck, hand)
@@ -76,7 +77,7 @@ describe("decide on random engine states", function()
     it("is a pure function of the view, the seed and the difficulty", function()
         local scenario = random_play.scenario(rng.new(5))
         local st = state.new_hand(scenario.config, scenario.seat_stacks, scenario.button, scenario.deck, 1)
-        local roster = roster_of(st, profiles.list())
+        local roster = roster_of(st, profile_set.list())
         for _, level in ipairs(LEVELS) do
             local first = decision_for(st, roster, profiles.get("lag"), level, 77)
             local again = freeze.assert_unchanged(st, function()
@@ -89,7 +90,7 @@ describe("decide on random engine states", function()
     it("takes the same single draw from the bots stream whatever it decides", function()
         local st = state.new_hand(harness.config(), { { seat = 1, stack = STACK }, { seat = 2, stack = STACK } }, 1,
             harness.deck({ [1] = "As Ad", [2] = "7c 2d" }), 1)
-        local roster = roster_of(st, profiles.list())
+        local roster = roster_of(st, profile_set.list())
         local stream = rng.new(9)
         decide.decide(view.for_seat(st, st.to_act, roster), profiles.get("tag"), "hard", stream, clock.stepping())
         local expected = rng.new(9)
@@ -129,7 +130,7 @@ end
 describe("decide sanity", function()
     it("never throws away a premium pair before the flop", function()
         local st = table_of({ [1] = "As Ad", [2] = "7c 2d", [3] = "Qh Jd" }, 1)
-        for _, profile in ipairs(profiles.list()) do
+        for _, profile in ipairs(profile_set.list()) do
             assert.is_nil(kinds(st, profile, "hard").fold, profile.id)
         end
     end)

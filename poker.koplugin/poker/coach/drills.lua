@@ -13,8 +13,6 @@ local KINDS = {
     equity_guess = equity_guess,
 }
 
-drills.KINDS = { "pot_odds", "preflop_open", "best_hand", "equity_guess" }
-
 local function untranslated(key)
     return key
 end

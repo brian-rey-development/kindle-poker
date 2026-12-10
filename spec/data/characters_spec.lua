@@ -1,5 +1,6 @@
 local characters = require("poker/ai/data/characters")
 local profiles = require("poker/ai/profiles")
+local profile_set = require("support/profile_set")
 local venues = require("poker/career/data/venues")
 
 local MIN_COUNT = 100
@@ -26,7 +27,7 @@ local PROFILE_TARGETS = {
     pro = 10,
 }
 local TWEAK_KEYS = {}
-for _, field in ipairs(profiles.fields()) do
+for _, field in ipairs(profile_set.fields()) do
     TWEAK_KEYS[field] = true
 end
 local DIFFICULTY_SCORE = { easy = 1, normal = 2, hard = 3 }

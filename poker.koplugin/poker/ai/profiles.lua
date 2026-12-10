@@ -111,18 +111,6 @@ function profiles.ids()
     return { unpack(ORDER) }
 end
 
-function profiles.fields()
-    return { unpack(FIELDS) }
-end
-
-function profiles.list()
-    local out = {}
-    for i, id in ipairs(ORDER) do
-        out[i] = BASE[id]
-    end
-    return out
-end
-
 function profiles.apply(profile, tweaks)
     local out = { id = profile.id }
     for _, field in ipairs(FIELDS) do
