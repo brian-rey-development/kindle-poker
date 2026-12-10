@@ -63,8 +63,9 @@ return {
 
     ["lesson.01.05.title"] = "Who wins the pot",
     ["lesson.01.05.p1"] =
-        "Compare the kind of hand first. If both hands are the same kind, compare the ranks. Hand A has a "
-        .. "pair of aces and hand B has a pair of queens, so hand A wins.",
+        "Compare the kind of hand first. If both hands are the same kind, compare the ranks. A has a pair of "
+        .. "aces and B has a pair of queens, so A wins. With two pair, compare the higher pair first. With a "
+        .. "full house, compare the three of a kind first.",
     ["lesson.01.05.p2"] =
         "Both hands have a pair of aces, so compare the other cards from highest to lowest. Hand A's king "
         .. "beats hand B's ten. The side card that breaks the tie is called the kicker.",
@@ -99,8 +100,8 @@ return {
         "The turn and river use the same order as the flop. Play moves left from your seat in the small "
         .. "blind and skips anyone who folded or put in all their chips.",
     ["lesson.01.07.p4"] =
-        "The betting round ends when everyone still in has had a turn and put in the same amount. If "
-        .. "someone raises, the others act again.",
+        "The round ends when everyone still in has had a turn and put in the same amount. Anyone who put in "
+        .. "all their chips can have put in less. If someone raises, the others with chips act again.",
 
     ["lesson.01.08.title"] = "Which moves you can make",
     ["lesson.01.08.p1"] =
@@ -111,14 +112,15 @@ return {
         .. "total or fold. If you fold, you give up the hand and any chips you already put in stay in the "
         .. "pot.",
     ["lesson.01.08.p3"] =
-        "A raise must add at least as much as the last raise added. The big blind was 10 and UTG raised "
-        .. "to 30, so that added 20 chips. On the button, the smallest raise you can make is to 50.",
+        "If there is just a bet, the smallest raise is to twice that bet. After a raise, add at least as much "
+        .. "as the last raise added. The big blind was 10 and UTG raised to 30, adding 20. On the button, your "
+        .. "smallest raise is to 50.",
     ["lesson.01.08.p4"] =
         "Going all-in means putting in all your chips. CO just did that with 200. If a bet is bigger than "
         .. "the chips you have, you can still call with all your chips and stay in the hand.",
     ["lesson.01.08.p5"] =
-        "Sometimes someone goes all-in for a little more than the bet, less than a full raise. If you "
-        .. "already acted, you can only call or fold.",
+        "Sometimes someone goes all-in for a little more than the bet, less than a full raise. If you already "
+        .. "called or raised, you can only call the difference or fold.",
 
     ["lesson.02.01.title"] = "Your seat matters",
     ["lesson.02.01.p1"] =
@@ -177,8 +179,9 @@ return {
         "Here the pair of queens faces two higher cards, an ace and a king. It's almost a coin flip, and "
         .. "the queens win about 54 times in 100.",
     ["lesson.02.05.p3"] =
-        "Both hands have an ace, so the other card matters. The hand with the king wins about 74 times in "
-        .. "100. The hand with the queen is dominated because it shares the ace and has the lower side card.",
+        "Both hands have an ace, so the other card matters. The hand with the king wins about 72 times in "
+        .. "100. They tie about 5 times in 100. The hand with the queen is called dominated because its other "
+        .. "card is lower.",
 
     ["lesson.02.06.title"] = "Come in raising",
     ["lesson.02.06.p1"] =
@@ -222,8 +225,8 @@ return {
         "You have 1000 chips and the big blind has 250, so only 250 can change hands between you. That's "
         .. "the effective stack, the smaller of the two stacks.",
     ["lesson.02.09.p3"] =
-        "With 20 big blinds or fewer, a single raise puts a good part of your chips in the pot. So stick to "
-        .. "high cards and pairs when you play that short.",
+        "With 20 big blinds, a raise to 3 already puts 3 of your 20 at risk. With so few chips, you have "
+        .. "little room to pay to see more cards. High cards and pairs are worth more.",
 
     ["lesson.02.10.title"] = "What's in the pot",
     ["lesson.02.10.p1"] =
@@ -233,8 +236,8 @@ return {
         "You already put in 10 from the big blind and the bet is now 30. Those 10 count toward the call, so "
         .. "you only have to put in 20 more.",
     ["lesson.02.10.p3"] =
-        "When someone has already raised, play far fewer hands than the chart gives for your seat. Raise "
-        .. "again only with your best hands, AA, KK, QQ or AK.",
+        "Use the chart when nobody has entered the pot yet. If someone has already raised, play far fewer "
+        .. "hands. Raise again with your very best hands, like AA or KK.",
 
     ["lesson.03.01.title"] = "The cards that help you",
     ["lesson.03.01.p1"] =
@@ -263,8 +266,8 @@ return {
         "Only one card is still to come, so multiply your outs by 2 to estimate how often you'll hit. With "
         .. "9 outs, you make a flush about 18 times in 100.",
     ["lesson.03.03.p2"] =
-        "Here you're still on the flop with the same four hearts. With two cards to come, multiply your "
-        .. "outs by 4. Your flush comes in about 36 times in 100.",
+        "There are two cards to come. If you'll see both, multiply your outs by 4. With 9 outs, you make your "
+        .. "flush about 36 times in 100.",
 
     ["lesson.03.04.title"] = "Outs that don't help",
     ["lesson.03.04.p1"] =
@@ -279,16 +282,16 @@ return {
         "Start with the 100 already in the pot and add the other player's bet of 50. If you call, your 50 "
         .. "goes in too and the pot ends at 200.",
     ["lesson.03.05.p2"] =
-        "You pay 50 out of the final 200, so you're putting in a quarter. Your pot odds are the share you "
-        .. "pay, so you need to win at least 25 times in 100.",
+        "You pay 50 out of the final 200, or a quarter. To break even, you need to win at least 25 times in "
+        .. "100. Comparing what you pay with the final pot gives you your pot odds.",
     ["lesson.03.05.p3"] =
-        "If you win more often than the pot odds require, calling earns you chips over time. If you win "
-        .. "less often than you need to, fold.",
+        "When nobody can bet after you call, compare how often you win with how often you need to win. If you "
+        .. "win more often than you need to, calling earns chips over time. If you win less often, fold.",
 
     ["lesson.03.06.title"] = "Call or fold",
     ["lesson.03.06.p1"] =
-        "With one card to come, you make your flush about 18 times in 100. The bet of 50 into 100 means you "
-        .. "need to win 25 times in 100, so fold.",
+        "You win only if a heart comes, about 18 times in 100. With a bet of 50 into 100, you need to win 25 "
+        .. "times in 100, so fold.",
     ["lesson.03.06.p2"] =
         "Now the bet is only 20 into the same pot of 100. You need to win about 14 times in 100 and you "
         .. "still make your flush about 18 times in 100, so call.",
@@ -298,8 +301,8 @@ return {
         "Say you win 40 times in 100. Every time you win, you gain 150 chips from the pot and the other "
         .. "player's bet. When you lose, you lose the 50 you called with.",
     ["lesson.03.07.p2"] =
-        "In ten calls, four wins of 150 earn 600 and six losses of 50 cost 300. You come out 300 ahead, or "
-        .. "30 per call. That average gain or loss per call is its expected value.",
+        "On average, you win four out of ten calls. Four wins of 150 earn 600, and six losses of 50 cost 300. "
+        .. "You come out 300 ahead, or 30 per call. That average per call is the expected value.",
     ["lesson.03.07.p3"] =
         "If a call has positive expected value, it earns chips on average. So it was a good call even if "
         .. "you lose the hand this time.",
@@ -312,6 +315,6 @@ return {
         "Go back to what you knew when you made the decision and judge it with that information. The card "
         .. "that came later was still face down when you chose.",
     ["lesson.03.08.p3"] =
-        "One hand tells you very little about how well you played. After hundreds of hands, good decisions "
-        .. "start to show in the chips you win.",
+        "One hand tells you very little about how well you played. You can lose for a long time even when you "
+        .. "make good decisions. Over many hands, good decisions pay.",
 }

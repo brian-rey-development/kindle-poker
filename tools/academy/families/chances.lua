@@ -6,6 +6,7 @@ local family = { id = "chances" }
 
 local FLOP, TURN = 3, 4
 local ONE_CARD, TWO_CARDS = 2, 4
+local MAX_TIES = 0.02
 local DRAWS = { "flush", "open", "gutshot", "open", "flush", "gutshot", "combo", "open", "flush", "gutshot" }
 
 local function about(value)
@@ -80,7 +81,8 @@ local CLEAR, TRAP = 0.65, 0.54
 local function who_is_ahead(rng, n)
     local spot = on_the_flop(rng)
     if not spot or spot.made_a == spot.made_b then return nil end
-    local share = odds.exact(spot.a, spot.b, spot.board)
+    local share, ties = odds.exact(spot.a, spot.b, spot.board)
+    if ties > MAX_TIES then return nil end
     local winner = share > 0.5 and "a" or "b"
     local best = math.max(share, 1 - share)
     local behind = kit.STRENGTH[spot.made_a] > kit.STRENGTH[spot.made_b] and "b" or "a"
@@ -105,8 +107,8 @@ local function how_often(rng, n)
     local spot = on_the_flop(rng)
     if not spot then return nil end
     local target = kit.rotate(TARGETS, n)
-    local share = odds.exact(spot.a, spot.b, spot.board)
-    if math.abs(share - target / 100) > TOLERANCE then return nil end
+    local share, ties = odds.exact(spot.a, spot.b, spot.board)
+    if ties > MAX_TIES or math.abs(share - target / 100) > TOLERANCE then return nil end
     local wrongs = {}
     for _, bucket in ipairs(BUCKETS) do
         if bucket ~= target then wrongs[#wrongs + 1] = { label = about(bucket), mistake = "math" } end

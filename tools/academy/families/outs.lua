@@ -15,7 +15,7 @@ local OPTION_COUNT = 4
 local function count_options(rng, right, slips)
     local seen, wrongs = { [right] = true }, {}
     local function offer(value, mistake)
-        if #wrongs < OPTION_COUNT - 1 and value > 0 and not seen[value] then
+        if #wrongs < OPTION_COUNT - 1 and value > 1 and not seen[value] then
             seen[value] = true
             wrongs[#wrongs + 1] = { label = kit.text("ex.outs.option", { count = value }), mistake = mistake }
         end
@@ -193,7 +193,7 @@ local function spoiled_flush(rng)
         if cards.suit(card) ~= suit then return nil end
     end
     local bad = #draw - #wins
-    if bad == 0 or #wins == 0 then return nil end
+    if bad == 0 or #wins < MIN_WINNERS then return nil end
     local explain = kit.text("ex.outs.spoiled.explain", { flush = #draw, bad = bad, count = #wins })
     return built(rng, rival_scene(spot), "ex.outs.spoiled.ask", #wins, { #draw, 9 }, explain)
 end

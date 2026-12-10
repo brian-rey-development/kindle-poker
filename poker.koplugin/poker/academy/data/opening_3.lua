@@ -22,7 +22,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "Q4o", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.53 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.53 } },
                 },
             },
         },
@@ -49,7 +49,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "KTo", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.15 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.15 } },
                 },
             },
         },
@@ -76,7 +76,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "A9s", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.09 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.09 } },
                 },
             },
         },
@@ -103,7 +103,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "T8o", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.42 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.42 } },
                 },
             },
         },
@@ -130,7 +130,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "T5s", seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.56 } },
+                    params = { seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.56 } },
                 },
             },
         },
@@ -157,7 +157,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "K8s", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.19 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.19 } },
                 },
             },
         },
@@ -184,7 +184,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "A3o", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.36 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.36 } },
                 },
             },
         },
@@ -211,7 +211,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "66", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.16 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.16 } },
                 },
             },
         },
@@ -238,7 +238,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "97o", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.61 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.61 } },
                 },
             },
         },
@@ -265,7 +265,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "A4o", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.26 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.26 } },
                 },
             },
         },
@@ -292,7 +292,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "T3s", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.64 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.64 } },
                 },
             },
         },
@@ -319,7 +319,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "K8o", seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.3 } },
+                    params = { seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.3 } },
                 },
             },
         },
@@ -346,7 +346,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "QJs", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.07 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.07 } },
                 },
             },
         },
@@ -373,7 +373,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "J7o", seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.51 } },
+                    params = { seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.51 } },
                 },
             },
         },
@@ -400,7 +400,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "T6s", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.53 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.53 } },
                 },
             },
         },
@@ -427,7 +427,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "44", seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.31 } },
+                    params = { seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.31 } },
                 },
             },
         },
@@ -454,7 +454,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "J5o", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.6 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.6 } },
                 },
             },
         },
@@ -481,7 +481,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "44", seat = "SB", share = { pct = 0.4 }, top = { pct = 0.25 } },
+                    params = { seat = "SB", share = { pct = 0.4 }, top = { pct = 0.25 } },
                 },
             },
         },
@@ -508,7 +508,7 @@ return {
                 answer = "fold",
                 explain = {
                     key = "ex.opening.explain.fold",
-                    params = { hand = "Q7o", seat = "CO", share = { pct = 0.25 }, top = { pct = 0.48 } },
+                    params = { seat = "CO", share = { pct = 0.25 }, top = { pct = 0.48 } },
                 },
             },
         },
@@ -535,7 +535,7 @@ return {
                 answer = "raise",
                 explain = {
                     key = "ex.opening.explain.raise",
-                    params = { hand = "ATo", seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.1 } },
+                    params = { seat = "BTN", share = { pct = 0.42 }, top = { pct = 0.1 } },
                 },
             },
         },

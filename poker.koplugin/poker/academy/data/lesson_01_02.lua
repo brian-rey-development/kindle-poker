@@ -6,6 +6,7 @@ return {
         { text = { key = "lesson.01.02.p1" }, scene = { hero = "Ah 9d", board = "Kc 7s 4d" } },
         { exercise = "hand_recognition.1.001" },
         { text = { key = "lesson.01.02.p2" }, scene = { hero = "Qs 8c", board = "Qd 5h 2c" } },
+        { exercise = "hand_recognition.1.002" },
         { text = { key = "lesson.01.02.p3" }, scene = { hero = "Jh 7c", board = "Jd 7s 3h" } },
         { exercise = "hand_recognition.1.003" },
         { text = { key = "lesson.01.02.p4" }, scene = { hero = "9s 9d", board = "9h Kc 4s" } },

@@ -27,22 +27,28 @@ local function share(a, b, board)
     return first > second and 1 or 0
 end
 
--- Share of the pot that a wins over every way of finishing a board of three or four cards.
+local function tally_of(share_a, tally)
+    tally.total = tally.total + share_a
+    tally.count = tally.count + 1
+    if share_a == 0.5 then tally.ties = tally.ties + 1 end
+end
+
+-- Share of the pot that a wins, and how often it is split, over every way of finishing the board.
 function odds.exact(a, b, board)
-    local deck, total, count = odds.unseen(a, b, board), 0, 0
+    local deck, tally = odds.unseen(a, b, board), { total = 0, count = 0, ties = 0 }
     for i = 1, #deck do
         local last = #board == TURN and i or #deck
         for j = i + (#board == TURN and 0 or 1), last do
             local runout = kit.join(board, #board == TURN and { deck[i] } or { deck[i], deck[j] })
-            total, count = total + share(a, b, runout), count + 1
+            tally_of(share(a, b, runout), tally)
         end
     end
-    return total / count
+    return tally.total / tally.count, tally.ties / tally.count
 end
 
 -- The same share before the flop, where dealing every board is too slow.
 function odds.sampled(a, b, rng, samples)
-    local deck, total = odds.unseen(a, b), 0
+    local deck, tally = odds.unseen(a, b), { total = 0, count = 0, ties = 0 }
     for _ = 1, samples do
         local board = {}
         for i = 1, RUNOUT do
@@ -50,9 +56,9 @@ function odds.sampled(a, b, rng, samples)
             deck[i], deck[pick] = deck[pick], deck[i]
             board[i] = deck[i]
         end
-        total = total + share(a, b, board)
+        tally_of(share(a, b, board), tally)
     end
-    return total / samples
+    return tally.total / tally.count, tally.ties / tally.count
 end
 
 local function makes_straight_or_better(list)

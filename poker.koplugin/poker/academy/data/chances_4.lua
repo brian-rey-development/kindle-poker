@@ -130,7 +130,7 @@ return {
     },
     {
         id = "chances.4.009",
-        scene = { hands = { { id = "a", cards = "7h 5d" }, { id = "b", cards = "7d Ah" } }, board = "Qd 6h 5s" },
+        scene = { hands = { { id = "a", cards = "Ks 6c" }, { id = "b", cards = "3s 7d" } }, board = "5c 2d Kh" },
         steps = {
             {
                 kind = "choice",
@@ -140,7 +140,7 @@ return {
                     { id = "b", label = { key = "ex.hand_compare.handB" }, mistake = "reading" },
                 },
                 answer = "a",
-                explain = { key = "ex.chances.ahead.clear", params = { share = 83, winner = "A" } },
+                explain = { key = "ex.chances.ahead.clear", params = { share = 96, winner = "A" } },
             },
         },
     },
@@ -242,7 +242,7 @@ return {
     },
     {
         id = "chances.4.016",
-        scene = { hands = { { id = "a", cards = "3d Jd" }, { id = "b", cards = "4s Ah" } }, board = "5d 4c 6d" },
+        scene = { hands = { { id = "a", cards = "Kd Js" }, { id = "b", cards = "2s 2h" } }, board = "9s Ts 7h" },
         steps = {
             {
                 kind = "choice",
@@ -252,7 +252,7 @@ return {
                     { id = "b", label = { key = "ex.hand_compare.handB" }, mistake = "concept" },
                 },
                 answer = "a",
-                explain = { key = "ex.chances.ahead.trap", params = { share = 61, winner = "A" } },
+                explain = { key = "ex.chances.ahead.trap", params = { share = 55, winner = "A" } },
             },
         },
     },

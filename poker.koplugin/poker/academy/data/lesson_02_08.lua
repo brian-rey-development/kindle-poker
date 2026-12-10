@@ -14,7 +14,7 @@ return {
                 },
             },
         },
-        { exercise = "opening.3.001" },
+        { exercise = "opening.3.002" },
         {
             text = { key = "lesson.02.08.p2" },
             scene = {
@@ -26,8 +26,8 @@ return {
                 },
             },
         },
-        { exercise = "opening.4.001" },
+        { exercise = "opening.4.003" },
         { text = { key = "lesson.02.08.p3" } },
-        { exercise = "opening.3.002" },
+        { exercise = "opening.3.001" },
     },
 }

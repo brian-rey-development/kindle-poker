@@ -25,8 +25,8 @@ return {
                 },
             },
         },
-        { exercise = "opening.1.001" },
         { text = { key = "lesson.02.06.p3" } },
+        { exercise = "opening.1.001" },
         { exercise = "opening.1.002" },
     },
 }

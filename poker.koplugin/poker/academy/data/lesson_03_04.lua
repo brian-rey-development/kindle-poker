@@ -7,8 +7,8 @@ return {
             text = { key = "lesson.03.04.p1" },
             scene = { hands = { { id = "a", cards = "Ah 9h" }, { id = "b", cards = "Ks Kd" } }, board = "Kh 7h 2c" },
         },
-        { exercise = "outs.4.001" },
         { exercise = "outs.5.001" },
+        { exercise = "outs.4.001" },
         {
             text = { key = "lesson.03.04.p2" },
             scene = { hands = { { id = "a", cards = "Jh Th" }, { id = "b", cards = "As Ad" } }, board = "9h 8h 2c" },

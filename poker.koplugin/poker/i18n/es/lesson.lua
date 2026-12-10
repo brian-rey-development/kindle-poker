@@ -63,8 +63,9 @@ return {
 
     ["lesson.01.05.title"] = "Quién gana el pozo",
     ["lesson.01.05.p1"] =
-        "Compara primero el tipo de mano. Si las dos son del mismo tipo, compara los valores. La mano A "
-        .. "tiene un par de ases y la mano B tiene un par de damas, así que gana la mano A.",
+        "Compara primero el tipo de mano. Si las dos son del mismo tipo, compara los valores. A tiene un par "
+        .. "de ases y B tiene un par de damas, así que gana A. Con dos pares, compara primero el par más alto. "
+        .. "Con un full, compara primero el trío.",
     ["lesson.01.05.p2"] =
         "Las dos manos tienen un par de ases, así que compara las otras cartas de mayor a menor. El rey "
         .. "de la mano A le gana al 10 de la mano B. La carta que rompe el empate se llama kicker.",
@@ -102,7 +103,8 @@ return {
         .. "fichas.",
     ["lesson.01.07.p4"] =
         "La ronda termina cuando todos los que siguen en la mano ya tuvieron su turno y pusieron la misma "
-        .. "cantidad. Si alguien sube, los demás vuelven a jugar.",
+        .. "cantidad. Quien puso todas sus fichas puede haber puesto menos. Si alguien sube, los demás que aún "
+        .. "tienen fichas vuelven a jugar.",
 
     ["lesson.01.08.title"] = "Qué jugadas puedes hacer",
     ["lesson.01.08.p1"] =
@@ -114,14 +116,15 @@ return {
         .. "total mayor o retirarte. Si te retiras, dejas la mano y las fichas que ya pusiste se quedan en "
         .. "el pozo.",
     ["lesson.01.08.p3"] =
-        "Para subir, añade al menos lo que añadió la última subida. La ciega grande era de 10 y UTG subió "
-        .. "a 30, así que añadió 20 fichas. Desde el botón, tu subida mínima es a 50.",
+        "Si solo hay una apuesta, la subida mínima es al doble. Si alguien ya subió, añade al menos lo que "
+        .. "añadió la última subida. La ciega grande era de 10 y UTG subió a 30, así que añadió 20. Desde el "
+        .. "botón, tu subida mínima es a 50.",
     ["lesson.01.08.p4"] =
         "Hacer all-in es poner todas tus fichas. CO acaba de hacerlo con 200. Si te toca pagar una "
         .. "apuesta mayor que las fichas que tienes, puedes poner todas las tuyas y seguir en la mano.",
     ["lesson.01.08.p5"] =
-        "A veces alguien va all-in por un poco más que la apuesta, menos de lo que pide una subida "
-        .. "completa. Si ya jugaste, solo puedes pagar o retirarte.",
+        "A veces alguien va all-in por un poco más que la apuesta, menos de lo que pide una subida completa. "
+        .. "Si ya pagaste o subiste, solo puedes pagar la diferencia o retirarte.",
 
     ["lesson.02.01.title"] = "Tu asiento importa",
     ["lesson.02.01.p1"] =
@@ -180,8 +183,9 @@ return {
         "Aquí las damas se enfrentan a dos cartas más altas, el as y el rey. Es casi como tirar una moneda "
         .. "y las damas ganan unas 54 veces de cada 100.",
     ["lesson.02.05.p3"] =
-        "Las dos manos tienen un as, así que importa la otra carta. La del rey gana unas 74 veces de cada "
-        .. "100. La de la dama está dominada porque comparte el as y su otra carta es más baja.",
+        "Las dos manos tienen un as, así que importa la otra carta. La del rey gana unas 72 veces de cada "
+        .. "100. Empatan unas 5 veces de cada 100. La mano de la dama se llama dominada porque su otra carta es "
+        .. "más baja.",
 
     ["lesson.02.06.title"] = "Entra con una subida",
     ["lesson.02.06.p1"] =
@@ -225,8 +229,8 @@ return {
         "Tienes 1000 fichas y la ciega grande tiene 250, así que entre ustedes solo se pueden ganar o "
         .. "perder 250. Ese es el stack efectivo, la menor de las dos cantidades de fichas.",
     ["lesson.02.09.p3"] =
-        "Con 20 ciegas grandes o menos, una sola subida ya pone buena parte de tus fichas en el pozo. Así "
-        .. "que con pocas fichas juega solo cartas altas y pares.",
+        "Con 20 ciegas grandes, subir a 3 ya pone 3 de tus 20 en juego. Con tan pocas fichas, tienes poco "
+        .. "margen para pagar y ver más cartas. Las cartas altas y los pares valen más.",
 
     ["lesson.02.10.title"] = "Cuánto hay en el pozo",
     ["lesson.02.10.p1"] =
@@ -236,8 +240,8 @@ return {
         "Ya pusiste 10 en la ciega grande y la apuesta ahora es de 30. Esas 10 fichas cuentan para igualar "
         .. "la apuesta, así que solo tienes que poner 20 más.",
     ["lesson.02.10.p3"] =
-        "Si alguien ya subió, juega muchas menos manos de las que indica la tabla para tu asiento. Vuelve a "
-        .. "subir solo con tus mejores manos, AA, KK, QQ o AK.",
+        "Usa la tabla cuando nadie haya entrado al pozo. Si alguien ya subió, juega muchas menos manos. "
+        .. "Vuelve a subir con tus mejores manos, como AA o KK.",
 
     ["lesson.03.01.title"] = "Las cartas que te ayudan",
     ["lesson.03.01.p1"] =
@@ -266,8 +270,8 @@ return {
         "Solo falta una carta, así que multiplica tus outs por 2 para estimar cuántas veces sale uno. Con 9 "
         .. "outs, haces color unas 18 veces de cada 100.",
     ["lesson.03.03.p2"] =
-        "Aquí sigues en el flop con los mismos cuatro corazones. Faltan dos cartas, así que multiplica tus "
-        .. "outs por 4. Completarás el color unas 36 veces de cada 100.",
+        "Faltan dos cartas. Si vas a ver las dos, multiplica tus outs por 4. Con 9 outs, completas el color "
+        .. "unas 36 veces de cada 100.",
 
     ["lesson.03.04.title"] = "Outs que no ayudan",
     ["lesson.03.04.p1"] =
@@ -282,16 +286,16 @@ return {
         "Empieza con las 100 fichas que ya hay en el pozo y suma las 50 que apostó el otro jugador. Si "
         .. "pagas, entran tus 50 y el pozo queda en 200.",
     ["lesson.03.05.p2"] =
-        "Pagas 50 de las 200 fichas del pozo final. Esa parte que pagas se llama pot odds y aquí es un "
-        .. "cuarto, así que necesitas ganar al menos 25 veces de cada 100.",
+        "Pagas 50 de las 200 fichas del pozo final, un cuarto. Para quedar igual, necesitas ganar al menos 25 "
+        .. "veces de cada 100. Al comparar lo que pagas con el pozo final, obtienes las pot odds.",
     ["lesson.03.05.p3"] =
-        "Si ganas más veces de las que piden las pot odds, ganas fichas con el tiempo al pagar. Si ganas "
-        .. "menos veces de las que necesitas, retírate.",
+        "Si nadie puede apostar después de que pagues, fíjate en cuántas veces ganas. Si ganas más veces de "
+        .. "las que necesitas, pagar te da fichas con el tiempo. Si ganas menos veces, retírate.",
 
     ["lesson.03.06.title"] = "Pagar o retirarte",
     ["lesson.03.06.p1"] =
-        "Con una carta por salir, haces color unas 18 veces de cada 100. Con una apuesta de 50 en un pozo "
-        .. "de 100 necesitas ganar 25 de cada 100, así que retírate.",
+        "Aquí solo ganas si sale un corazón, unas 18 veces de cada 100. Con una apuesta de 50 en un pozo de "
+        .. "100, necesitas ganar 25 veces de cada 100, así que retírate.",
     ["lesson.03.06.p2"] =
         "Ahora la apuesta es de 20 en el mismo pozo de 100. Necesitas ganar unas 14 veces de cada 100 y "
         .. "sigues haciendo color unas 18 veces de cada 100, así que paga.",
@@ -301,8 +305,9 @@ return {
         "Supón que ganas 40 veces de cada 100. Cuando ganas, te llevas 150 fichas entre el pozo y la "
         .. "apuesta del otro jugador. Cuando pierdes, pierdes las 50 que pagaste.",
     ["lesson.03.07.p2"] =
-        "En diez pagos, cuatro ganancias de 150 suman 600 y seis pérdidas de 50 suman 300. Quedas con 300 "
-        .. "fichas de ganancia, o 30 por pago. La ganancia o pérdida promedio por pago es su valor esperado.",
+        "En promedio, ganas cuatro de cada diez veces que pagas. Cuatro ganancias de 150 suman 600 y seis "
+        .. "pérdidas de 50 suman 300. Ganas 300 fichas en total, o 30 por pago. Ese promedio por pago es el "
+        .. "valor esperado.",
     ["lesson.03.07.p3"] =
         "Si un pago tiene valor esperado positivo, te deja fichas en promedio. Así que pagar fue una buena "
         .. "decisión aunque pierdas la mano esta vez.",
@@ -315,6 +320,6 @@ return {
         "Vuelve a lo que sabías cuando decidiste y juzga tu jugada con esa información. La carta que salió "
         .. "después aún estaba boca abajo cuando elegiste.",
     ["lesson.03.08.p3"] =
-        "Una sola mano te dice muy poco sobre cómo jugaste. Después de cientos de manos, las buenas "
-        .. "decisiones se empiezan a ver en las fichas que ganas.",
+        "Una sola mano te dice muy poco sobre cómo jugaste. Puedes perder durante mucho tiempo aunque tomes "
+        .. "buenas decisiones. Después de muchas manos, las buenas decisiones dan frutos.",
 }

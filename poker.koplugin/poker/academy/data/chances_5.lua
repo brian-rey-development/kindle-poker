@@ -52,7 +52,7 @@ return {
     },
     {
         id = "chances.5.003",
-        scene = { hands = { { id = "a", cards = "6h 9c" }, { id = "b", cards = "Th 2s" } }, board = "2d 8d 7d" },
+        scene = { hands = { { id = "a", cards = "Tc Qc" }, { id = "b", cards = "Td 5c" } }, board = "Ac 5d 6c" },
         steps = {
             {
                 kind = "choice",
@@ -63,40 +63,40 @@ return {
                         label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
                         mistake = "math",
                     },
-                    { id = "b", label = { key = "ex.starting_hands.share.option", params = { share = 50 } } },
                     {
-                        id = "c",
+                        id = "b",
                         label = { key = "ex.starting_hands.share.option", params = { share = 20 } },
                         mistake = "math",
                     },
+                    { id = "c", label = { key = "ex.starting_hands.share.option", params = { share = 50 } } },
                 },
-                answer = "b",
+                answer = "c",
                 explain = { key = "ex.chances.share.explain", params = { share = 45 } },
             },
         },
     },
     {
         id = "chances.5.004",
-        scene = { hands = { { id = "a", cards = "9h 7h" }, { id = "b", cards = "Ac 7s" } }, board = "5s 3d 5h" },
+        scene = { hands = { { id = "a", cards = "As 6s" }, { id = "b", cards = "Ad 4d" } }, board = "4c Jh 2d" },
         steps = {
             {
                 kind = "choice",
                 ask = { key = "ex.starting_hands.share.ask" },
                 options = {
+                    { id = "a", label = { key = "ex.starting_hands.share.option", params = { share = 20 } } },
                     {
-                        id = "a",
+                        id = "b",
                         label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
                         mistake = "math",
                     },
-                    { id = "b", label = { key = "ex.starting_hands.share.option", params = { share = 20 } } },
                     {
                         id = "c",
                         label = { key = "ex.starting_hands.share.option", params = { share = 50 } },
                         mistake = "math",
                     },
                 },
-                answer = "b",
-                explain = { key = "ex.chances.share.explain", params = { share = 20 } },
+                answer = "a",
+                explain = { key = "ex.chances.share.explain", params = { share = 14 } },
             },
         },
     },
@@ -127,32 +127,7 @@ return {
     },
     {
         id = "chances.5.006",
-        scene = { hands = { { id = "a", cards = "5d Qs" }, { id = "b", cards = "3s 3h" } }, board = "Ks Js Th" },
-        steps = {
-            {
-                kind = "choice",
-                ask = { key = "ex.starting_hands.share.ask" },
-                options = {
-                    { id = "a", label = { key = "ex.starting_hands.share.option", params = { share = 50 } } },
-                    {
-                        id = "b",
-                        label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
-                        mistake = "math",
-                    },
-                    {
-                        id = "c",
-                        label = { key = "ex.starting_hands.share.option", params = { share = 20 } },
-                        mistake = "math",
-                    },
-                },
-                answer = "a",
-                explain = { key = "ex.chances.share.explain", params = { share = 54 } },
-            },
-        },
-    },
-    {
-        id = "chances.5.007",
-        scene = { hands = { { id = "a", cards = "9d 7d" }, { id = "b", cards = "7h 2h" } }, board = "6d Tc Ts" },
+        scene = { hands = { { id = "a", cards = "6h Qh" }, { id = "b", cards = "Th 9s" } }, board = "9h 5h 3c" },
         steps = {
             {
                 kind = "choice",
@@ -165,13 +140,38 @@ return {
                     },
                     {
                         id = "b",
+                        label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
+                        mistake = "math",
+                    },
+                    { id = "c", label = { key = "ex.starting_hands.share.option", params = { share = 50 } } },
+                },
+                answer = "c",
+                explain = { key = "ex.chances.share.explain", params = { share = 44 } },
+            },
+        },
+    },
+    {
+        id = "chances.5.007",
+        scene = { hands = { { id = "a", cards = "Jd 7d" }, { id = "b", cards = "5c 6h" } }, board = "8h Jh 6c" },
+        steps = {
+            {
+                kind = "choice",
+                ask = { key = "ex.starting_hands.share.ask" },
+                options = {
+                    {
+                        id = "a",
+                        label = { key = "ex.starting_hands.share.option", params = { share = 20 } },
+                        mistake = "math",
+                    },
+                    { id = "b", label = { key = "ex.starting_hands.share.option", params = { share = 80 } } },
+                    {
+                        id = "c",
                         label = { key = "ex.starting_hands.share.option", params = { share = 50 } },
                         mistake = "math",
                     },
-                    { id = "c", label = { key = "ex.starting_hands.share.option", params = { share = 80 } } },
                 },
-                answer = "c",
-                explain = { key = "ex.chances.share.explain", params = { share = 86 } },
+                answer = "b",
+                explain = { key = "ex.chances.share.explain", params = { share = 78 } },
             },
         },
     },
@@ -327,7 +327,7 @@ return {
     },
     {
         id = "chances.5.014",
-        scene = { hands = { { id = "a", cards = "Jd 6d" }, { id = "b", cards = "Jc 5h" } }, board = "7h 5d As" },
+        scene = { hands = { { id = "a", cards = "4s Ah" }, { id = "b", cards = "Qd 4c" } }, board = "2d 8s Qs" },
         steps = {
             {
                 kind = "choice",
@@ -336,17 +336,17 @@ return {
                     { id = "a", label = { key = "ex.starting_hands.share.option", params = { share = 20 } } },
                     {
                         id = "b",
-                        label = { key = "ex.starting_hands.share.option", params = { share = 50 } },
+                        label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
                         mistake = "math",
                     },
                     {
                         id = "c",
-                        label = { key = "ex.starting_hands.share.option", params = { share = 80 } },
+                        label = { key = "ex.starting_hands.share.option", params = { share = 50 } },
                         mistake = "math",
                     },
                 },
                 answer = "a",
-                explain = { key = "ex.chances.share.explain", params = { share = 23 } },
+                explain = { key = "ex.chances.share.explain", params = { share = 18 } },
             },
         },
     },

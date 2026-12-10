@@ -7,6 +7,8 @@ local family = { id = "starting_hands" }
 
 local ACE, DEUCE = cards.RANK_COUNT - 1, 0
 local SAMPLES = 4000
+-- The texts say how often a hand wins, which is only true when the pot is rarely split.
+local MAX_TIES = 0.06
 
 local function ranks_of(hole)
     local first, second = cards.rank(hole[1]), cards.rank(hole[2])
@@ -134,7 +136,9 @@ local ARCHETYPES = {
 local function duel(rng, archetype)
     local a, b = kit.deal(rng, kit.HOLE_SIZE, kit.HOLE_SIZE)
     if not (kind_of(a) and kind_of(b) and ARCHETYPES[archetype](a, b)) then return nil end
-    return { a = a, b = b, share = odds.sampled(a, b, rng, SAMPLES), archetype = archetype }
+    local share, ties = odds.sampled(a, b, rng, SAMPLES)
+    if ties > MAX_TIES then return nil end
+    return { a = a, b = b, share = share, archetype = archetype }
 end
 
 local function duel_scene(spot)

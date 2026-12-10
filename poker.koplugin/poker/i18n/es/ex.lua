@@ -54,7 +54,8 @@ return {
     ["ex.best_five.explainBoard"] = "{made} con las cinco cartas de la mesa. Tus dos cartas no mejoran esa mano.",
     ["ex.best_five.explainOne"] = "{made}. Usas solo una de tus dos cartas y cuatro de la mesa.",
 
-    ["ex.kickers.ask"] = "Las dos manos son del mismo tipo. ¿Alguna carta rompe el empate? ¿Cuál?",
+    ["ex.kickers.ask"] =
+        "Las dos manos son del mismo tipo. ¿Qué carta le da la victoria a una mano, o empatan?",
     ["ex.kickers.card"] = "{card}",
     ["ex.kickers.none"] = "Ninguna, hay empate",
     ["ex.kickers.explain"] =
@@ -170,15 +171,15 @@ return {
     ["ex.starting_hands.share.ask"] = "¿Aproximadamente qué porcentaje de las veces gana la mano A?",
     ["ex.starting_hands.share.option"] = "Cerca del {share}%",
 
-    ["ex.opening.ask"] = "Todos antes de ti se retiraron. ¿Subes o te retiras?",
+    ["ex.opening.ask"] = "Nadie ha entrado al pozo antes que tú. Según la tabla, ¿subes o te retiras?",
     ["ex.opening.raise"] = "Subir",
     ["ex.opening.fold"] = "Retirarte",
     ["ex.opening.explain.raise"] =
-        "{hand} está entre el {top}% de mejores manos iniciales. Desde {seat}, la tabla de la academia "
-        .. "indica subir con el mejor {share}%. Sube.",
+        "Tu mano es lo bastante fuerte para subir. Solo {top} de cada 100 manos iniciales son tan buenas como "
+        .. "la tuya o mejores. Desde {seat}, la tabla indica subir con las {share} mejores de cada 100. Sube.",
     ["ex.opening.explain.fold"] =
-        "{hand} está entre el {top}% de mejores manos iniciales. Desde {seat}, la tabla indica subir solo "
-        .. "con el mejor {share}%. Retírate.",
+        "Tu mano es demasiado débil para subir. Hay {top} de cada 100 manos iniciales tan buenas como la tuya "
+        .. "o mejores. Desde {seat}, la tabla indica subir solo con las {share} mejores de cada 100. Retírate.",
 
     ["ex.stacks.depth.ask"] = "¿A cuántas ciegas grandes equivalen tus fichas?",
     ["ex.stacks.depth.explain"] =
@@ -187,8 +188,8 @@ return {
     ["ex.stacks.effective.ask"] =
         "Si tú y {seat} juegan esta mano, ¿cuánto puede perder como máximo cada uno frente al otro?",
     ["ex.stacks.effective.explain"] =
-        "Cada uno puede arriesgar hasta {amount} fichas porque esa es la cantidad menor. El resto de las "
-        .. "{other} fichas queda a salvo. Ese es el stack efectivo.",
+        "Contra este rival solo puedes ganar o perder {amount} fichas, la menor cantidad. El resto de las "
+        .. "{other} fichas queda a salvo frente a él. Esa cantidad menor se llama stack efectivo.",
     ["ex.stacks.effectiveBlinds.ask"] = "¿Cuál es el stack efectivo entre tú y {seat}, en ciegas grandes?",
     ["ex.stacks.effectiveBlinds.explain"] =
         "La menor cantidad es de {amount} fichas. Divide entre la ciega grande de {blind} para obtener "
@@ -202,7 +203,7 @@ return {
         "El pozo tiene {pot} fichas. Tu ciega ya está dentro, así que solo añades {call} para llegar a "
         .. "{total}.",
 
-    ["ex.outs.option"] = "Cartas ({count})",
+    ["ex.outs.option"] = "{count} cartas",
     ["ex.outs.flush.ask"] = "¿Cuántas cartas te dan color en la próxima carta?",
     ["ex.outs.flush.explain"] = "Hay 13 cartas de cada palo y ves 4 del tuyo. Quedan {count} para completar tu color.",
     ["ex.outs.straight.ask"] = "¿Cuántas cartas pueden completar tu escalera en la próxima carta?",
@@ -237,8 +238,10 @@ return {
 
     ["ex.chances.turn.ask"] = "Tienes {count} outs y falta una carta. ¿Con qué frecuencia completas tu mano?",
     ["ex.chances.flop.ask"] = "Tienes {count} outs y faltan dos cartas. ¿Con qué frecuencia completas tu mano?",
-    ["ex.chances.find.turn"] = "Falta una carta. ¿Con qué frecuencia completas tu escalera o tu color?",
-    ["ex.chances.find.flop"] = "Faltan dos cartas. ¿Con qué frecuencia completas tu escalera o tu color?",
+    ["ex.chances.find.turn"] =
+        "Te falta una carta para la escalera o el color. Solo sale una más. ¿Cada cuánto sale la que necesitas?",
+    ["ex.chances.find.flop"] =
+        "Te falta una carta para la escalera o el color. Salen dos más. ¿Cada cuánto sale la que necesitas?",
     ["ex.chances.explain.turn"] =
         "Con una carta por salir, usa la regla del 2. Multiplica tus {count} outs por 2 para obtener cerca "
         .. "del {share}%.",
@@ -262,7 +265,8 @@ return {
     ["ex.pot_math.need.explain"] =
         "Divide las {bet} fichas que pagas entre las {total} del pozo final. Debes ganar el {share}% de las "
         .. "veces para quedar igual.",
-    ["ex.pot_math.known.ask"] = "Ganas el {share}% de las veces. ¿Pagas o te retiras?",
+    ["ex.pot_math.known.ask"] =
+        "Ganas el {share}% de las veces. Si pagas, se acaban las apuestas. ¿Pagas o te retiras?",
     ["ex.pot_math.decide.call"] =
         "Tu probabilidad del {share}% supera el {need}% que necesitas, así que te conviene pagar.",
     ["ex.pot_math.decide.fold"] =
@@ -275,7 +279,8 @@ return {
     ["ex.pot_math.draw.fold"] =
         "Multiplica {count} outs por 2 para obtener cerca del {share}%. Quedas por debajo del {need}% que "
         .. "necesitas, así que retírate.",
-    ["ex.pot_math.value.ask"] = "Ganas el {share}% de las veces. ¿Cuál es tu resultado promedio cada vez que pagas?",
+    ["ex.pot_math.value.ask"] =
+        "Ganas el {share}% de las veces y ya no habrá más apuestas. ¿Cuál es tu resultado promedio por pago?",
     ["ex.pot_math.value.win"] = "Ganar {amount}",
     ["ex.pot_math.value.lose"] = "Perder {amount}",
     ["ex.pot_math.value.even"] = "Quedar igual",

@@ -56,7 +56,7 @@ return {
         "{made} with the five cards on the board. Neither of your cards improves that hand.",
     ["ex.best_five.explainOne"] = "{made}. You use one of your two cards and four from the board.",
 
-    ["ex.kickers.ask"] = "Both have the same kind of hand. Which card, if any, breaks the tie?",
+    ["ex.kickers.ask"] = "Both hands are the same kind. Which card in the winning hand decides it, or is it a tie?",
     ["ex.kickers.card"] = "{card}",
     ["ex.kickers.none"] = "None, it's a tie",
     ["ex.kickers.explain"] = "{made} for both players. The first difference is {high} against {low}, so {winner} wins.",
@@ -168,15 +168,15 @@ return {
     ["ex.starting_hands.share.ask"] = "About how often does hand A win?",
     ["ex.starting_hands.share.option"] = "About {share}%",
 
-    ["ex.opening.ask"] = "Everyone before you folded. Raise or fold?",
+    ["ex.opening.ask"] = "Nobody has entered the pot before you. By the chart, raise or fold?",
     ["ex.opening.raise"] = "Raise",
     ["ex.opening.fold"] = "Fold",
     ["ex.opening.explain.raise"] =
-        "{hand} ranks in the top {top}% of starting hands. The academy chart raises the top {share}% from "
-        .. "{seat}, so raise.",
+        "Your hand is good enough to raise. Only {top} out of 100 starting hands are as good as yours or "
+        .. "better. From {seat}, the chart says to raise with the best {share} out of 100. So raise.",
     ["ex.opening.explain.fold"] =
-        "{hand} ranks in the top {top}% of starting hands. The chart raises only the top {share}% from "
-        .. "{seat}, so fold.",
+        "Your hand is too weak to raise. As many as {top} out of 100 starting hands are as good as yours or "
+        .. "better. From {seat}, the chart says to raise only with the best {share} out of 100. So fold.",
 
     ["ex.stacks.depth.ask"] = "How many big blinds are in your stack?",
     ["ex.stacks.depth.explain"] = "Divide your {stack} chips by the big blind of {blind}. That's {count} big blinds.",
@@ -184,8 +184,8 @@ return {
     ["ex.stacks.effective.ask"] =
         "If you and {seat} play this hand, what's the most either of you can lose to the other?",
     ["ex.stacks.effective.explain"] =
-        "You can each put up to {amount} chips at risk because that's the shorter stack. The rest of the "
-        .. "{other} chips stay safe. That's the effective stack.",
+        "Against this player, you can win or lose only {amount} chips, the shorter stack. The rest of the "
+        .. "{other} chips are safe against this player. That smaller amount is called the effective stack.",
     ["ex.stacks.effectiveBlinds.ask"] = "What's the effective stack between you and {seat}, in big blinds?",
     ["ex.stacks.effectiveBlinds.explain"] =
         "The shorter stack has {amount} chips. Divide by the big blind of {blind} to get {count} big blinds.",
@@ -197,7 +197,7 @@ return {
     ["ex.stacks.after.explain"] =
         "The pot has {pot} chips. Your blind is already in, so add just {call} to get {total}.",
 
-    ["ex.outs.option"] = "Cards ({count})",
+    ["ex.outs.option"] = "{count} cards",
     ["ex.outs.flush.ask"] = "How many cards give you a flush on the next card?",
     ["ex.outs.flush.explain"] =
         "There are 13 cards of each suit and you can see 4 of yours. That leaves {count} to make your flush.",
@@ -233,8 +233,10 @@ return {
 
     ["ex.chances.turn.ask"] = "You have {count} outs and one card to come. About how often do you hit?",
     ["ex.chances.flop.ask"] = "You have {count} outs and two cards to come. About how often do you hit?",
-    ["ex.chances.find.turn"] = "One card left. About how often do you complete your straight or flush?",
-    ["ex.chances.find.flop"] = "Two cards left. About how often do you complete your straight or flush?",
+    ["ex.chances.find.turn"] =
+        "You're one card short of a straight or flush. With one card left, about how often do you make it?",
+    ["ex.chances.find.flop"] =
+        "You're one card short of a straight or flush. With two cards left, about how often do you make it?",
     ["ex.chances.explain.turn"] =
         "Use the rule of 2 with one card to come. Multiply your {count} outs by 2 to get about {share}%.",
     ["ex.chances.explain.flop"] =
@@ -255,7 +257,7 @@ return {
     ["ex.pot_math.need.explain"] =
         "Divide the {bet} you pay by the final pot of {total}. You need to win {share}% of the time to break "
         .. "even.",
-    ["ex.pot_math.known.ask"] = "You win {share}% of the time. Call or fold?",
+    ["ex.pot_math.known.ask"] = "You win {share}% of the time. Betting ends if you call. Call or fold?",
     ["ex.pot_math.decide.call"] = "Your {share}% chance is above the {need}% you need, so calling pays.",
     ["ex.pot_math.decide.fold"] = "Your {share}% chance is below the {need}% you need, so fold.",
     ["ex.pot_math.draw.ask"] =
@@ -264,7 +266,8 @@ return {
         "Multiply {count} outs by 2 to get about {share}%. That's above the {need}% you need, so call.",
     ["ex.pot_math.draw.fold"] =
         "Multiply {count} outs by 2 to get about {share}%. That's below the {need}% you need, so fold.",
-    ["ex.pot_math.value.ask"] = "You win {share}% of the time. What's your average result each time you call?",
+    ["ex.pot_math.value.ask"] =
+        "You win {share}% of the time and there's no more betting. What's your average result per call?",
     ["ex.pot_math.value.win"] = "Win {amount}",
     ["ex.pot_math.value.lose"] = "Lose {amount}",
     ["ex.pot_math.value.even"] = "Break even",

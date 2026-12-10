@@ -55,7 +55,7 @@ end
 
 local function step_of(spot, answer)
     local explain = kit.text(EXPLAIN[answer], {
-        hand = combos.class_name(spot.class), seat = view.POSITION_LABELS[spot.seat],
+        seat = view.POSITION_LABELS[spot.seat],
         top = { pct = math.floor(spot.top * 100 + 0.5) / 100 }, share = { pct = OPEN_SHARE[spot.seat] },
     })
     return kit.choice(kit.text("ex.opening.ask"), options_for(answer), answer, explain)
