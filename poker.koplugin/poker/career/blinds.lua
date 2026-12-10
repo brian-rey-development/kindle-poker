@@ -6,24 +6,25 @@ local HANDS_PER_LEVEL = 6
 local FINAL_AVERAGE_BIG_BLINDS = 15
 local ANTE_FROM_LEVEL = 5
 local ANTE_DIVISOR = 10
+local SMALL_BLIND_DIVISOR = 2
 local FINAL_LEVEL_HANDS = 0
 local MANTISSAS = { 1, 1.5, 2, 3, 4, 5, 6, 8 }
-local DECADE = 10
+local NICE_BASE = 10
 
 local function next_nice(value)
-    local decade = DECADE ^ math.floor(math.log10(value))
+    local decade = NICE_BASE ^ math.floor(math.log10(value))
     for _, mantissa in ipairs(MANTISSAS) do
         local candidate = util.round(mantissa * decade)
         if candidate > value then
             return candidate
         end
     end
-    return decade * DECADE
+    return decade * NICE_BASE
 end
 
 local function level_of(index, big_blind, hands)
     return {
-        small_blind = math.floor(big_blind / 2),
+        small_blind = math.floor(big_blind / SMALL_BLIND_DIVISOR),
         big_blind = big_blind,
         ante = index >= ANTE_FROM_LEVEL and math.floor(big_blind / ANTE_DIVISOR) or 0,
         hands = hands,

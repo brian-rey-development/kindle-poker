@@ -16,6 +16,8 @@ local render = require("support/render")
 
 local ASSET_REF = "assets/"
 local DEFAULT_LANGUAGE = "es"
+local ARGS_PER_FLAG = 2
+local USAGE_EXIT_CODE = 1
 local USAGE = "usage: luajit tools/preview.lua [--lang es|en] <outdir>\n"
 
 local function parse_args(args)
@@ -23,14 +25,14 @@ local function parse_args(args)
     local index = 1
     while index <= #args do
         if args[index] == "--lang" then
-            lang, index = args[index + 1], index + 2
+            lang, index = args[index + 1], index + ARGS_PER_FLAG
         else
             out_dir, index = args[index], index + 1
         end
     end
     if not out_dir or (lang ~= "es" and lang ~= "en") then
         io.stderr:write(USAGE)
-        os.exit(1)
+        os.exit(USAGE_EXIT_CODE)
     end
     return lang, out_dir
 end

@@ -1,3 +1,4 @@
+local event_types = require("poker/core/engine/event_types")
 local facts = require("poker/stats/facts")
 local kinds = require("poker/core/engine/kinds")
 local payouts = require("poker/career/payouts")
@@ -83,7 +84,7 @@ local function pay_out(current, venue, placement, hand_number)
         reputation = current.reputation + reputation.for_tournament(venue, placement),
         results = util.append_capped(current.results, result_entry(current, venue, placement, mine), RESULTS_KEPT),
     }
-    if placement == 1 then
+    if placement == payouts.FIRST_PLACE then
         changes.trophies = util.append_capped(current.trophies, { venue_id = venue.id, hand_number = hand_number })
         events[#events + 1] = { type = "trophy_won", venue_id = venue.id }
     end
@@ -94,7 +95,7 @@ end
 local function settle_tournament(current, hand_record, session_events)
     local seated = current.seated
     local venue = seated and venues.get(seated.venue_id)
-    local game_over = record.find_event({ hand_record.events, session_events }, "game_over")
+    local game_over = record.find_event({ hand_record.events, session_events }, event_types.GAME_OVER)
     if not (venue and kinds.is_tournament(venue) and game_over) then
         return current, {}
     end

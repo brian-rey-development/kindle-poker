@@ -1,10 +1,12 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local reducer = require("poker/core/engine/reducer")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
 
 local table_close = {}
 
 local HERO = session.HUMAN_SEAT
-local FOLD = { type = "fold" }
+local FOLD = { type = action_kinds.FOLD }
 local MAX_PLAY_OUT_STEPS = 200
 
 local function play_out(run)
@@ -28,7 +30,7 @@ function table_close.run(run)
     run:annotate(false)
     local entry, result = run.session.seats[HERO], run.result or {}
     return {
-        chips = entry.status == "active" and entry.stack or 0,
+        chips = entry.status == statuses.ACTIVE and entry.stack or 0,
         hands = run.hands,
         placement = result.placement,
         prize = result.prize or 0,

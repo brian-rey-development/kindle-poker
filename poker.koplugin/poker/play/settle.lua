@@ -1,4 +1,5 @@
 local career_record = require("poker/career/record")
+local event_types = require("poker/core/engine/event_types")
 local field_table = require("poker/play/field_table")
 local hand_record = require("poker/stats/hand_record")
 local refill = require("poker/play/refill")
@@ -37,7 +38,7 @@ local function refilled(args, finished, events, field)
 end
 
 local function result_of(session_events, career_events)
-    local over = career_record.find_event({ session_events }, "game_over")
+    local over = career_record.find_event({ session_events }, event_types.GAME_OVER)
     if not over then
         return nil
     end

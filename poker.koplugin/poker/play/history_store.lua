@@ -3,7 +3,7 @@ local util = require("poker/core/util")
 
 local history_store = {}
 
-local VERSION = 1
+local HISTORY_VERSION = 1
 local META_NAME = "history"
 local SHARD_PREFIX = "history_"
 local SHARD_SIZE = 3
@@ -22,7 +22,7 @@ end
 
 local function guarded_load(backend, name)
     local ok, doc = pcall(backend.load, name)
-    if ok and type(doc) == "table" and doc.version == VERSION then
+    if ok and type(doc) == "table" and doc.version == HISTORY_VERSION then
         return doc
     end
 end
@@ -64,7 +64,7 @@ local function remove_shard(self, index)
 end
 
 local function save_meta(self, first, last)
-    return store.guarded_save(self.backend, META_NAME, { version = VERSION, first = first, last = last })
+    return store.guarded_save(self.backend, META_NAME, { version = HISTORY_VERSION, first = first, last = last })
 end
 
 -- The files that exist, as an empty span when the ring has none.
@@ -108,7 +108,7 @@ function History:append(record)
         self.all[#self.all + 1] = record
     end
     return store.guarded_save(self.backend, SHARD_PREFIX .. index,
-        { version = VERSION, records = self.tail }, store.UNSYNCED)
+        { version = HISTORY_VERSION, records = self.tail }, store.UNSYNCED)
 end
 
 -- Oldest first. The full ring is read the first time a screen asks for it.
@@ -165,7 +165,7 @@ function History:reset()
         remove_shard(self, index)
     end
     self.first, self.last, self.tail, self.all = nil, nil, {}, nil
-    return store.guarded_save(self.backend, META_NAME, { version = VERSION, first = 0, last = 0 })
+    return store.guarded_save(self.backend, META_NAME, { version = HISTORY_VERSION, first = 0, last = 0 })
 end
 
 return history_store

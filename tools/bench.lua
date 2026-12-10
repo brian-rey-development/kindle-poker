@@ -9,6 +9,7 @@ local rng = require("poker/core/rng")
 local SEED = 20261209
 local HAND_POOL = 4096
 local CARDS_PER_HAND = 7
+local HEADS_UP, FULL_RING = 1, 5
 local EVAL_ITERATIONS = 3000000
 local RUNS = 3
 local EQUITY_BUDGET_MS = 150
@@ -81,15 +82,18 @@ local function random_opponents(count)
 end
 
 local CASES = {
-    { "preflop vs 1 random", "", random_opponents(1) },
-    { "preflop vs 5 random", "", random_opponents(5) },
-    { "flop vs 1 random", "2c 7d 9h", random_opponents(1) },
-    { "flop vs top-10% range", "2c 7d 9h", { combos.range({ "AA", "KK", "QQ", "JJ", "AKs", "AKo" }) } },
+    { label = "preflop vs 1 random", board = "", opponents = random_opponents(HEADS_UP) },
+    { label = "preflop vs 5 random", board = "", opponents = random_opponents(FULL_RING) },
+    { label = "flop vs 1 random", board = "2c 7d 9h", opponents = random_opponents(HEADS_UP) },
+    {
+        label = "flop vs top-10% range", board = "2c 7d 9h",
+        opponents = { combos.range({ "AA", "KK", "QQ", "JJ", "AKs", "AKo" }) },
+    },
 }
 
 bench_evaluator()
 for _, case in ipairs(CASES) do
-    bench_equity(case[1], case[2], case[3], FULL_BUDGET)
-    bench_equity(case[1], case[2], case[3])
+    bench_equity(case.label, case.board, case.opponents, FULL_BUDGET)
+    bench_equity(case.label, case.board, case.opponents)
 end
 bench_pressure()

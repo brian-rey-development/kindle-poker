@@ -5,10 +5,12 @@ local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local clock = require("poker/core/clock")
 local driver = require("poker/play/driver")
+local event_types = require("poker/core/engine/event_types")
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
 
 local DEFAULT_HANDS = 20000
 local SEATS = 6
@@ -23,6 +25,7 @@ local TILTED_HEAT = 0.5
 local DEFAULT_LEVEL = "normal"
 local DEFAULT_DUEL = "tag/hard,station/easy"
 local SPLIT_BY_MOOD = { tilter = true }
+local DUEL_SIDES = 2
 
 local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--level easy|normal|hard]"
     .. " [--duel [profile/level,profile/level]] [--seed N]"
@@ -37,7 +40,7 @@ local function parse_duel(spec)
     for profile, level in spec:gmatch("(%a+)/(%a+)") do
         sides[#sides + 1] = { profile_id = profile, difficulty = level }
     end
-    assert(#sides == 2, USAGE)
+    assert(#sides == DUEL_SIDES, USAGE)
     return sides
 end
 
@@ -116,7 +119,7 @@ end
 local function duel_roster(_, options)
     local roster = {}
     for seat = 1, SEATS do
-        local side = options.duel[(seat + 1) % 2 + 1]
+        local side = options.duel[(seat + 1) % DUEL_SIDES + 1]
         roster[seat] = {
             seat = seat, name = "Bot " .. seat, profile_id = side.profile_id, difficulty = side.difficulty,
         }
@@ -244,7 +247,7 @@ end
 
 local function reseat(s, roster)
     for seat, entry in ipairs(s.seats) do
-        if entry.status == "open" then
+        if entry.status == statuses.OPEN then
             s = assert(session.seat(s, roster[seat], mode.starting_stack))
         end
     end
@@ -257,7 +260,7 @@ local function restack(s, roster)
     local snapshot = session.snapshot(reseat(s, roster))
     snapshot.over = false
     for _, entry in ipairs(snapshot.seats) do
-        entry.stack, entry.status = mode.starting_stack, "active"
+        entry.stack, entry.status = mode.starting_stack, statuses.ACTIVE
     end
     return assert(session.restore(snapshot))
 end
@@ -270,7 +273,7 @@ local function play_out(s, events, deps)
         s, new_events = driver.bot_turn(s, deps)
         for _, event in ipairs(new_events) do
             events[#events + 1] = event
-            fallbacks = fallbacks + (event.type == "acted" and not event.reason and 1 or 0)
+            fallbacks = fallbacks + (event.type == event_types.ACTED and not event.reason and 1 or 0)
         end
     end
     return s, fallbacks

@@ -1,3 +1,4 @@
+local event_types = require("poker/core/engine/event_types")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
 local tables = require("poker/career/tables")
@@ -7,7 +8,7 @@ local refill = {}
 -- Fills each seat that the events opened, one by one, as long as the session goes on.
 function refill.open_seats(current, events, fill_seat)
     for _, event in ipairs(events) do
-        if event.type == "seat_opened" and not current.over then
+        if event.type == event_types.SEAT_OPENED and not current.over then
             current = fill_seat(current, event.seat)
         end
     end

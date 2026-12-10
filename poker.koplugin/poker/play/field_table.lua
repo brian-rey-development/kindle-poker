@@ -1,7 +1,9 @@
+local event_types = require("poker/core/engine/event_types")
 local field = require("poker/career/field")
 local refill = require("poker/play/refill")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
 local tables = require("poker/career/tables")
 local util = require("poker/core/util")
 
@@ -12,7 +14,7 @@ local HERO = session.HUMAN_SEAT
 local function active_stacks(current)
     local count, chips = 0, 0
     for _, entry in ipairs(current.seats) do
-        if entry.status == "active" then
+        if entry.status == statuses.ACTIVE then
             count, chips = count + 1, chips + entry.stack
         end
     end
@@ -22,7 +24,7 @@ end
 local function busted_characters(current, events)
     local ids = {}
     for _, event in ipairs(events) do
-        local entry = event.type == "eliminated" and event.seat ~= HERO and current.seats[event.seat]
+        local entry = event.type == event_types.ELIMINATED and event.seat ~= HERO and current.seats[event.seat]
         local info = entry and entry.info
         if info and info.character_id then
             ids[#ids + 1] = info.character_id

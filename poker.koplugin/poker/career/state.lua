@@ -135,7 +135,7 @@ end
 
 local function valid_totals(current)
     return is_count(current.bankroll) and is_count(current.peak_bankroll) and is_count(current.hands)
-        and is_count(current.biggest_pot) and is_count(current.day, 1) and is_count(current.reputation)
+        and is_count(current.biggest_pot) and is_count(current.day, calendar.FIRST_DAY) and is_count(current.reputation)
         and is_flag(current.over) and (current.last_stake_day == nil or is_count(current.last_stake_day))
 end
 

@@ -3,6 +3,7 @@ local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local kinds = require("poker/core/engine/kinds")
 local library = require("poker/ai/library")
+local statuses = require("poker/core/engine/statuses")
 local tournament = require("poker/modes/tournament")
 local util = require("poker/core/util")
 local venues = require("poker/career/venues")
@@ -121,7 +122,7 @@ end
 
 local function open_seat(session)
     for _, entry in ipairs(session.seats) do
-        if entry.status == "open" then
+        if entry.status == statuses.OPEN then
             return entry.seat
         end
     end
