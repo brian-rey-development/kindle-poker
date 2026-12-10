@@ -75,13 +75,21 @@ local function stacked_height(items, from)
     return total
 end
 
+local function start_page(pages, current)
+    local last = current[#current]
+    local carried = #current > 1 and last.block.keep_next and table.remove(current)
+    pages[#pages + 1] = current
+    return carried and { carried } or {}
+end
+
 local function paginate(items, available)
     local pages, current, used = {}, {}, 0
     for _, item in ipairs(items) do
         local need = item.h + (#current > 0 and item.before or 0)
         if #current > 0 and used + need > available then
-            pages[#pages + 1] = current
-            current, used, need = {}, 0, item.h
+            current = start_page(pages, current)
+            used = current[1] and current[1].h or 0
+            need = item.h + (#current > 0 and item.before or 0)
         end
         current[#current + 1] = item
         used = used + need

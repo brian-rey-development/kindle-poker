@@ -4,36 +4,36 @@ return {
     ["coach.verdict.mistake"] = "Error",
 
     ["coach.advise.fold"] = "Necesitás ganar {need}% de las veces para que pagar convenga, y ganás {equity}%. "
-        .. "Pagar rinde {evCall} fichas de promedio, así que conviene abandonar.",
+        .. "Pagar rinde {evCall} fichas de promedio, así que conviene no ir.",
     ["coach.advise.call"] = "Necesitás ganar {need}% de las veces para que pagar convenga, y ganás {equity}%. "
         .. "Pagar {toCall} rinde {evCall} fichas de promedio.",
     ["coach.advise.check"] = "Pasar es gratis y ganás {equity}% de las veces. "
         .. "Pasar rinde {evCall} fichas y apostar no mejora eso.",
     ["coach.advise.bet"] = "Ganás {equity}% de las veces. Apostar {amount} rinde {evRaise} fichas contra {evCall} "
         .. "de pasar, "
-        .. "porque se espera que abandonen {foldPct}% de las veces.",
+        .. "porque se espera que no vayan {foldPct}% de las veces.",
     ["coach.advise.raise"] = "Necesitás ganar {need}% de las veces para pagar, y ganás {equity}%. "
         .. "Subir a {amount} rinde {evRaise} fichas contra {evCall} de pagar, "
-        .. "porque se espera que abandonen {foldPct}% de las veces.",
+        .. "porque se espera que no vayan {foldPct}% de las veces.",
 
-    ["coach.review.fold_good"] = "Abandonar estuvo bien. Necesitabas ganar {need}% de las veces para pagar y ganabas "
+    ["coach.review.fold_good"] = "No ir estuvo bien. Necesitabas ganar {need}% de las veces para pagar y ganabas "
         .. "{equity}%, "
         .. "así que pagar rendía {evCall} fichas.",
     ["coach.review.fold_good_free"] = "Podías pasar gratis, pero con {equity}% de equity pasar rendía solo "
         .. "{evCall} fichas, "
         .. "una diferencia mínima.",
-    ["coach.review.fold_bad_call"] = "Abandonaste, pero pagar convenía. Necesitabas ganar {need}% de las veces y "
+    ["coach.review.fold_bad_call"] = "No fuiste, pero pagar convenía. Necesitabas ganar {need}% de las veces y "
         .. "ganabas {equity}%, "
-        .. "así que pagar rendía {evCall} fichas y abandonar 0. Dejaste {lossBb} ciegas grandes de valor.",
-    ["coach.review.fold_bad_check"] = "Podías pasar gratis y abandonaste. Ganabas {equity}% de las veces, "
+        .. "así que pagar rendía {evCall} fichas y no ir 0. Dejaste {lossBb} ciegas grandes de valor.",
+    ["coach.review.fold_bad_check"] = "Podías pasar gratis y no fuiste. Ganabas {equity}% de las veces, "
         .. "así que pasar rendía {evCall} fichas. Dejaste {lossBb} ciegas grandes de valor.",
-    ["coach.review.fold_bad_aggressive"] = "Abandonaste, pero seguir convenía. Ganabas {equity}% de las veces y "
+    ["coach.review.fold_bad_aggressive"] = "No fuiste, pero seguir convenía. Ganabas {equity}% de las veces y "
         .. "subir rendía "
-        .. "{evRaise} fichas contra 0 de abandonar. Dejaste {lossBb} ciegas grandes de valor.",
+        .. "{evRaise} fichas contra 0 de no ir. Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.call_good"] = "Pagar estuvo bien. Necesitabas ganar {need}% de las veces y ganabas {equity}%, "
         .. "así que pagar rendía {evCall} fichas.",
     ["coach.review.call_bad_fold"] = "Pagar costó caro. Necesitabas ganar {need}% de las veces y ganabas {equity}%, "
-        .. "así que pagar rendía {evCall} fichas y abandonar 0. Dejaste {lossBb} ciegas grandes de valor.",
+        .. "así que pagar rendía {evCall} fichas y no ir 0. Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.call_bad_aggressive"] = "Pagar dejó valor sobre la mesa. Ganabas {equity}% de las veces y subir "
         .. "rendía "
         .. "{evRaise} fichas contra {evCall} de pagar. Dejaste {lossBb} ciegas grandes de valor.",
@@ -43,26 +43,26 @@ return {
         .. "apostar rendía "
         .. "{evRaise} fichas contra {evCall} de pasar. Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.bet_good"] = "Apostar {amount} estuvo bien. Ganabas {equity}% de las veces y se esperaba que "
-        .. "abandonaran "
+        .. "no fueran "
         .. "{foldPct}%, así que apostar rendía {evRaise} fichas contra {evCall} de pasar.",
     ["coach.review.bet_bad_check"] = "Apostar {amount} rendía menos que pasar. Ganabas {equity}% de las veces y se "
         .. "esperaba "
-        .. "que abandonaran {foldPct}%, así que apostar rendía {evRaise} fichas contra {evCall} de pasar. "
+        .. "que no fueran {foldPct}%, así que apostar rendía {evRaise} fichas contra {evCall} de pasar. "
         .. "Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.raise_good"] = "Subir a {amount} estuvo bien. Ganabas {equity}% de las veces y se esperaba que "
-        .. "abandonaran "
+        .. "no fueran "
         .. "{foldPct}%, así que subir rendía {evRaise} fichas contra {evCall} de no subir.",
     ["coach.review.raise_bad_fold"] = "Subir a {amount} costó caro. Necesitabas ganar {need}% de las veces para "
         .. "pagar y ganabas "
-        .. "{equity}%, así que subir rendía {evRaise} fichas y abandonar 0. Dejaste {lossBb} ciegas grandes de "
+        .. "{equity}%, así que subir rendía {evRaise} fichas y no ir 0. Dejaste {lossBb} ciegas grandes de "
         .. "valor.",
     ["coach.review.raise_bad_call"] = "Subir a {amount} rendía menos que pagar. Ganabas {equity}% de las veces y se "
         .. "esperaba "
-        .. "que abandonaran {foldPct}%, así que subir rendía {evRaise} fichas contra {evCall} de pagar. "
+        .. "que no fueran {foldPct}%, así que subir rendía {evRaise} fichas contra {evCall} de pagar. "
         .. "Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.raise_bad_check"] = "Subir a {amount} rendía menos que pasar. Ganabas {equity}% de las veces y "
         .. "se esperaba "
-        .. "que abandonaran {foldPct}%, así que subir rendía {evRaise} fichas contra {evCall} de pasar. "
+        .. "que no fueran {foldPct}%, así que subir rendía {evRaise} fichas contra {evCall} de pasar. "
         .. "Dejaste {lossBb} ciegas grandes de valor.",
     ["coach.review.generic"] = "Tu jugada rindió {chosenEv} fichas y la mejor opción rendía {bestEv}.",
 

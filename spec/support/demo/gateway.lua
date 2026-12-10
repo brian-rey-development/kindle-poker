@@ -48,6 +48,10 @@ local function loaders(state)
             return { venue = demo_gateway.venue_by_id(args.venue_id), career = demo_career.career(),
                 characters = characters_of(args.venue_id), by_id = characters_index() }
         end,
+        welcome = function()
+            local first = demo_career.venues()[1]
+            return { career = demo_career.career(), minimum_buy_in = first.buy_in.min, first_venue = first }
+        end,
         session_end = function()
             return { venue = demo_gateway.venue_by_id("central_club"), bought_in = SESSION.bought_in,
                 chips = SESSION.chips, hands = SESSION.hands, bankroll = demo_career.career().bankroll + SESSION.chips,
@@ -79,7 +83,7 @@ local function loaders(state)
         end,
         history = function() return { summaries = demo_career.summaries() } end,
         hand = function() return { record = demo_records.hand_record() } end,
-        settings = function() return { preferences = state.preferences, language = "es" } end,
+        settings = function() return { preferences = state.preferences } end,
     }
 end
 
@@ -88,6 +92,7 @@ local function effects(state)
         sit = function(outcome) return { exit = true, result = { sit = outcome } } end,
         resume = function() return { exit = true, result = { resume = true } } end,
         rest = function() end,
+        welcome_done = function() return { reset = "home" } end,
         accept_stake = function() return { reset = "home" } end,
         decline_stake = function() return { reset = "career_over" } end,
         new_career = function() return { reset = "home" } end,

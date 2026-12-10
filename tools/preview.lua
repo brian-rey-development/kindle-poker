@@ -17,11 +17,11 @@ local render = require("support/render")
 local ASSET_REF = "assets/"
 local out_dir = arg[1]
 if not out_dir then
-    io.stderr:write("usage: luajit tools/preview.lua <outdir> [en]\n")
+    io.stderr:write("usage: luajit tools/preview.lua <outdir>\n")
     os.exit(1)
 end
 
-local t = translator.new(arg[2] or "es")
+local t = translator.new("es")
 
 local function write(path, contents)
     local file = assert(io.open(path, "w"))

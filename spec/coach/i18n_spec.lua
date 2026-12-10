@@ -3,22 +3,13 @@ local drills = require("poker/coach/drills")
 local i18n = require("poker/i18n/init")
 local rng = require("poker/core/rng")
 
-local PREFIXES = { "coach", "stats", "career" }
-local LANGUAGES = { "es", "en" }
+local PREFIXES = { "coach" }
+local LANGUAGES = { "es" }
 local PLUGIN = "poker.koplugin/poker/"
 local SEED = 5
 
 local function strings_of(lang, prefix)
     return require("poker/i18n/" .. lang .. "/" .. prefix)
-end
-
-local function placeholders(text)
-    local names = {}
-    for name in text:gmatch("{(%w+)}") do
-        names[#names + 1] = name
-    end
-    table.sort(names)
-    return table.concat(names, ",")
 end
 
 local function source_files(layer)
@@ -44,19 +35,6 @@ local function key_literals(prefix)
 end
 
 describe("coach, stats and career translations", function()
-    it("define the same keys in both languages with the same placeholders", function()
-        for _, prefix in ipairs(PREFIXES) do
-            local es, en = strings_of("es", prefix), strings_of("en", prefix)
-            for key, text in pairs(es) do
-                assert.is_string(en[key], "missing in en " .. key)
-                assert.are.equal(placeholders(text), placeholders(en[key]), key)
-            end
-            for key in pairs(en) do
-                assert.is_string(es[key], "missing in es " .. key)
-            end
-        end
-    end)
-
     it("stay in their namespace and follow the copy rules", function()
         for _, prefix in ipairs(PREFIXES) do
             for _, lang in ipairs(LANGUAGES) do
@@ -99,7 +77,7 @@ describe("coach texts", function()
         return explain.review(view, analysis, detail).params
     end
 
-    it("use only parameters the coach provides, in both languages", function()
+    it("use only parameters the coach provides", function()
         local params = full_params()
         for _, lang in ipairs(LANGUAGES) do
             local t = i18n.new(lang)

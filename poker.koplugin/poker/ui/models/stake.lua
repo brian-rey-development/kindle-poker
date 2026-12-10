@@ -13,7 +13,7 @@ end
 function stake.page(_, data, t)
     local offer, venue = data.stake, data.venue
     local params = {
-        name = lines.first_name(data.by_id, offer.backer), venue = venue.name, amount = common.money(offer.entry),
+        name = lines.full_name(data.by_id, offer.backer), venue = venue.name, amount = common.money(offer.entry),
         weekday = lines.weekday(t, venue.weekday),
     }
     return {

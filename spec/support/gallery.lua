@@ -163,6 +163,7 @@ function gallery.scenes()
     local groups = {
         home_variants(), venue_variants(), training_variants(), history_variants(), empty_variants(),
         {
+            scene("welcome", "welcome", with_bankroll(load("welcome"), FRESH_BANKROLL)),
             scene("session_end", "session_end", load("session_end")),
             scene("session_end_tournament", "session_end", tournament_end(false)),
             scene("session_end_forfeit", "session_end", tournament_end(true)),

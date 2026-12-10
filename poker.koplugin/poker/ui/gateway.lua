@@ -7,6 +7,7 @@ local gateway = {}
 
 local HERO_SEAT = 1
 local HISTORY_LIMIT = 60
+local WELCOMED = "welcomed"
 
 -- Screens get a character as the player can know it. The nickname, the profile and the difficulty
 -- stay behind, so no model can show them even by mistake.
@@ -90,6 +91,10 @@ local function home_loaders(deps)
             return { venue = venues.get(args.venue_id), career = game:career(),
                 characters = public_characters(library.for_venue(args.venue_id)), by_id = characters_by_id(library) }
         end,
+        welcome = function()
+            return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all()),
+                first_venue = venues.all()[1] }
+        end,
         session_end = function() return session_end_data(deps) end,
         stake = function() return stake_data(deps) end,
         career_over = function()
@@ -97,7 +102,7 @@ local function home_loaders(deps)
                 minimum_buy_in = cheapest_buy_in(venues.all()) }
         end,
         hall = function() return { careers = game:hall_entries(), characters = characters_by_id(library) } end,
-        settings = function() return { preferences = game:preferences(), language = deps.language } end,
+        settings = function() return { preferences = game:preferences() } end,
     }
 end
 
@@ -155,6 +160,10 @@ local function effects(deps)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
         set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
+        welcome_done = function()
+            game:set_preference(WELCOMED, true)
+            return { reset = "home" }
+        end,
         rest = function() game:rest() end,
         accept_stake = function()
             game:accept_stake()

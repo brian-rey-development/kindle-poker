@@ -5,7 +5,7 @@ local page_layout = require("poker/ui/page_layout")
 local render = require("support/render")
 
 local MAX_TEXT_SIZES = 3
-local TRANSLATORS = { es = translator.new("es"), en = translator.new("en") }
+local TRANSLATORS = { es = translator.new("es") }
 
 local function overlaps(a, b)
     return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h

@@ -34,7 +34,7 @@ function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
         game = self.game, library = library, venues = venues, drills = drills, metrics = metrics, t = self.t,
-        language = self.language, new_rng = function()
+        new_rng = function()
             seed = seed + SEED_STEP
             return rng.new(seed)
         end,
@@ -53,9 +53,15 @@ function App:show_hub(start)
     if not screen then error(err and err.code or "hub") end
 end
 
+local function needs_welcome(current)
+    local career = current:career()
+    return career.hands == 0 and career.day == 1 and current:preferences().welcomed == false
+end
+
 function App:default_start()
     if self.game:is_over() then return "career_over" end
-    return staking.is_offered(self.game:career()) and "stake" or HOME
+    if staking.is_offered(self.game:career()) then return "stake" end
+    return needs_welcome(self.game) and "welcome" or HOME
 end
 
 function App:play(run)
@@ -93,9 +99,12 @@ end
 -- env carries the storage, the clock and the language, so the same code runs on the device and in the specs.
 function App.open(env)
     env = env or platform_env()
-    local self = setmetatable({ t = i18n.new(env.language), language = env.language }, App)
+    local self = setmetatable({ t = i18n.new(env.language) }, App)
     self.game = game.new({ storage = env.storage, clock = env.clock, seed = env.seed })
     self:show_hub(self:default_start())
+    if self.game.recovered_from_damage and self.game:recovered_from_damage() then
+        guard.say(self.t, "ui.app.recovered")
+    end
     if self.game.save_error then guard.say(self.t, "ui.app.save_failed") end
     return self
 end

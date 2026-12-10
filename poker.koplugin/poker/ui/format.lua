@@ -9,6 +9,7 @@ local CENTS_PER_UNIT = 100
 local PERCENT_SCALE = 100
 local RANK_LABELS = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" }
 local SUIT_LETTERS = { "c", "d", "h", "s" }
+local MAX_INITIAL_LETTERS = 6
 
 local function group_thousands(digits)
     local out = digits
@@ -71,8 +72,63 @@ function format.card_text(card)
     return format.rank_label(card) .. format.suit_letter(card)
 end
 
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+local SURNAME_FIRST = { Jung = true, Seo = true, Cheng = true, Chua = true }
+
+local function given_and_family(name)
+    local given, family = name:match("^(%S+)%s+(.+)$")
+    return given or name, family
+end
+
+local function with_initials(name, length)
+    local given, family = given_and_family(name)
+    if SURNAME_FIRST[given] or not family then return name end
+    local prefix = family:match("^" .. string.rep(UTF8_CHAR, length))
+    if not prefix or prefix == family then return name end
+    return given .. " " .. prefix .. "."
+end
+
 function format.first_name(name)
-    return name:match("^%S+") or name
+    local given = given_and_family(name)
+    return SURNAME_FIRST[given] and name or given
+end
+
+local function group_by_short(roster)
+    local groups = {}
+    for _, info in ipairs(roster) do
+        local short = format.first_name(info.name)
+        groups[short] = groups[short] or {}
+        table.insert(groups[short], info)
+    end
+    return groups
+end
+
+local function distinct(labels)
+    local seen = {}
+    for _, label in ipairs(labels) do
+        if seen[label] then return false end
+        seen[label] = true
+    end
+    return true
+end
+
+local function disambiguate(group, out)
+    local labels = {}
+    for length = 1, MAX_INITIAL_LETTERS do
+        labels = {}
+        for index, info in ipairs(group) do labels[index] = with_initials(info.name, length) end
+        if distinct(labels) then break end
+    end
+    for index, info in ipairs(group) do out[info.seat] = labels[index] end
+end
+
+-- The short name of each seated player, unique at the table. roster is a list of { seat, name }.
+function format.table_names(roster)
+    local out = {}
+    for short, group in pairs(group_by_short(roster)) do
+        if #group == 1 then out[group[1].seat] = short else disambiguate(group, out) end
+    end
+    return out
 end
 
 return format

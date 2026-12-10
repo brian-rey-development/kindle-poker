@@ -19,7 +19,7 @@ ui_env.t = i18n.new("es")
 function ui_env.gateway(game)
     return gateway.new({
         game = game, library = library, venues = venues, drills = drills, metrics = metrics, t = ui_env.t,
-        language = "es", new_rng = function() return rng.new(DRILL_SEED) end,
+        new_rng = function() return rng.new(DRILL_SEED) end,
     })
 end
 

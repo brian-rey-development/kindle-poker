@@ -22,10 +22,7 @@ end
 
 local function name_of(t, record, seat, hero_seat)
     if seat == hero_seat then return t("ui.hand.you") end
-    for _, info in ipairs(record.roster or {}) do
-        if info.seat == seat then return format.first_name(info.name) end
-    end
-    return t("ui.seat.unknown")
+    return format.table_names(record.roster or {})[seat] or t("ui.seat.unknown")
 end
 
 local function action_line(t, record, hero_seat, action)
