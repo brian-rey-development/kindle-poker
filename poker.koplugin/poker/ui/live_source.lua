@@ -1,18 +1,13 @@
+local view = require("poker/core/engine/view")
+
 local live_source = {}
 
 local LiveSource = {}
 LiveSource.__index = LiveSource
 
--- A bot's reason for an action is for the engine log only, so no screen ever receives it.
 local function public_events(events)
     local out = {}
-    for index, event in ipairs(events) do
-        local copy = {}
-        for key, value in pairs(event) do
-            if key ~= "reason" then copy[key] = value end
-        end
-        out[index] = copy
-    end
+    for index, event in ipairs(events) do out[index] = view.public_event(event) end
     return out
 end
 

@@ -1,7 +1,7 @@
 local actions = require("poker/ui/presenter/actions")
 local common = require("poker/ui/models/common")
-local event_types = require("poker/core/engine/event_types")
 local format = require("poker/ui/format")
+local hand_log = require("poker/core/engine/hand_log")
 local replay = require("poker/stats/replay")
 local seats = require("poker/ui/presenter/seats")
 local session_engine = require("poker/core/engine/session")
@@ -12,7 +12,6 @@ local view = require("poker/core/engine/view")
 local presenter = {}
 
 local HERO_SEAT = session_engine.HUMAN_SEAT
-local POSITION_ORDER = { "btn", "sb", "bb", "utg", "mp", "co" }
 
 local function position_labels(state)
     local button = state.players[state.button]
@@ -38,16 +37,6 @@ local function context(session, state, settings, turn)
         over = state.to_act == nil, pot_total = total_pot(state),
         names = format.seat_names(session.roster or {}, HERO_SEAT, settings.t("ui.hero.name")),
     }
-end
-
-local function awarded_total(log)
-    local total, found = 0, false
-    for _, event in ipairs(log or {}) do
-        if event.type == event_types.POT_AWARDED then
-            total, found = total + event.amount, true
-        end
-    end
-    return found and total or nil
 end
 
 local function result_status(ctx)
@@ -94,14 +83,14 @@ local function header_model(ctx)
 end
 
 local function pot_model(ctx)
-    local awarded = ctx.over and awarded_total(ctx.state.log) or nil
+    local awarded = ctx.over and hand_log.awarded_total(ctx.state.log or {}) or nil
     local pot = awarded or ctx.pot_total
     return pot, ctx.fmt(pot)
 end
 
 local function positions_help(ctx)
     local out = {}
-    for index, id in ipairs(POSITION_ORDER) do
+    for index, id in ipairs(view.POSITION_ORDER) do
         local label = view.POSITION_LABELS[id]
         local prefix = "ui.table.position." .. label:lower()
         out[index] = { label = label, title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
