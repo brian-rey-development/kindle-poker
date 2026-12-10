@@ -11,6 +11,7 @@ local MAX_FULL_STRIPS = 2
 local PROMPT_LINES = 4
 local EXPLAIN_LINES = 7
 local OPTION_PREFIX = "opt:"
+local NEXT_WEIGHT = 1.4
 
 function drill_model.initial(args)
     return { phase = "question", done = args.done or 0, correct = args.correct or 0 }
@@ -114,7 +115,7 @@ end
 local function footer_of(t)
     return {
         { label = t("ui.drill.leave"), style = "outline", weight = 1, go = { back = true } },
-        { label = t("ui.drill.next"), style = "filled", weight = 1.4, id = "next" },
+        { label = t("ui.drill.next"), style = "filled", weight = NEXT_WEIGHT, id = "next" },
     }
 end
 

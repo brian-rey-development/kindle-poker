@@ -24,10 +24,14 @@ local function public_characters(list)
     return out
 end
 
+-- A screen names only a few characters, so each one is resolved the first time it is asked for.
 local function characters_by_id(library, lang)
-    local out = {}
-    for _, character in ipairs(library.all(lang)) do out[character.id] = public_character(character) end
-    return out
+    return setmetatable({}, { __index = function(known, id)
+        local character = library.get(id, lang)
+        if not character then return nil end
+        known[id] = public_character(character)
+        return known[id]
+    end })
 end
 
 -- The game saves the venue name of the day it was written, so the screens take it from the venue instead.
@@ -182,15 +186,25 @@ local function hand_data(deps, args)
         venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
 end
 
+-- The screens keep summaries and numbers, never the records, so the ring is given back once they are built.
+local function from_ring(game, build)
+    local data = build(game:records())
+    game:release_history()
+    return data
+end
+
 local function history_loaders(deps)
     local game = deps.game
     return {
         stats = function()
-            local records = game:records()
-            return { metrics = deps.metrics.compute(records, HERO_SEAT), nets = nets_oldest_first(records) }
+            return from_ring(game, function(records)
+                return { metrics = deps.metrics.compute(records, HERO_SEAT), nets = nets_oldest_first(records) }
+            end)
         end,
         history = function()
-            return { summaries = summaries_of(game:records(), game), venues = deps.venues.all(deps.language) }
+            return from_ring(game, function(records)
+                return { summaries = summaries_of(records, game), venues = deps.venues.all(deps.language) }
+            end)
         end,
         hand = function(args) return hand_data(deps, args) end,
     }

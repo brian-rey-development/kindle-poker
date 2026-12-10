@@ -8,6 +8,7 @@ local stake = {}
 
 local GAP = build.GAP
 local EXAMPLE_MULTIPLE = 10
+local ACCEPT_WEIGHT = 1.3
 local OWN_STAKE = 0
 
 function stake.initial()
@@ -71,7 +72,8 @@ function stake.page(_, data, t)
         ),
         footer = {
             { label = t("ui.stake.decline"), style = "outline", weight = 1, go = { effect = "decline_stake" } },
-            { label = t("ui.stake.accept"), style = "filled", weight = 1.3, go = { effect = "accept_stake" } },
+            { label = t("ui.stake.accept"), style = "filled", weight = ACCEPT_WEIGHT,
+                go = { effect = "accept_stake" } },
         },
     }
 end

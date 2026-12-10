@@ -1,6 +1,7 @@
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local kinds = require("poker/core/engine/kinds")
 local ladder = require("poker/career/ladder")
 local lines = require("poker/ui/models/lines")
 local staking = require("poker/career/staking")
@@ -8,7 +9,7 @@ local staking = require("poker/career/staking")
 local rows = {}
 
 local function detail_of(t, career, venue)
-    if not ladder.is_tournament(venue) then
+    if not kinds.is_tournament(venue) then
         return t("ui.home.row.cash", { stakes = common.stakes(venue), low = format.money(venue.buy_in.min) })
     end
     local days = calendar.days_until(venue, career.day)

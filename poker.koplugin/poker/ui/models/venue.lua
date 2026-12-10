@@ -2,16 +2,18 @@ local build = require("poker/ui/models/blocks")
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local kinds = require("poker/core/engine/kinds")
+local ladder = require("poker/career/ladder")
 local lines = require("poker/ui/models/lines")
 local payouts = require("poker/career/payouts")
 local staking = require("poker/career/staking")
 local tables = require("poker/career/tables")
 local util = require("poker/core/util")
-local ladder = require("poker/career/ladder")
 
 local venue_model = {}
 
 local NAMES_SHOWN = 3
+local STAKED_LINES = 3
 local GAP = build.GAP
 
 function venue_model.limits(venue, bankroll)
@@ -75,7 +77,7 @@ local function cash_facts(t, venue)
 end
 
 local function fact_blocks(t, venue)
-    local more = ladder.is_tournament(venue) and tournament_facts(t, venue) or cash_facts(t, venue)
+    local more = kinds.is_tournament(venue) and tournament_facts(t, venue) or cash_facts(t, venue)
     return common.append({ build.fact(t("ui.venue.blinds"), common.stakes(venue), GAP.CLOSE) }, more)
 end
 
@@ -120,7 +122,7 @@ local function buy_in_blocks(t, data, state, limits)
             missing = format.money(limits.low - data.career.bankroll), bankroll = format.money(data.career.bankroll),
         }), GAP.GROUP, { bold = true }) }
     end
-    local label_key = ladder.is_tournament(data.venue) and "ui.venue.entry" or "ui.venue.buy_in"
+    local label_key = kinds.is_tournament(data.venue) and "ui.venue.entry" or "ui.venue.buy_in"
     local body = limits.fixed and fixed_entry_blocks(t, data, state) or { stepper_block(t, data, state, limits) }
     return common.append({ build.small(t(label_key), GAP.BLOCK, { keep_next = true }) }, body)
 end
@@ -151,7 +153,7 @@ end
 
 local function staked_blocks(t, data)
     local name = lines.full_name(data.by_id, data.career.stake.backer)
-    return { build.text(t("ui.venue.staked_entry", { name = name }), GAP.BLOCK, { max_lines = 3 }) }
+    return { build.text(t("ui.venue.staked_entry", { name = name }), GAP.BLOCK, { max_lines = STAKED_LINES }) }
 end
 
 local function invited_blocks(t, data)
@@ -172,7 +174,7 @@ local function footer_of(t, data, state, limits)
     local label = t("ui.venue.sit", { amount = format.money(state.amount) })
     if is_staked(data) then
         label = t("ui.venue.enter_staked")
-    elseif ladder.is_tournament(data.venue) then
+    elseif kinds.is_tournament(data.venue) then
         label = t("ui.venue.enter", { amount = format.money(state.amount) })
     end
     return { { id = "sit", label = label, style = "filled", size = "l" } }
@@ -180,7 +182,7 @@ end
 
 function venue_model.page(state, data, t)
     local venue, limits = data.venue, venue_model.limits(data.venue, data.career.bankroll)
-    local kind_key = ladder.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
+    local kind_key = kinds.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
     local blocks = {
         { kind = "heading", text = venue.name, sub = t(kind_key) },
         { kind = "picture", illustration = venue.id },

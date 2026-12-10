@@ -53,20 +53,43 @@ local function title_room(canvas, l, block, variant, width)
     return width - gap - chevron_room(l, variant) - badge_room(canvas, l, block), trail_w
 end
 
-local function measure(canvas, l, block, full_width, variant)
+local function row_height(l, block, content)
+    local tall = card_count(block) > 0 and l.cards.mini.h + 2 * l.px(ROW_PAD) or 0
+    return math.max(util.min_height(l, ROW_MIN), content + 2 * l.px(ROW_PAD), tall)
+end
+
+local function room_of(canvas, l, block, full_width, variant)
     local lead = lead_room(l, block)
     local width = full_width - lead
     local room, trail_w = title_room(canvas, l, block, variant, width)
-    local title = util.wrap(canvas, block.title, l.text.m, not block.dim, room, TITLE_LINES)
+    return { lead = lead, title_room = room, detail_room = width - chevron_room(l, variant), trail_w = trail_w }
+end
+
+local function measure(canvas, l, block, full_width, variant)
+    local room = room_of(canvas, l, block, full_width, variant)
+    local title = util.wrap(canvas, block.title, l.text.m, not block.dim, room.title_room, TITLE_LINES)
     local detail = block[variant.detail]
-    local sub = detail and util.wrap(canvas, detail, l.text.s, false, width - chevron_room(l, variant), DETAIL_LINES)
-        or {}
+    local sub = detail and util.wrap(canvas, detail, l.text.s, false, room.detail_room, DETAIL_LINES) or {}
     local title_h, sub_h = util.line_height(l.text.m), util.line_height(l.text.s)
     local content = #title * title_h + #sub * sub_h
-    local tall = card_count(block) > 0 and l.cards.mini.h + 2 * l.px(ROW_PAD) or 0
-    local h = math.max(util.min_height(l, ROW_MIN), content + 2 * l.px(ROW_PAD), tall)
-    return h, { title = title, sub = sub, title_h = title_h, sub_h = sub_h, content = content, title_room = room,
-        lead = lead, trail_w = trail_w }
+    return row_height(l, block, content), { title = title, sub = sub, title_h = title_h, sub_h = sub_h,
+        content = content, title_room = room.title_room, lead = room.lead, trail_w = room.trail_w }
+end
+
+-- A text that fits its room whole is one line, which saves wrapping it word by word.
+local function line_count(canvas, text, size, bold, width, max_lines)
+    if not text:find("%S") then return 0 end
+    if not text:find("\n", 1, true) and canvas:measure(text, size, bold) <= width then return 1 end
+    return #util.wrap(canvas, text, size, bold, width, max_lines)
+end
+
+-- The height measure gives, without the lines a row only needs when it is painted.
+local function height(canvas, l, block, full_width, variant)
+    local room = room_of(canvas, l, block, full_width, variant)
+    local detail = block[variant.detail]
+    local sub = detail and line_count(canvas, detail, l.text.s, false, room.detail_room, DETAIL_LINES) or 0
+    local title = line_count(canvas, block.title, l.text.m, not block.dim, room.title_room, TITLE_LINES)
+    return row_height(l, block, title * util.line_height(l.text.m) + sub * util.line_height(l.text.s))
 end
 
 local function paint_thumb(canvas, l, block, rect)
@@ -132,6 +155,7 @@ end
 local function handler(variant)
     return {
         measure = function(canvas, l, block, width) return measure(canvas, l, block, width, variant) end,
+        height = function(canvas, l, block, width) return height(canvas, l, block, width, variant) end,
         paint = function(canvas, l, block, rect, prep) paint(canvas, l, block, rect, prep, variant) end,
         controls = controls,
     }

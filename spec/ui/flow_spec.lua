@@ -147,15 +147,24 @@ describe("refresh policy", function()
     end)
 
     it("keeps far apart zones as separate regions", function()
-        local far = { x = 100, y = 0, w = 10, h = 10 }
-        assert.are.same({ box, far }, refresh.regions({ box, far }))
+        local top = { x = 0, y = 0, w = 400, h = 200 }
+        local bottom = { x = 0, y = 600, w = 400, h = 200 }
+        assert.are.same({ top, bottom }, refresh.regions({ top, bottom }))
     end)
 
-    it("merges zones only when the box is at most 1.3 times their area", function()
+    it("merges zones when one box costs less than two updates", function()
         local a, b = { x = 0, y = 0, w = 10, h = 10 }, { x = 10, y = 0, w = 10, h = 10 }
         assert.are.same({ { x = 0, y = 0, w = 20, h = 10 } }, refresh.regions({ a, b }))
-        local shifted = { x = 10, y = 4, w = 10, h = 10 }
-        assert.are.same({ a, shifted }, refresh.regions({ a, shifted }))
+    end)
+
+    it("never sends more than two regions and merges the closest first", function()
+        local top = { x = 0, y = 0, w = 400, h = 100 }
+        local near = { x = 0, y = 110, w = 400, h = 100 }
+        local bottom = { x = 0, y = 700, w = 400, h = 100 }
+        assert.are.same({ { x = 0, y = 0, w = 400, h = 210 }, bottom }, refresh.regions({ top, near, bottom }))
+        local scattered = {}
+        for index = 0, 5 do scattered[#scattered + 1] = { x = index * 100, y = index * 130, w = 50, h = 50 } end
+        assert.is_true(#refresh.regions(scattered) <= 2)
     end)
 
     it("flashes on a full request and not at the end of a hand", function()
@@ -182,7 +191,8 @@ describe("refresh policy", function()
     end)
 
     it("names the zones that changed between two frames", function()
-        local zones = refresh.changed_zones(model_of(FRAMES[1]), model_of(FRAMES[2]))
+        local before, after = model_of(FRAMES[1]), model_of(FRAMES[2])
+        local zones = refresh.diff(refresh.zone_signatures(before), refresh.zone_signatures(after))
         assert.are.same({ "bottom", "hero", "pot", "seat:2", "seat:5" }, zones)
     end)
 end)

@@ -103,6 +103,24 @@ describe("portrait blitting on the device", function()
         assert.are.equal(1, log.freed)
     end)
 
+    it("keeps at most 64 images and frees the one used longest ago first", function()
+        local log = { decodes = 0 }
+        package.loaded["ui/renderimage"] = { renderImageFile = function()
+            log.decodes = log.decodes + 1
+            return fake_image(log)
+        end }
+        local bb = { blitFrom = function() end }
+        local function show(side) assert.is_true(portraits.blit(bb, "ch_001", { x = 0, y = 0, w = side, h = side })) end
+        for side = 1, 64 do show(side) end
+        show(1)
+        show(65)
+        assert.are.equal(1, log.freed)
+        show(1)
+        assert.are.equal(65, log.decodes)
+        show(2)
+        assert.are.equal(66, log.decodes)
+    end)
+
     it("falls back to no image when the file is missing, the decoder fails or the id is odd", function()
         local bb = { blitFrom = function() error("must not blit") end }
         package.loaded["ui/renderimage"] = { renderImageFile = function() return nil end }

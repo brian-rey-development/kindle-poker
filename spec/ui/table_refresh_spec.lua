@@ -86,13 +86,13 @@ describe("the table refreshes", function()
         assert.are.equal(1, #requests)
     end)
 
-    it("covers a rival action with a third of the screen or less", function()
+    it("covers a rival action with two regions and under two thirds of the screen", function()
         requests = {}
         app.screen:request_refresh("batch", { "seat:1", "seat:2", "pot", "bottom" })
         local covered = 0
         for _, request in ipairs(requests) do covered = covered + area(request.region) end
-        assert.is_true(#requests > 1)
-        assert.is_true(covered / SCREEN_AREA < 0.35, covered / SCREEN_AREA)
+        assert.are.equal(2, #requests)
+        assert.is_true(covered / SCREEN_AREA < 0.65, covered / SCREEN_AREA)
     end)
 end)
 

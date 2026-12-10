@@ -6,6 +6,8 @@ local format = require("poker/ui/format")
 local career_over = {}
 
 local GAP = build.GAP
+local HALL_WEIGHT = 1.2
+local RESTART_WEIGHT = 1.4
 
 function career_over.initial()
     return {}
@@ -38,8 +40,8 @@ function career_over.page(_, data, t)
             build.fact(t("ui.over.buster"), buster_value(t, data)),
         },
         footer = {
-            { label = t("ui.over.hall"), style = "outline", weight = 1.2, go = common.go("hall") },
-            { label = t("ui.over.restart"), style = "filled", weight = 1.4, go = { effect = "new_career" } },
+            { label = t("ui.over.hall"), style = "outline", weight = HALL_WEIGHT, go = common.go("hall") },
+            { label = t("ui.over.restart"), style = "filled", weight = RESTART_WEIGHT, go = { effect = "new_career" } },
         },
     }
 end

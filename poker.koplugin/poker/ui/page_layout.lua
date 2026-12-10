@@ -30,14 +30,31 @@ function page_layout.compute(options)
     }
 end
 
+-- Pagination needs every height. A block with a height function gives it without the lines that only a
+-- visible block needs, and those are made when the block is placed.
+local function measure_item(canvas, l, block)
+    local handler = assert(blocks[block.kind], "unknown block " .. tostring(block.kind))
+    local item = { block = block, handler = handler, before = l.px(block.before or 0) }
+    if handler.height then
+        item.h = handler.height(canvas, l, block, l.content_width)
+    else
+        item.h, item.prep = handler.measure(canvas, l, block, l.content_width)
+    end
+    return item
+end
+
 local function measure_all(canvas, l, page)
     local items = {}
-    for index, block in ipairs(page.blocks) do
-        local handler = assert(blocks[block.kind], "unknown block " .. tostring(block.kind))
-        local h, prep = handler.measure(canvas, l, block, l.content_width)
-        items[index] = { block = block, handler = handler, h = h, prep = prep, before = l.px(block.before or 0) }
-    end
+    for index, block in ipairs(page.blocks) do items[index] = measure_item(canvas, l, block) end
     return items
+end
+
+local function prepared(canvas, l, item)
+    if item.prep == nil and item.handler.height then
+        local _, prep = item.handler.measure(canvas, l, item.block, l.content_width)
+        item.prep = prep
+    end
+    return item.prep
 end
 
 -- Measuring wraps every text of the page, and turning a page or repainting changes none of it. A page
@@ -116,7 +133,7 @@ local function split_pages(l, items, page, dock_h)
     return paginate(items, paged.body.h), paged
 end
 
-local function place(items, body, anchor)
+local function place(canvas, l, items, body, anchor)
     local placed, y, anchored = {}, body.y, false
     for index, item in ipairs(items) do
         if index > 1 then y = y + item.before end
@@ -124,7 +141,7 @@ local function place(items, body, anchor)
             anchored = true
             y = math.max(y, body.y + body.h - stacked_height(items, index) + item.before)
         end
-        placed[index] = { block = item.block, handler = item.handler, prep = item.prep,
+        placed[index] = { block = item.block, handler = item.handler, prep = prepared(canvas, l, item),
             rect = { x = body.x, y = y, w = body.w, h = item.h } }
         y = y + item.h
     end
@@ -184,7 +201,7 @@ function page_layout.arrange(canvas, l, page, index, labels)
     local measure = measurements(canvas, l, page)
     local pages, zone = split_pages(l, measure.items, page, measure.dock_h)
     local current = util.clamp(index or metrics.FIRST_PAGE, metrics.FIRST_PAGE, math.max(#pages, 1))
-    local placed = place(pages[current], zone.body, #pages == 1)
+    local placed = place(canvas, l, pages[current], zone.body, #pages == 1)
     if zone.dock then placed[#placed + 1] = { block = page.dock, handler = dock_handler(page), rect = zone.dock } end
     local chrome, extra = chrome_of(l, page, zone, labels, current, #pages)
     return { items = placed, controls = collect_controls(l, placed, extra), pages = #pages, index = current,

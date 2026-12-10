@@ -1,5 +1,4 @@
 local demo_gateway = require("support/demo/gateway")
-local ladder = require("support/ladder")
 local pages = require("support/pages")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
@@ -119,21 +118,10 @@ describe("session end redesign", function()
 end)
 
 describe("session end over a real game", function()
-    local function stand_up(game, hands)
-        local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
-        local policy = play_env.policy(3, "mixed")
-        for _ = 1, hands do
-            play_env.play_hand(run, policy)
-            if run:is_over() or not run:next_hand() then break end
-        end
-        game:close_table(run)
-        return run.run_id
-    end
-
     it("keeps the run id of the session and only the hands of that run", function()
         local game = play_env.new_game(play_env.backend(20000))
-        local first = stand_up(game, 3)
-        local second = stand_up(game, 2)
+        local first = ui_env.stand_up(game, 3)
+        local second = ui_env.stand_up(game, 2)
         assert.are_not.equal(first, second)
         assert.are.equal(second, game:last_session().run_id)
         local data = ui_env.gateway(game).load("session_end")

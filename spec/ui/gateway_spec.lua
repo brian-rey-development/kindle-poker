@@ -21,6 +21,35 @@ describe("the gateway over a real game", function()
         end
     end)
 
+    it("looks characters up by id and never merges the whole library for a screen", function()
+        local real = require("poker/ai/library")
+        local counting = setmetatable({ all = function() error("the whole library was merged") end },
+            { __index = real })
+        local env = ui_env.for_language("en")
+        local lean = require("poker/ui/gateway").new({
+            game = game, library = counting, venues = env.venues, drills = require("poker/coach/drills"),
+            metrics = require("poker/stats/metrics"), t = env.t, language = "en",
+        })
+        for _, name in ipairs({ "home", "session_end", "hall", "career_over" }) do
+            assert.is_not_nil(lean.load(name))
+        end
+        ui_env.reset()
+        local by_id = lean.load("home").by_id
+        assert.is_string(by_id.ch_001.name)
+        assert.is_nil(by_id.ch_001.nickname)
+        assert.is_nil(by_id.nobody)
+    end)
+
+    it("gives the history ring back once the stats and history screens are built", function()
+        local released = 0
+        local release = game.release_history
+        game.release_history = function(self) released = released + 1; return release(self) end
+        api.load("stats")
+        api.load("history")
+        game.release_history = nil
+        assert.are.equal(2, released)
+    end)
+
     it("shows the session that just ended, with the bankroll as it is now", function()
         local page = ui_env.page(api, "session_end")
         local values = {}

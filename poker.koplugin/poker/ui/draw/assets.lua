@@ -1,5 +1,6 @@
 local assets = {}
 
+local MAX_IMAGES = 64
 local PLUGIN_DIR = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("/ui/draw/assets%.lua$", "")
 
 assets.BITMAP = {
@@ -40,9 +41,25 @@ local function exists(source, id)
     return source.present[path]
 end
 
+local function renew(order, key)
+    for index, other in ipairs(order) do
+        if other == key then table.remove(order, index) break end
+    end
+    order[#order + 1] = key
+end
+
+local function free_image(source, key)
+    local image = source.images[key]
+    source.images[key] = nil
+    if image then image:free() end
+end
+
+-- The least recently blitted image goes first, so a screen that shows many portraits never holds them all.
 local function image_for(source, path, width, height)
     local key = path .. ":" .. width .. "x" .. height
     if source.images[key] == nil then source.images[key] = decode(source.spec, path, width, height) end
+    renew(source.order, key)
+    if #source.order > MAX_IMAGES then free_image(source, table.remove(source.order, 1)) end
     return source.images[key]
 end
 
@@ -59,14 +76,12 @@ local function blit(source, bb, id, box)
 end
 
 local function clear(source)
-    for _, image in pairs(source.images) do
-        if image then image:free() end
-    end
-    source.images = {}
+    for key in pairs(source.images) do free_image(source, key) end
+    source.order = {}
 end
 
 function assets.new(spec)
-    local source = { spec = spec, root = PLUGIN_DIR .. "/" .. spec.dir, images = {}, present = {} }
+    local source = { spec = spec, root = PLUGIN_DIR .. "/" .. spec.dir, images = {}, order = {}, present = {} }
     return {
         exists = function(id) return exists(source, id) end,
         blit = function(bb, id, box) return blit(source, bb, id, box) end,

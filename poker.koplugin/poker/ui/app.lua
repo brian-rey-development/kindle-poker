@@ -95,14 +95,16 @@ end
 
 -- The language is picked once the game has loaded its preferences. Text caches hold strings of the old language.
 function App:apply_language()
-    self.language = i18n.resolve(self.game:preferences().language, self.koreader_language)
+    local preference = self.game:preferences().language
+    language.use(preference)
+    self.language = i18n.resolve(preference, self.koreader_language)
     format.set_language(self.language)
     self.t = i18n.new(self.language)
     ko_canvas.clear_cache()
 end
 
 function App:hub_exited(result)
-    if not result then return end
+    if not result then return ko_canvas.release() end
     guard.call(self.t, function()
         if result.language_changed then
             self:apply_language()

@@ -3,22 +3,11 @@ local state = require("poker/career/state")
 local venues = require("poker/career/venues")
 local util = require("poker/core/util")
 
-local function venue_of(kind)
-    for _, venue in ipairs(venues.all()) do
-        if venue.kind == kind then return venue end
-    end
-end
-
 local function career_with(changes)
     return util.merge(state.new(1), changes)
 end
 
 describe("ladder", function()
-    it("tells a tournament from a cash table", function()
-        assert.is_true(ladder.is_tournament(venue_of("tournament")))
-        assert.is_false(ladder.is_tournament(venue_of("cash")))
-    end)
-
     it("locks a venue the career has not reached", function()
         local top = venues.all()[#venues.all()]
         assert.are.equal(ladder.LOCKED, ladder.status(career_with({}), top))

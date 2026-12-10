@@ -5,7 +5,6 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 
 local guard = require("poker/ui/guard")
-local ko_canvas = require("poker/ui/draw/ko_canvas")
 local portrait = require("poker/ui/portrait")
 local refresh = require("poker/ui/refresh")
 local util = require("poker/core/util")
@@ -77,7 +76,6 @@ function methods:onClose(arg)
 end
 
 function methods:onCloseWidget()
-    ko_canvas.clear_cache()
     if self.on_closed then self.on_closed() end
     portrait.release(self)
 end

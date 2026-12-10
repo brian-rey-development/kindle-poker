@@ -13,10 +13,6 @@ local RANK_OF = { [OPEN] = OPEN_RANK, [TODAY] = OPEN_RANK, [WAITING] = WAITING_R
 
 ladder.LOCKED, ladder.SHORT, ladder.TODAY = LOCKED, SHORT, TODAY
 
-function ladder.is_tournament(venue)
-    return kinds.is_tournament(venue)
-end
-
 function ladder.is_unlocked(career, venue)
     return career.unlocked_venues[venue.id] == true or staking.covers(career, venue)
 end

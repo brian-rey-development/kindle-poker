@@ -19,6 +19,7 @@ local ui_env = {}
 
 local DRILL_SEED = 7
 local TABLE_SEED = 21
+local PLAY_SEED = 3
 local DEFAULT_HANDS = 6
 
 ui_env.PSEUDO = "pseudo"
@@ -91,17 +92,23 @@ function ui_env.table_models(env, hands)
     return models
 end
 
--- A game that has played hands at the home game and stood up, so every screen has real data to show.
-function ui_env.played_game(hands)
-    local game = play_env.new_game(play_env.backend(20000))
-    assert(game:set_preference("coach", true))
+-- Plays up to hands hands at the home game and stands up, and gives back the run id of the session.
+function ui_env.stand_up(game, hands)
     local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
-    local policy = play_env.policy(3, "mixed")
+    local policy = play_env.policy(PLAY_SEED, "mixed")
     for _ = 1, hands do
         play_env.play_hand(run, policy)
         if run:is_over() or not run:next_hand() then break end
     end
     game:close_table(run)
+    return run.run_id
+end
+
+-- A game that has played hands at the home game and stood up, so every screen has real data to show.
+function ui_env.played_game(hands)
+    local game = play_env.new_game(play_env.backend(20000))
+    assert(game:set_preference("coach", true))
+    ui_env.stand_up(game, hands)
     return game
 end
 

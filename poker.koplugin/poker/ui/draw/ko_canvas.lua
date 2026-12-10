@@ -43,11 +43,17 @@ local function free_widgets()
     widgets, widget_count = {}, 0
 end
 
-function ko_canvas.clear_cache()
+-- Gives the paint widgets and the decoded images back. The measured widths stay, they are small numbers.
+function ko_canvas.release()
     free_widgets()
     portraits.clear()
     illustrations.clear()
     suits.clear()
+end
+
+-- The widths belong to a language, so they are dropped only when it changes.
+function ko_canvas.clear_cache()
+    ko_canvas.release()
     widths, width_count = { [true] = {}, [false] = {} }, 0
 end
 
