@@ -299,12 +299,13 @@ function Game:records()
     return out
 end
 
+-- Newest first, like `records`.
+function Game:session_records(run_id)
+    return self.history:recent(run_id)
+end
+
 function Game:record(id)
-    for _, record in ipairs(self.history:records()) do
-        if record.id == id then
-            return record
-        end
-    end
+    return self.history:find(id)
 end
 
 function Game:is_bookmarked(id)

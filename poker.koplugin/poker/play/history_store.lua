@@ -122,6 +122,38 @@ function History:records()
     return self.all
 end
 
+function History:shard(index)
+    return index == self.last and self.tail or read_shard(self.backend, index)
+end
+
+-- The hands of one run, newest first. It reads from the end and stops at the first hand of another run, so
+-- the whole ring is never loaded. Without a run id it takes the run of the newest hand.
+function History:recent(run_id)
+    local out = {}
+    for index = self.last or -1, self.first or 0, -1 do
+        local records = self:shard(index)
+        for position = #records, 1, -1 do
+            local record = records[position]
+            if #out == 0 then run_id = run_id or record.run_id end
+            if record.run_id ~= run_id then return out end
+            out[#out + 1] = record
+        end
+    end
+    return out
+end
+
+function History:find(id)
+    local index = self:shard_of(id)
+    if not self.last or index < self.first or index > self.last then
+        return nil
+    end
+    for _, record in ipairs(self:shard(index)) do
+        if record.id == id then
+            return record
+        end
+    end
+end
+
 function History:reset()
     for index = self.first or 0, self.last or -1 do
         self:remove_shard(index)

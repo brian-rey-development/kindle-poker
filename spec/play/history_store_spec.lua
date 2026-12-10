@@ -86,6 +86,54 @@ describe("the history ring", function()
         assert.is_nil(backend.files.history_2)
     end)
 
+    local function counting(backend)
+        local load, reads = backend.load, { count = 0 }
+        backend.load = function(name)
+            if name:find("^history_%d+$") then reads.count = reads.count + 1 end
+            return load(name)
+        end
+        return reads
+    end
+
+    local function runs_of(backend, sizes)
+        local store, id = history_store.new(backend), 0
+        for run_id, size in ipairs(sizes) do
+            for _ = 1, size do
+                id = id + 1
+                local saved = record(id)
+                saved.run_id = run_id
+                store:append(saved)
+            end
+        end
+    end
+
+    it("reads one run from the end and opens only the shards that hold it", function()
+        local backend = memory_storage.new()
+        runs_of(backend, { 30, 5 })
+        local reads = counting(backend)
+        local store = history_store.new(backend)
+        local expected = {}
+        for _, saved in ipairs(history_store.new(memory_storage.copy_of(backend)):records()) do
+            if saved.run_id == 2 then table.insert(expected, 1, saved) end
+        end
+        reads.count = 0
+        assert.are.same(expected, store:recent(2))
+        assert.are.same(expected, store:recent(nil))
+        assert.is_true(reads.count <= 4, "read " .. reads.count .. " shards")
+        assert.are.same({}, store:recent(1))
+    end)
+
+    it("finds one hand by reading only its shard", function()
+        local backend = memory_storage.new()
+        filled(backend, 35)
+        local reads = counting(backend)
+        local store = history_store.new(backend)
+        reads.count = 0
+        assert.are.equal(8, store:find(8).id)
+        assert.are.equal(1, reads.count)
+        assert.is_nil(store:find(900))
+    end)
+
     it("starts empty after a reset and removes every file", function()
         local backend = memory_storage.new()
         local store = filled(backend, 25)
