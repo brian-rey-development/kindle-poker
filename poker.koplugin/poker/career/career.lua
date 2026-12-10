@@ -9,8 +9,6 @@ local venues = require("poker/career/venues")
 
 local career = {}
 
-local HALL_OF_FAME_SIZE = 20
-
 local function valid_amount(venue, amount)
     return util.is_count(amount) and amount >= venue.buy_in.min and amount <= venue.buy_in.max
 end
@@ -180,21 +178,6 @@ function career.decline_stake(current)
         return current, false
     end
     return career.check_over(staking.clear(current))
-end
-
-function career.hall_add(hall, summary)
-    local out = util.copy(hall or {})
-    out[#out + 1] = summary
-    table.sort(out, function(a, b)
-        if a.peak_bankroll ~= b.peak_bankroll then
-            return a.peak_bankroll > b.peak_bankroll
-        end
-        return a.hands > b.hands
-    end)
-    while #out > HALL_OF_FAME_SIZE do
-        out[#out] = nil
-    end
-    return out
 end
 
 return career

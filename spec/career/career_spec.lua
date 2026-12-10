@@ -291,14 +291,4 @@ describe("the end of a career", function()
         assert.are.same({ ch_002 = 1 }, summary.busted_by)
         assert.are.equal(1, summary.days)
     end)
-
-    it("keeps the best careers first in the hall of fame and drops the worst past twenty", function()
-        local hall
-        for peak = 1, 25 do
-            hall = career.hall_add(hall, { id = "c" .. peak, peak_bankroll = peak * 1000, hands = peak })
-        end
-        assert.are.equal(20, #hall)
-        assert.are.equal(25000, hall[1].peak_bankroll)
-        assert.are.equal(6000, hall[20].peak_bankroll)
-    end)
 end)

@@ -2,6 +2,7 @@ local career = require("poker/career/career")
 local documents = require("poker/play/documents")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
+local hall_of_fame = require("poker/play/hall")
 local history_store = require("poker/play/history_store")
 local memory_storage = require("support/memory_storage")
 local store = require("poker/play/store")
@@ -85,7 +86,7 @@ describe("persistence properties", function()
             local hall = {}
             for i = 1, gen.int(r, 0, 60) do
                 local current = gen.career_walk(r, ctx.seed * 100 + i, 0, function() end)
-                hall = career.hall_add(hall, career.summary(current))
+                hall = hall_of_fame.with(hall, career.summary(current))
             end
             assert.is_true(writer:save_hall(hall))
             local ids = {}

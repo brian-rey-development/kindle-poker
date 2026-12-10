@@ -1,4 +1,5 @@
 local facts = require("poker/stats/facts")
+local hall = require("poker/play/hall")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
@@ -131,6 +132,16 @@ describe("a casino table with rake", function()
 end)
 
 describe("the hall of fame", function()
+    it("keeps the best careers first and drops the worst past twenty", function()
+        local entries
+        for peak = 1, 25 do
+            entries = hall.with(entries, { id = "c" .. peak, peak_bankroll = peak * 1000, hands = peak })
+        end
+        assert.are.equal(20, #entries)
+        assert.are.equal(25000, entries[1].peak_bankroll)
+        assert.are.equal(6000, entries[20].peak_bankroll)
+    end)
+
     it("files two careers that started from the same seed as two entries", function()
         local cheapest = venues.get(ladder.HOME).buy_in.min
         local g = play_env.new_game(play_env.backend(cheapest + 100))
