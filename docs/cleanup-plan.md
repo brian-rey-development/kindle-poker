@@ -14,12 +14,12 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Bilingual (English and Spanish, no mixed screens)
 
-- [ ] B1 Locale formats in `i18n/locale.lua`, one `format.set_language` (lane 1)
-- [ ] B2 Coach and drills emit tagged values, `i18n` formats them (lane 1)
-- [ ] B3 Hero shown by seat with `ui.hero.name`, not the stored "Vos" (lane 1)
-- [ ] B4 `language` preference auto, es or en, existing careers keep es (lane 1)
-- [ ] B5 Settings row and runtime switch that reopens the hub (lane 1)
-- [ ] B6 Overlay accessors for English character and venue data (lane 1)
+- [x] B1 Locale formats in `i18n/locale.lua`, one `format.set_language` (lane 1)
+- [x] B2 Coach and drills emit tagged values, `i18n` formats them (lane 1)
+- [x] B3 Hero shown by seat with `ui.hero.name`, not the stored "Vos" (lane 1)
+- [x] B4 `language` preference auto, es or en, existing careers keep es (lane 1)
+- [x] B5 Settings row and runtime switch that reopens the hub (lane 1)
+- [x] B6 Overlay accessors for English character and venue data (lane 1)
 - [x] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
 - [x] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
 - [ ] B9 Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
