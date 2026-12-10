@@ -167,7 +167,7 @@ local function paint_row_head(canvas, l, block, rect, prep, top)
     local x = rect.x + badge_room(canvas, l, block)
     if block.badge then
         local _, badge_h = badges.size(canvas, l, block.badge)
-        badges.position(canvas, l, rect.x, top + math.floor((prep.title_h - badge_h) / 2), block.badge)
+        badges.draw(canvas, l, rect.x, top + math.floor((prep.title_h - badge_h) / 2), block.badge, "solid")
     end
     util.paint_lines(canvas, prep.title, { x = x, y = top, w = prep.title_room },
         { line_h = prep.title_h, size = l.text.m, bold = not block.dim, ink = shade })

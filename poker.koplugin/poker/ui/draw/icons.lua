@@ -1,4 +1,5 @@
 local ink = require("poker/ui/draw/ink")
+local layout = require("poker/ui/layout")
 
 local icons = {}
 
@@ -16,9 +17,7 @@ local PAGE_GAP = 0.04
 local DOT_SIZE = 0.17
 local ARROW_HEAD = 0.55
 
-local function scaled(size, ratio)
-    return math.floor(size * ratio + 0.5)
-end
+local scaled = layout.scaled
 
 function icons.house(canvas, x, y, size, stroke, shade)
     local half, roof = math.floor(size / 2), scaled(size, ROOF_HEIGHT)

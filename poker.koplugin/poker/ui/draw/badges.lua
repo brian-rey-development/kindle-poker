@@ -28,12 +28,4 @@ function badges.draw(canvas, l, x, y, text, tone)
     return w, h
 end
 
-function badges.position(canvas, l, x, y, label)
-    return badges.draw(canvas, l, x, y, label, "solid")
-end
-
-function badges.chip(canvas, l, x, y, label, tone)
-    return badges.draw(canvas, l, x, y, label, tone or "outline")
-end
-
 return badges

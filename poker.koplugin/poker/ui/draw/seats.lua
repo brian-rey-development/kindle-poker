@@ -13,15 +13,12 @@ local RADIUS = 8
 local MARKER_SIZE = 14
 local MARKER_DEPTH = 0.72
 local STYLES = {
-    active = { border = 2, edge = ink.DARK, text = ink.BLACK },
-    all_in = { border = 3, edge = ink.BLACK, text = ink.BLACK },
-    to_act = { border = 4, edge = ink.BLACK, text = ink.WHITE },
-    folded = { border = 2, edge = ink.LIGHT, text = ink.MID },
-    out = { border = 1, edge = ink.LIGHT, text = ink.MID },
+    active = { border = 2, edge = ink.DARK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "outline" },
+    all_in = { border = 3, edge = ink.BLACK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "solid" },
+    to_act = { border = 4, edge = ink.BLACK, text = ink.WHITE, body = ink.BLACK, badge = "outline", chip = "outline" },
+    folded = { border = 2, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
+    out = { border = 1, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
 }
-local BODY_INK = { folded = ink.MID, out = ink.MID }
-local TONES = { to_act = "outline", folded = "dim", active = "solid", all_in = "solid", out = "dim" }
-local CHIP_TONES = { all_in = "solid", folded = "dim", out = "dim" }
 local SEAT_LOOK = { header = layout.PLATE_HEADER, name = "m", stack = "m" }
 local HERO_LOOK = { header = layout.HERO_HEADER, name = "m", stack = "l" }
 
@@ -53,9 +50,9 @@ local function right_limit(l, box, shown)
 end
 
 local function draw_badge(canvas, l, band, x, model)
-    local tone = TONES[model.state]
     local _, height = badges.size(canvas, l, model.position)
-    local used = badges.draw(canvas, l, x, band.y + math.floor((band.h - height) / 2), model.position, tone)
+    local used = badges.draw(canvas, l, x, band.y + math.floor((band.h - height) / 2), model.position,
+        STYLES[model.state].badge)
     return x + used + l.px(GAP)
 end
 
@@ -76,7 +73,8 @@ end
 local function draw_state_chip(canvas, l, box, body, model)
     local width, height = badges.size(canvas, l, model.state_text)
     local x = box.x + box.w - l.px(PAD) - width
-    badges.chip(canvas, l, x, body.y + math.floor((body.h - height) / 2), model.state_text, CHIP_TONES[model.state])
+    badges.draw(canvas, l, x, body.y + math.floor((body.h - height) / 2), model.state_text,
+        STYLES[model.state].chip)
     return width + l.px(GAP)
 end
 
@@ -91,7 +89,7 @@ local function body_text(canvas, l, box, model, look, header_h, shown)
     local size = l.text[look.stack]
     canvas:text(label, { x = x, w = right_limit(l, box, shown) - x - chip_w, align = "left",
         baseline = typeset.baseline_in(body, size), size = size, bold = model.state ~= "out",
-        ink = BODY_INK[model.state] or ink.BLACK })
+        ink = STYLES[model.state].body })
 end
 
 function seats.plate(canvas, l, box, model, look, shown)
@@ -118,7 +116,7 @@ function seats.bet_chip(canvas, l, rect, toward, bet)
     local text = bet.text
     if badges.size(canvas, l, text) > rect.w and bet.amount_text then text = bet.amount_text end
     local width = badges.size(canvas, l, text)
-    badges.chip(canvas, l, chip_x(rect, width, toward), rect.y, text, chip_tone(bet))
+    badges.draw(canvas, l, chip_x(rect, width, toward), rect.y, text, chip_tone(bet))
 end
 
 function seats.draw(canvas, l, index, model)
