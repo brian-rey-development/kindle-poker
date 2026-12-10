@@ -12,7 +12,6 @@ local HUMAN_SEAT = 1
 session.HUMAN_SEAT = HUMAN_SEAT
 local MIN_PLAYERS = 2
 local RNG_LABELS = { "deal", "bots" }
-local RNG_WORDS = 4
 local CLEAR = {}
 
 local function update(s, changes)
@@ -367,7 +366,7 @@ local function valid_rngs(rngs)
         return false
     end
     for _, label in ipairs(RNG_LABELS) do
-        if type(rngs[label]) ~= "table" or #rngs[label] ~= RNG_WORDS then
+        if type(rngs[label]) ~= "table" or #rngs[label] ~= rng.WORDS then
             return false
         end
     end

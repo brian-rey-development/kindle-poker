@@ -59,32 +59,46 @@ function util.fail(code, detail)
     return nil, { code = code, detail = detail }
 end
 
--- A keyed cache. With a capacity it forgets the oldest key first, and a hit does not renew a key.
--- fetch(key, make, ...) builds a missing value with make(...), while peek never builds one.
-function util.memo(capacity, weak_keys)
-    local store = setmetatable({}, weak_keys and WEAK_KEYS or nil)
-    local order, cache = {}, {}
-    function cache.peek(key)
-        return store[key]
+local function forget_oldest(store, order, capacity)
+    if #order > capacity then
+        store[table.remove(order, 1)] = nil
     end
-    function cache.put(key, value)
+end
+
+local function putter(store, capacity)
+    local order = {}
+    return function(key, value)
         if capacity and store[key] == nil then
             order[#order + 1] = key
-            if #order > capacity then
-                store[table.remove(order, 1)] = nil
-            end
+            forget_oldest(store, order, capacity)
         end
         store[key] = value
         return value
     end
-    function cache.fetch(key, make, ...)
+end
+
+local function fetcher(store, put)
+    return function(key, make, ...)
         local hit = store[key]
         if hit ~= nil then
             return hit
         end
-        return cache.put(key, make(...))
+        return put(key, make(...))
     end
-    return cache
+end
+
+-- A keyed cache. With a capacity it forgets the oldest key first, and a hit does not renew a key.
+-- fetch(key, make, ...) builds a missing value with make(...), while peek never builds one.
+function util.memo(capacity, weak_keys)
+    local store = setmetatable({}, weak_keys and WEAK_KEYS or nil)
+    local put = putter(store, capacity)
+    return {
+        peek = function(key)
+            return store[key]
+        end,
+        put = put,
+        fetch = fetcher(store, put),
+    }
 end
 
 return util

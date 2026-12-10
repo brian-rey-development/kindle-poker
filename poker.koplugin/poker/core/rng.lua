@@ -5,22 +5,27 @@ local band, bxor, rshift, lshift, rol, tobit = bit.band, bit.bxor, bit.rshift, b
 local rng = {}
 rng.__index = rng
 
+rng.WORDS = 4
+
 local TWO_32 = 4294967296
+local HALF_WORD_BITS = 16
+local HALF_WORD_MASK = 0xffff
+local HALF_WORD_RANGE = lshift(1, HALF_WORD_BITS)
 local GOLDEN = 0x9e3779b9
 local FNV_OFFSET = 0x811c9dc5
 local FNV_PRIME = 16777619
 
 -- Exact 32-bit multiply: a plain a * b loses low bits once the product passes 2^53.
 local function imul(a, b)
-    local al, ah = band(a, 0xffff), rshift(a, 16)
-    local bl, bh = band(b, 0xffff), rshift(b, 16)
-    return tobit(al * bl + tobit((ah * bl + al * bh) * 65536))
+    local al, ah = band(a, HALF_WORD_MASK), rshift(a, HALF_WORD_BITS)
+    local bl, bh = band(b, HALF_WORD_MASK), rshift(b, HALF_WORD_BITS)
+    return tobit(al * bl + tobit((ah * bl + al * bh) * HALF_WORD_RANGE))
 end
 
 local function fmix(h)
-    h = imul(bxor(h, rshift(h, 16)), 0x85ebca6b)
+    h = imul(bxor(h, rshift(h, HALF_WORD_BITS)), 0x85ebca6b)
     h = imul(bxor(h, rshift(h, 13)), 0xc2b2ae35)
-    return bxor(h, rshift(h, 16))
+    return bxor(h, rshift(h, HALF_WORD_BITS))
 end
 
 local function unsigned(x)
@@ -38,7 +43,7 @@ end
 function rng.new(seed)
     local x = tobit(seed)
     local s = {}
-    for i = 1, 4 do
+    for i = 1, rng.WORDS do
         x = tobit(x + GOLDEN)
         s[i] = fmix(x)
     end

@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local overlay = {}
 
 local MISSING_MODULE = "not found"
@@ -14,10 +16,7 @@ end
 function overlay.apply(item, patches)
     local patch = item and patches and patches[item.id]
     if not patch then return item end
-    local out = {}
-    for key, value in pairs(item) do out[key] = value end
-    for key, value in pairs(patch) do out[key] = value end
-    return out
+    return util.merge(item, patch)
 end
 
 function overlay.apply_all(list, patches)

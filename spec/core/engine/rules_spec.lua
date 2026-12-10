@@ -274,6 +274,23 @@ describe("reducer", function()
         assert.is_nil(result)
         assert.are.equal("not_your_turn", err.code)
     end)
+
+    it("refuses a move the seat cannot make with a coded error that names the move", function()
+        local st = hand({ [1] = 1000, [2] = 1000 }, { [1] = "As Ad", [2] = "Kc Kd" })
+        local cases = {
+            { { type = "check" }, "illegal_action" },
+            { { type = "bet", amount = 40 }, "illegal_action" },
+            { { type = "raise", amount = 11 }, "invalid_amount" },
+            { { type = "raise", amount = 30.5 }, "invalid_amount" },
+            { { type = "raise", amount = 99999 }, "invalid_amount" },
+            { { type = "juggle" }, "unknown_action" },
+        }
+        for _, case in ipairs(cases) do
+            local result, err = reducer.apply(st, 1, case[1])
+            assert.is_nil(result)
+            assert.are.same({ code = case[2], detail = { seat = 1, action = case[1] } }, err)
+        end
+    end)
 end)
 
 describe("actions.AGGRESSIVE", function()

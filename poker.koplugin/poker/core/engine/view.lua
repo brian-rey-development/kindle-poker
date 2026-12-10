@@ -4,6 +4,7 @@ local actions = require("poker/core/engine/actions")
 local view = {}
 
 local HEADS_UP = 2
+local BUTTON_AND_BLINDS = 3
 
 local function early_position(index, count)
     if index == 1 then
@@ -31,9 +32,9 @@ function view.positions(st)
         return result
     end
     result[order[2]], result[order[3]] = "sb", "bb"
-    local early = #order - 3
+    local early = #order - BUTTON_AND_BLINDS
     for i = 1, early do
-        result[order[3 + i]] = early_position(i, early)
+        result[order[BUTTON_AND_BLINDS + i]] = early_position(i, early)
     end
     return result
 end

@@ -26,6 +26,7 @@ local MAX_CBET_OPPONENTS, MULTIWAY_CBET = 2, 0.6
 local BASE_MARGIN, PRESSURE_MARGIN, CALL_DOWN_MARGIN = 0.02, 0.12, 0.08
 local MAX_PRESSURE = 1.5
 local BEATEN_SHARE = 0.5
+local TWO_STATS = 2
 
 local function value_edge(ctx)
     return VALUE_EDGE_BASE - VALUE_EDGE_AGGRESSION * ctx.profile.aggression - balance.thin_value(ctx)
@@ -97,7 +98,7 @@ local function continuation_bet(ctx, spot)
 end
 
 local function semi_bluff_chance(profile)
-    return SEMI_BLUFF_BASE + SEMI_BLUFF_SHARE * (profile.aggression + profile.bluff) / 2
+    return SEMI_BLUFF_BASE + SEMI_BLUFF_SHARE * (profile.aggression + profile.bluff) / TWO_STATS
 end
 
 local function semi_bluff(ctx, spot)

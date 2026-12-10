@@ -1,5 +1,6 @@
 local state = require("poker/core/engine/state")
 local actions = require("poker/core/engine/actions")
+local util = require("poker/core/util")
 
 local reducer = {}
 
@@ -7,25 +8,25 @@ local function allow(permitted, kind, total)
     if permitted then
         return kind, total
     end
-    return nil, "illegal_action"
+    return util.fail("illegal_action")
 end
 
 local function in_range(range, amount)
     if not range then
-        return nil, "illegal_action"
+        return util.fail("illegal_action")
     end
     local is_whole = type(amount) == "number" and amount == math.floor(amount)
     if not is_whole or amount < range.min or amount > range.max then
-        return nil, "invalid_amount"
+        return util.fail("invalid_amount")
     end
     return amount
 end
 
 local function ranged(kind)
     return function(_, legal, _, action)
-        local total, code = in_range(legal[kind], action.amount)
+        local total, err = in_range(legal[kind], action.amount)
         if not total then
-            return nil, code
+            return nil, err
         end
         return kind, total
     end
@@ -57,14 +58,14 @@ local RESOLVERS = {
 
 local function resolve(st, seat, action)
     if st.to_act == nil then
-        return nil, "hand_over"
+        return util.fail("hand_over")
     end
     if seat ~= st.to_act then
-        return nil, "not_your_turn"
+        return util.fail("not_your_turn")
     end
     local resolver = type(action) == "table" and RESOLVERS[action.type]
     if not resolver then
-        return nil, "unknown_action"
+        return util.fail("unknown_action")
     end
     return resolver(st, actions.legal(st), st.players[seat], action)
 end
@@ -112,13 +113,13 @@ local function perform(st, p, kind, total, reason)
 end
 
 function reducer.apply(st, seat, action)
-    local kind, total = resolve(st, seat, action)
+    local kind, outcome = resolve(st, seat, action)
     if not kind then
-        return nil, { code = total, detail = { seat = seat, action = action } }
+        return util.fail(outcome.code, { seat = seat, action = action })
     end
     local draft = state.draft(st)
     local first_new = #draft.log + 1
-    perform(draft, draft.players[seat], kind, total, action.reason)
+    perform(draft, draft.players[seat], kind, outcome, action.reason)
     state.advance(draft, seat)
     return draft, state.slice(draft.log, first_new)
 end

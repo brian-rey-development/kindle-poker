@@ -37,6 +37,15 @@ local function parse_duel(spec)
     return sides
 end
 
+local function apply_duel(options, argv, i)
+    options.roster = "duel"
+    if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
+        i = i + 1
+        options.duel = parse_duel(argv[i])
+    end
+    return i
+end
+
 -- Handles the flag at argv[i] and returns the index of the last word it used.
 local function apply_flag(options, argv, i)
     local word = argv[i]
@@ -46,11 +55,7 @@ local function apply_flag(options, argv, i)
         i = i + 1
         options.level = assert(argv[i], USAGE)
     elseif word == "--duel" then
-        options.roster = "duel"
-        if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
-            i = i + 1
-            options.duel = parse_duel(argv[i])
-        end
+        i = apply_duel(options, argv, i)
     elseif word == "--seed" then
         i = i + 1
         options.seed = assert(tonumber(argv[i]), USAGE)
