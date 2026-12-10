@@ -4,17 +4,7 @@ return {
     title = { key = "lesson.00.03.title" },
     pages = {
         { text = { key = "lesson.00.03.p1" }, scene = { hero = "As Kd" } },
-        {
-            text = { key = "lesson.00.03.p2" },
-            scene = {
-                table = {
-                    hero = "btn",
-                    blinds = { 5, 10 },
-                    stack = 1000,
-                    actions = { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } },
-                },
-            },
-        },
+        { text = { key = "lesson.00.03.p2" }, scene = { hero = "As Kd" } },
         { exercise = "first_hand.1.001" },
         { text = { key = "lesson.00.03.p3" }, scene = { hero = "As Kd", board = "Ah 7c 2d", pot = 65 } },
         { exercise = "first_hand.2.001" },

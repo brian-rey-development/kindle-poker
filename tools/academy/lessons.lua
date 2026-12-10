@@ -54,7 +54,7 @@ local FROM_ZERO = {
         },
         {
             { scene = { hero = "As Kd" } },
-            seats("btn", nil, { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } }),
+            { scene = { hero = "As Kd" } },
             "first_hand.1.001",
             first_hand_at("Ah 7c 2d", 65),
             "first_hand.2.001",

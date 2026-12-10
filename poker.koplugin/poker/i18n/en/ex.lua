@@ -35,33 +35,26 @@ return {
     ["ex.ranking.next.full_house"] = "Which hand is just above a full house?",
     ["ex.ranking.next.quads"] = "Which hand is just above four of a kind?",
     ["ex.ranking.explain.high_card"] =
-        "With high card, all five ranks differ, they do not run in order, and the cards are not all of "
-        .. "the same suit. Here you have an ace, king, nine, six and three. Your highest card is an ace. "
-        .. "High card is just below a pair.",
+        "Even with an ace on top, high card is the lowest hand.",
     ["ex.ranking.explain.pair"] =
-        "A pair is two cards of the same rank, such as two sevens. It sits just above high card and just "
-        .. "below two pair.",
+        "Two sevens make a pair, the first step up from high card.",
     ["ex.ranking.explain.two_pair"] =
-        "Two pair is two pairs of different ranks, such as two queens and two eights. It sits just above "
-        .. "a pair and just below three of a kind.",
+        "Lay two queens next to two eights."
+        .. " Those two pairs put you one step above a pair.",
     ["ex.ranking.explain.trips"] =
-        "Three of a kind is three cards of the same rank, such as three nines. It sits just above two "
-        .. "pair and just below a straight.",
+        "Three matching cards rank above two pair, even though two pair uses four cards.",
     ["ex.ranking.explain.straight"] =
-        "A straight has five ranks in a row, like five through nine here. The cards are not all of the "
-        .. "same suit. A straight sits just above three of a kind and just below a flush.",
+        "Picture five steps from five to nine, one rank per step."
+        .. " A straight ranks above three of a kind.",
     ["ex.ranking.explain.flush"] =
-        "A flush has five cards of one suit, such as the ace, king, nine, six and three of hearts. It "
-        .. "sits just above a straight and just below a full house.",
+        "A flush needs five of one suit, so mixing hearts and diamonds falls short."
+        .. " A flush ranks above a straight.",
     ["ex.ranking.explain.full_house"] =
-        "A full house has three cards of one rank and two of another, such as three tens and two sixes. "
-        .. "It sits just above a flush and just below four of a kind.",
+        "A full house packs three of one rank and two of another into a hand that ranks above a flush.",
     ["ex.ranking.explain.quads"] =
-        "Four of a kind is four cards of the same rank, such as four kings. It sits just above a full "
-        .. "house and just below a straight flush.",
+        "If you have four kings, you have four of a kind. Only a straight flush beats you.",
     ["ex.ranking.explain.straight_flush"] =
-        "A straight flush has five ranks in a row, all in one suit. Five through nine of hearts is one "
-        .. "example. It sits at the top, just above four of a kind.",
+        "At the top is the straight flush, where five cards of the same suit also run in order.",
 
     ["ex.first_hand.preflop.ask"] = "Everyone before you folded. These are your two cards. What do you do?",
     ["ex.first_hand.preflop.explain.a"] =
