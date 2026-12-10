@@ -100,7 +100,7 @@ end
 function App.open(env)
     env = env or platform_env()
     local self = setmetatable({ t = i18n.new(env.language) }, App)
-    self.game = game.new({ storage = env.storage, clock = env.clock, seed = env.seed })
+    self.game = assert(game.new({ storage = env.storage, clock = env.clock, seed = env.seed }))
     self:show_hub(self:default_start())
     if self.game.recovered_from_damage and self.game:recovered_from_damage() then
         guard.say(self.t, "ui.app.recovered")

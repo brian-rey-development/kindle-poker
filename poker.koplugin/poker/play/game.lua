@@ -41,23 +41,51 @@ local function list_of(set)
     return out
 end
 
+-- The change is made on a copy, so memory only moves once the file has.
+local function with_settings(self, change)
+    local next_settings = {
+        preferences = copy_map(self.settings.preferences), drills = copy_map(self.settings.drills),
+        careers_started = self.settings.careers_started,
+    }
+    change(next_settings)
+    local saved, err = self.store:save_settings(next_settings)
+    if not saved then
+        return nil, err
+    end
+    self.settings = next_settings
+    return true
+end
+
 -- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
 local function career_stamp(self)
     local started = self.settings.careers_started + 1
-    self.settings.careers_started = started
-    self.store:save_settings(self.settings)
+    local saved, err = with_settings(self, function(settings) settings.careers_started = started end)
+    if not saved then
+        return nil, err
+    end
     return os.time() .. "-" .. started
 end
 
 local function fresh_doc(self)
-    return { career = career.new(self.deps.seed(), career_stamp(self)), runs = 0 }
+    local stamp, err = career_stamp(self)
+    if not stamp then
+        return nil, err
+    end
+    return { career = career.new(self.deps.seed(), stamp), runs = 0 }
 end
 
 function game.new(deps)
     local self = setmetatable({ deps = deps, store = store_module.new(deps.storage) }, Game)
     self.settings = self.store:load_settings()
     local doc, damaged = self.store:load_career()
-    self.doc, self.damaged = doc or fresh_doc(self), damaged
+    if not doc then
+        local err
+        doc, err = fresh_doc(self)
+        if not doc then
+            return nil, err
+        end
+    end
+    self.doc, self.damaged = doc, damaged
     self.history = history_store.new(deps.storage)
     self.hall = self.store:load_hall()
     self.bookmarks = set_of(self.store:load_bookmarks())
@@ -280,10 +308,14 @@ function Game:is_over()
 end
 
 function Game:new_career()
+    local doc, err = fresh_doc(self)
+    if not doc then
+        return nil, err
+    end
     self.history:reset()
     self.bookmarks = {}
     self.store:save_bookmarks({})
-    self.doc, self.damaged = fresh_doc(self), false
+    self.doc, self.damaged = doc, false
     return self.store:save_career(self.doc)
 end
 
@@ -340,8 +372,7 @@ function Game:set_preference(key, value)
     if self.settings.preferences[key] == nil or type(value) ~= type(self.settings.preferences[key]) then
         return nil, { code = "unknown_preference", detail = key }
     end
-    self.settings.preferences[key] = value
-    return self.store:save_settings(self.settings)
+    return with_settings(self, function(settings) settings.preferences[key] = value end)
 end
 
 function Game:drill_progress()
@@ -349,9 +380,10 @@ function Game:drill_progress()
 end
 
 function Game:note_drill(kind, correct)
-    local progress = self.settings.drills[kind] or { done = 0, correct = 0 }
-    self.settings.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
-    return self.store:save_settings(self.settings)
+    return with_settings(self, function(settings)
+        local progress = settings.drills[kind] or { done = 0, correct = 0 }
+        settings.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
+    end)
 end
 
 return game
