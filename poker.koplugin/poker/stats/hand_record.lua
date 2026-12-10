@@ -1,5 +1,7 @@
 local evaluator = require("poker/core/evaluator")
+local event_types = require("poker/core/engine/event_types")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 local view = require("poker/core/engine/view")
 
@@ -57,27 +59,27 @@ end
 -- The seat map of the deal is rebuilt from the first event, because a seat that busts in this hand
 -- would otherwise shift every label.
 local function position_label(events, seat)
-    local started = first_event(events, "hand_started")
+    local started = first_event(events, event_types.HAND_STARTED)
     if not started then
         return nil
     end
     local players = {}
     for index, stack in ipairs(started.stacks) do
-        players[index] = { status = stack > 0 and "active" or "out" }
+        players[index] = { status = stack > 0 and statuses.ACTIVE or statuses.OUT }
     end
     local label = view.positions({ button = started.button, players = players })[seat]
     return label and view.POSITION_LABELS[label]
 end
 
 local function showdown_hand(events, seat)
-    local shown = first_event(events, "shown", seat)
+    local shown = first_event(events, event_types.SHOWN, seat)
     return shown and evaluator.category(shown.hand_value) or nil
 end
 
 local function pot_total(events)
     local total = 0
     for _, event in ipairs(events) do
-        if event.type == "pot_awarded" then
+        if event.type == event_types.POT_AWARDED then
             total = total + event.amount
         end
     end
@@ -86,7 +88,7 @@ end
 
 local function went_all_in(events, seat)
     for _, event in ipairs(events) do
-        if event.type == "acted" and event.seat == seat and event.all_in then
+        if event.type == event_types.ACTED and event.seat == seat and event.all_in then
             return true
         end
     end

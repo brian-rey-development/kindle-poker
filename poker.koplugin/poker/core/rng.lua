@@ -14,6 +14,9 @@ local HALF_WORD_RANGE = lshift(1, HALF_WORD_BITS)
 local GOLDEN = 0x9e3779b9
 local FNV_OFFSET = 0x811c9dc5
 local FNV_PRIME = 16777619
+local FMIX_MULTIPLY_A, FMIX_SHIFT, FMIX_MULTIPLY_B = 0x85ebca6b, 13, 0xc2b2ae35
+local SCRAMBLE_MULTIPLY_A, SCRAMBLE_ROTATE, SCRAMBLE_MULTIPLY_B = 5, 7, 9
+local STATE_SHIFT, STATE_ROTATE = 9, 11
 
 -- Exact 32-bit multiply: a plain a * b loses low bits once the product passes 2^53.
 local function imul(a, b)
@@ -23,13 +26,24 @@ local function imul(a, b)
 end
 
 local function fmix(h)
-    h = imul(bxor(h, rshift(h, HALF_WORD_BITS)), 0x85ebca6b)
-    h = imul(bxor(h, rshift(h, 13)), 0xc2b2ae35)
+    h = imul(bxor(h, rshift(h, HALF_WORD_BITS)), FMIX_MULTIPLY_A)
+    h = imul(bxor(h, rshift(h, FMIX_SHIFT)), FMIX_MULTIPLY_B)
     return bxor(h, rshift(h, HALF_WORD_BITS))
 end
 
 local function unsigned(x)
     return x < 0 and x + TWO_32 or x
+end
+
+local function copy_state(words)
+    return setmetatable({ unpack(words, 1, rng.WORDS) }, rng)
+end
+
+local function is_all_zero(words)
+    for i = 1, rng.WORDS do
+        if words[i] ~= 0 then return false end
+    end
+    return true
 end
 
 local function hash_label(label)
@@ -47,10 +61,10 @@ function rng.new(seed)
         x = tobit(x + GOLDEN)
         s[i] = fmix(x)
     end
-    if s[1] == 0 and s[2] == 0 and s[3] == 0 and s[4] == 0 then
+    if is_all_zero(s) then
         s[1] = 1
     end
-    return setmetatable({ s[1], s[2], s[3], s[4] }, rng)
+    return copy_state(s)
 end
 
 function rng.derive(seed, label)
@@ -60,13 +74,13 @@ end
 -- xoshiro128**. The state mutates in place because this runs inside the equity loop.
 function rng.next_u32(r)
     local s0, s1, s2, s3 = r[1], r[2], r[3], r[4]
-    local result = imul(rol(imul(s1, 5), 7), 9)
-    local t = lshift(s1, 9)
+    local result = imul(rol(imul(s1, SCRAMBLE_MULTIPLY_A), SCRAMBLE_ROTATE), SCRAMBLE_MULTIPLY_B)
+    local t = lshift(s1, STATE_SHIFT)
     s2 = bxor(s2, s0)
     s3 = bxor(s3, s1)
     s1 = bxor(s1, s2)
     s0 = bxor(s0, s3)
-    r[1], r[2], r[3], r[4] = s0, s1, bxor(s2, t), rol(s3, 11)
+    r[1], r[2], r[3], r[4] = s0, s1, bxor(s2, t), rol(s3, STATE_ROTATE)
     return unsigned(result)
 end
 
@@ -92,11 +106,11 @@ function rng.next_float(r)
 end
 
 function rng.snapshot(r)
-    return { r[1], r[2], r[3], r[4] }
+    return { unpack(r, 1, rng.WORDS) }
 end
 
 function rng.restore(snapshot)
-    return setmetatable({ snapshot[1], snapshot[2], snapshot[3], snapshot[4] }, rng)
+    return copy_state(snapshot)
 end
 
 return rng

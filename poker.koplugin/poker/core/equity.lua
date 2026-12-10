@@ -11,6 +11,7 @@ local draw_below, next_float = rng_module.draw_below, rng_module.next_float
 
 local DECK_SIZE = cards.DECK_SIZE
 local BOARD_SIZE, HAND_SIZE = cards.BOARD_SIZE, cards.HAND_SIZE
+local CALLER_LEVEL = 3
 local VALID_BOARD_SIZES = { [0] = true, [3] = true, [4] = true, [5] = true }
 
 local BATCH_SIZE = 64
@@ -38,7 +39,7 @@ end
 local function mark_known(known, list)
     for _, card in ipairs(list) do
         if known[card] then
-            error("equity: repeated card " .. cards.format(card), 3)
+            error("equity: repeated card " .. cards.format(card), CALLER_LEVEL)
         end
         known[card] = true
     end
@@ -94,13 +95,13 @@ end
 
 local function check_input(opts)
     if #opts.hero ~= HAND_SIZE then
-        error("equity: hero needs exactly two cards", 3)
+        error("equity: hero needs exactly two cards", CALLER_LEVEL)
     end
     if not VALID_BOARD_SIZES[#opts.board] then
-        error("equity: board must have 0, 3, 4 or 5 cards", 3)
+        error("equity: board must have 0, 3, 4 or 5 cards", CALLER_LEVEL)
     end
     if #opts.opponents < 1 then
-        error("equity: at least one opponent is required", 3)
+        error("equity: at least one opponent is required", CALLER_LEVEL)
     end
 end
 
@@ -130,7 +131,7 @@ local function build_problem(opts)
     end
     local live = live_cards(known)
     if #live < HAND_SIZE * #sources + BOARD_SIZE - #opts.board then
-        error("equity: not enough cards left in the deck", 3)
+        error("equity: not enough cards left in the deck", CALLER_LEVEL)
     end
     return new_problem(opts, sources, live)
 end

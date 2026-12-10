@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local engine_view = require("poker/core/engine/view")
 local equity = require("poker/core/equity")
 local budget = require("poker/ai/budget")
@@ -6,7 +7,11 @@ local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local ranges = require("poker/ai/ranges")
 local pressure = require("poker/coach/pressure")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
+
+local FOLD, CALL, BET = action_kinds.FOLD, action_kinds.CALL, action_kinds.BET
+local RAISE, ALL_IN = action_kinds.RAISE, action_kinds.ALL_IN
 
 local ev = {}
 
@@ -58,13 +63,13 @@ local function run_equity(view, opponents, rng, clock, budget_ms)
 end
 
 local function raise_bounds(view)
-    local range = view.legal.raise or view.legal.bet
+    local range = view.legal[RAISE] or view.legal[BET]
     if range then
         return range.min, range.max
     end
     local call_total = view.seats[view.seat].committed + view.to_call
-    if view.legal.all_in and view.legal.all_in > call_total then
-        return view.legal.all_in, view.legal.all_in
+    if view.legal[ALL_IN] and view.legal[ALL_IN] > call_total then
+        return view.legal[ALL_IN], view.legal[ALL_IN]
     end
 end
 
@@ -104,7 +109,7 @@ local function fold_probabilities(ctx, costs, final_pot)
     local folds = {}
     for i, opponent in ipairs(ctx.opponents) do
         folds[i] = 0
-        if opponent.status == "active" then
+        if opponent.status == statuses.ACTIVE then
             local strength = pressure.range_strength(ctx.model, ctx.ranges[i])
             folds[i] = pressure.fold_probability(fold_to_pressure(opponent), costs[i], final_pot, strength)
         end
@@ -241,8 +246,8 @@ local function base_result(view, ctx)
         stderr = ctx.base.stderr,
         pot = pot,
         pot_odds = view.to_call > 0 and view.to_call / (pot + view.to_call) or 0,
-        ev = { fold = 0, call = ctx.base.equity * (pot + view.to_call) - view.to_call },
-        noise = { fold = 0, call = ctx.base.stderr * (pot + view.to_call) },
+        ev = { [FOLD] = 0, [CALL] = ctx.base.equity * (pot + view.to_call) - view.to_call },
+        noise = { [FOLD] = 0, [CALL] = ctx.base.stderr * (pot + view.to_call) },
     }
 end
 
@@ -251,7 +256,7 @@ end
 -- the rest of the hand as checked down. The raise value mixes the pot won when everybody folds with
 -- the called outcome. chosen_total asks for the value of a specific bet or raise size.
 function ev.analyze(view, rng, clock, budget_ms, chosen_total)
-    if not view.legal.fold then
+    if not view.legal[FOLD] then
         return util.fail("not_your_turn")
     end
     local ctx, err = context_of(view, rng, clock, budget_ms)
@@ -262,8 +267,8 @@ function ev.analyze(view, rng, clock, budget_ms, chosen_total)
     local total = raise_total_for(view, ctx.opponents, chosen_total)
     if total then
         result.raise = raise_outcome(ctx, total)
-        result.ev.raise = result.raise.value
-        result.noise.raise = result.raise.noise
+        result.ev[RAISE] = result.raise.value
+        result.noise[RAISE] = result.raise.noise
     end
     return result
 end

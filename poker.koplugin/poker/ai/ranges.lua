@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local combos = require("poker/core/combos")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
@@ -8,8 +9,9 @@ local util = require("poker/core/util")
 
 local ranges = {}
 
-local BOARD_SIZE = { flop = 3, turn = 4, river = 5 }
-local PREFLOP_KIND = { bet = "raise", raise = "raise", call = "call", check = "check" }
+local BET, RAISE, CALL, CHECK = action_kinds.BET, action_kinds.RAISE, action_kinds.CALL, action_kinds.CHECK
+local BOARD_SIZE = { [state.FLOP] = 3, [state.TURN] = 4, [state.RIVER] = 5 }
+local PREFLOP_KIND = { [BET] = RAISE, [RAISE] = RAISE, [CALL] = CALL, [CHECK] = CHECK }
 
 local WEIGHT_FLOOR = 0.03
 local BET_LOW, BET_SIZE_SHIFT, BET_RAISE_SHIFT, BET_SPAN = 0.42, 0.10, 0.06, 0.25
@@ -68,12 +70,12 @@ local function check_weight(params, pct)
     return 1 - params.trap * ramp(pct, TRAP_START, TRAP_END)
 end
 
-local BET = { params = bet_params, weight = bet_weight }
+local AGGRESSION_MODEL = { params = bet_params, weight = bet_weight }
 local MODELS = {
-    bet = BET,
-    raise = BET,
-    call = { params = call_params, weight = call_weight },
-    check = { params = check_params, weight = check_weight },
+    [BET] = AGGRESSION_MODEL,
+    [RAISE] = AGGRESSION_MODEL,
+    [CALL] = { params = call_params, weight = call_weight },
+    [CHECK] = { params = check_params, weight = check_weight },
 }
 
 local function last_preflop_action(actions)
@@ -123,7 +125,7 @@ end
 
 local function is_cbet(scan, seat, action)
     return scan.pf_aggressor == seat and action.street == state.FLOP and action.raises_before == 0
-        and action.kind == "bet"
+        and action.kind == BET
 end
 
 -- Returns the narrowed weights and whether every action was used, since the clock can run out first.

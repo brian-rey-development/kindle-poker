@@ -7,7 +7,7 @@ local util = require("poker/core/util")
 local strength = {}
 
 local band, bor, lshift = bit.band, bit.bor, bit.lshift
-local evaluate, evaluate7 = evaluator.evaluate, evaluator.evaluate7
+local evaluate = evaluator.evaluate
 local combo_cards, COMBO_COUNT = combos.cards, combos.COUNT
 
 local FULL_BOARD = 5
@@ -50,7 +50,7 @@ end
 
 local function score(hand, board, size, c1, c2)
     if size == FULL_BOARD then
-        return evaluate7(c1, c2, board[1], board[2], board[3], board[4], board[5])
+        return evaluator.evaluate_with_board(c1, c2, board)
     end
     hand[size + 1], hand[size + 2] = c1, c2
     return evaluate(hand)

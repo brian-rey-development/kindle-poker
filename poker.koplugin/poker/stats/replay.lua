@@ -1,9 +1,11 @@
+local action_kinds = require("poker/core/engine/action_kinds")
+local event_types = require("poker/core/engine/event_types")
 local facts = require("poker/stats/facts")
 local state = require("poker/core/engine/state")
 
 local replay = {}
 
-local BLIND_ANTE = "ante"
+replay.BLIND_ACTION = "blind"
 local VERDICT_GOOD = "good"
 
 local function new_street(name, board)
@@ -22,14 +24,15 @@ end
 
 local function on_blind(run, event)
     run.pot = run.pot + event.amount
-    if event.kind == BLIND_ANTE then return end
-    add_action(run, { seat = event.seat, action = "blind", amount = event.amount })
+    if event.kind == event_types.BLIND.ANTE then return end
+    add_action(run, { seat = event.seat, action = replay.BLIND_ACTION, amount = event.amount })
 end
 
 local function on_acted(run, event)
     run.pot = run.pot + event.added
+    local called = event.action == action_kinds.CALL
     add_action(run, {
-        seat = event.seat, action = event.action, amount = event.action == "call" and event.added or event.to,
+        seat = event.seat, action = event.action, amount = called and event.added or event.to,
         all_in = event.all_in == true,
     })
 end
@@ -49,12 +52,12 @@ local function on_hole(run, event)
 end
 
 local HANDLERS = {
-    blind_posted = on_blind,
-    acted = on_acted,
-    street_dealt = on_street,
-    pot_awarded = on_awarded,
-    hole_dealt = on_hole,
-    uncalled_returned = function(run, event) run.pot = run.pot - event.amount end,
+    [event_types.BLIND_POSTED] = on_blind,
+    [event_types.ACTED] = on_acted,
+    [event_types.STREET_DEALT] = on_street,
+    [event_types.POT_AWARDED] = on_awarded,
+    [event_types.HOLE_DEALT] = on_hole,
+    [event_types.UNCALLED_RETURNED] = function(run, event) run.pot = run.pot - event.amount end,
 }
 
 function replay.build(record, hero_seat)

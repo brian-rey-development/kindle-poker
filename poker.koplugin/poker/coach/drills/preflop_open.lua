@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 local numbers = require("poker/coach/numbers")
@@ -6,6 +7,8 @@ local search = require("poker/coach/drills/search")
 local view = require("poker/core/engine/view")
 
 local preflop_open = {}
+
+local OPEN, FOLD = "open", action_kinds.FOLD
 
 local POSITIONS = { "utg", "mp", "co", "btn", "sb" }
 -- Opponents still to act behind each seat at a six-handed table, which indexes preflop_equity.
@@ -39,10 +42,10 @@ local function build(hole, position, percentile)
             percentile = percentile, open_share = OPEN_SHARE[position],
         },
         options = {
-            { id = "open", label_key = "coach.drill.option.open" },
-            { id = "fold", label_key = "coach.drill.option.fold" },
+            { id = OPEN, label_key = "coach.drill.option.open" },
+            { id = FOLD, label_key = "coach.drill.option.fold" },
         },
-        answer = percentile <= OPEN_SHARE[position] and "open" or "fold",
+        answer = percentile <= OPEN_SHARE[position] and OPEN or FOLD,
     }
 end
 
@@ -61,7 +64,7 @@ end
 
 function preflop_open.explain(drill)
     local spot = drill.spot
-    local opens = drill.answer == "open"
+    local opens = drill.answer == OPEN
     return {
         key = opens and "coach.drill.preflop_open.explain_open" or "coach.drill.preflop_open.explain_fold",
         params = {

@@ -1,8 +1,11 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local context = require("poker/ai/context")
 local dice = require("poker/ai/dice")
 local intent = require("poker/ai/intent")
 local preflop = require("poker/ai/preflop")
 local sizing = require("poker/ai/sizing")
+
+local FOLD, CHECK, CALL, RAISE = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL, action_kinds.RAISE
 
 local preflop_policy = {}
 
@@ -42,32 +45,32 @@ local function raise_choice(ctx, raises, equity)
 end
 
 local function pass_choice(ctx, raises, equity)
-    if ctx.legal.check then
+    if ctx.legal[CHECK] then
         return context.verdict(ctx, intent.safe(ctx.legal), "pot_odds", equity, "check_option")
     end
     local note = raises == 0 and "fold_preflop" or "fold_to_raise"
     return context.verdict(ctx, intent.safe(ctx.legal), "fold_weak", equity, note)
 end
 
-local CHOICES = { raise = raise_choice, call = call_choice, check = pass_choice, fold = pass_choice }
+local CHOICES = { [RAISE] = raise_choice, [CALL] = call_choice, [CHECK] = pass_choice, [FOLD] = pass_choice }
 
 -- A limper flat-calls or checks instead of raising, but a short stack still shoves.
 local function limp_instead(ctx, choice, raises)
-    if choice ~= "raise" or raises > 0 or ctx.stack <= SHORT_STACK_BB * ctx.bb then
+    if choice ~= RAISE or raises > 0 or ctx.stack <= SHORT_STACK_BB * ctx.bb then
         return choice
     end
     if ctx.profile.limp <= 0 or not dice.chance(ctx.roll, ctx.profile.limp) then
         return choice
     end
-    return ctx.legal.call and "call" or "check"
+    return ctx.legal[CALL] and CALL or CHECK
 end
 
 local function choose(ctx, class, raises)
     local noise = dice.gauss(ctx.roll, ctx.setting.preflop_noise)
     local choice = preflop.choose(ctx.profile, ctx.position, ctx.players, raises, ctx.to_call / ctx.bb,
-        preflop.percentile(class) + noise, ctx.legal.check)
-    if choice == "fold" and ctx.to_call > 0 and ctx.pot_odds < CHEAP_CALL_ODDS then
-        return "call"
+        preflop.percentile(class) + noise, ctx.legal[CHECK])
+    if choice == FOLD and ctx.to_call > 0 and ctx.pot_odds < CHEAP_CALL_ODDS then
+        return CALL
     end
     return limp_instead(ctx, choice, raises)
 end

@@ -14,10 +14,12 @@ end
 
 local function deal(rng)
     local deck = cards.shuffle(cards.deck(), rng)
+    local board_end = cards.BOARD_SIZE
+    local a_end = board_end + cards.HAND_SIZE
     return {
-        board = { deck[1], deck[2], deck[3], deck[4], deck[5] },
-        a = { deck[6], deck[7] },
-        b = { deck[8], deck[9] },
+        board = { unpack(deck, 1, board_end) },
+        a = { unpack(deck, board_end + 1, a_end) },
+        b = { unpack(deck, a_end + 1, a_end + cards.HAND_SIZE) },
     }
 end
 

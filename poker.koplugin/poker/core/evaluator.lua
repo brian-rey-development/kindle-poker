@@ -58,10 +58,18 @@ local function build_top_tables()
     TOP1, TOP2, TOP3, TOP5 = top[1], top[2], top[3], top[MIN_HAND]
 end
 
+local function run_of_five(mask)
+    local run = mask
+    for shift = 1, STRAIGHT_LENGTH - 1 do
+        run = band(run, rshift(mask, shift))
+    end
+    return run
+end
+
 local function build_straight_table()
     STRAIGHT_HIGH[0] = 0
     for mask = 1, MASK_COUNT - 1 do
-        local run = band(mask, rshift(mask, 1), rshift(mask, 2), rshift(mask, 3), rshift(mask, 4))
+        local run = run_of_five(mask)
         local wheel = band(mask, WHEEL_MASK) == WHEEL_MASK and lshift(1, FIVE) or 0
         STRAIGHT_HIGH[mask] = run ~= 0 and lshift(TOP1[run], STRAIGHT_LENGTH - 1) or wheel
     end
@@ -295,5 +303,10 @@ build_card_tables()
 build_top_tables()
 build_straight_table()
 build_rank_tables()
+
+-- Scores two hole cards against a full five card board.
+function evaluator.evaluate_with_board(c1, c2, board)
+    return evaluator.evaluate7(c1, c2, board[1], board[2], board[3], board[4], board[5])
+end
 
 return evaluator

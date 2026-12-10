@@ -71,8 +71,10 @@ function util.append_capped(list, item, limit)
     return out
 end
 
+local ROUND_HALF = 0.5
+
 function util.round(value)
-    return math.floor(value + 0.5)
+    return math.floor(value + ROUND_HALF)
 end
 
 function util.clamp(value, low, high)

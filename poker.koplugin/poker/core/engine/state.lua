@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local evaluator = require("poker/core/evaluator")
 local event_types = require("poker/core/engine/event_types")
 local pots = require("poker/core/engine/pots")
 local statuses = require("poker/core/engine/statuses")
@@ -250,8 +251,7 @@ end
 
 local function hand_value(p, board)
     local hole = p.hole
-    local evaluator = require("poker/core/evaluator")
-    return evaluator.evaluate7(hole[1], hole[2], board[1], board[2], board[3], board[4], board[5])
+    return evaluator.evaluate_with_board(hole[1], hole[2], board)
 end
 
 local function showdown(st)

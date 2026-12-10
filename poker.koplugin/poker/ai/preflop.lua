@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local combos = require("poker/core/combos")
 local equity_table = require("poker/ai/data/preflop_equity")
 local state = require("poker/core/engine/state")
@@ -7,6 +8,7 @@ local preflop = {}
 
 local HEADS_UP_COLUMN = 1
 local HEADS_UP = state.HEADS_UP
+local FOLD, CHECK, CALL, RAISE = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL, action_kinds.RAISE
 local MAX_FRACTION = 0.95
 
 local POSITION_SCALE = { utg = 0.70, mp = 0.85, co = 1.05, btn = 1.35, sb = 1.0, bb = 1.0 }
@@ -123,10 +125,10 @@ end
 function preflop.band(profile, position, players, kind, raises, price_bb)
     local t = thresholds(profile, position, players)
     local raise_hi = raise_limit(t, raises)
-    if kind == "raise" then
+    if kind == RAISE then
         return 0, raise_hi
     end
-    if kind == "check" then
+    if kind == CHECK then
         return raise_hi, 1
     end
     local call_hi = math.max(raise_hi, call_limit(profile, t, position, raises, price_bb))
@@ -137,15 +139,15 @@ function preflop.band(profile, position, players, kind, raises, price_bb)
 end
 
 function preflop.choose(profile, position, players, raises, price_bb, strength, can_check)
-    local _, raise_hi = preflop.band(profile, position, players, "raise", raises, price_bb)
+    local _, raise_hi = preflop.band(profile, position, players, RAISE, raises, price_bb)
     if strength <= raise_hi then
-        return "raise"
+        return RAISE
     end
-    local _, call_hi = preflop.band(profile, position, players, "call", raises, price_bb)
+    local _, call_hi = preflop.band(profile, position, players, CALL, raises, price_bb)
     if strength <= call_hi then
-        return "call"
+        return CALL
     end
-    return can_check and "check" or "fold"
+    return can_check and CHECK or FOLD
 end
 
 local function band_weight(p, lo, hi)
