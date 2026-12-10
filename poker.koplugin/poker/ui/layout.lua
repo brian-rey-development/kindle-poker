@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local util = require("poker/core/util")
 
 local layout = {}
@@ -26,13 +27,9 @@ function layout.scaled(units, scale)
     return util.round(units * scale)
 end
 
-function layout.centered(outer, inner)
-    return math.floor((outer - inner) / 2)
-end
-
 function layout.frame(width, height, ref_height, margin_units)
     local scale = math.min(width / REF_WIDTH, height / ref_height)
-    local origin = layout.centered(width, REF_WIDTH * scale)
+    local origin = geometry.centered(width, REF_WIDTH * scale)
     local margin = layout.scaled(margin_units, scale)
     return {
         scale = scale, screen_width = width, origin = origin, left = origin + margin,

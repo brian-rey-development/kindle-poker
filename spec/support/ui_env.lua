@@ -77,8 +77,9 @@ function ui_env.table_models(env, hands)
     local policy = play_env.policy(TABLE_SEED, "mixed")
     local models = {}
     local function snapshot(frame)
-        models[#models + 1] = presenter.table_model(frame.session, frame.state,
-            { t = env.t, coach = true, amounts = "money" }, frame.turn)
+        local advised = frame.turn.advice_pending and source:advise(frame) or frame
+        models[#models + 1] = presenter.table_model(advised.session, advised.state,
+            { t = env.t, coach = true, amounts = "money" }, advised.turn)
     end
     for _ = 1, hands or DEFAULT_HANDS do
         local frame = source:open()

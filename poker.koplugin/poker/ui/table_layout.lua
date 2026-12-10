@@ -1,5 +1,6 @@
 local core_cards = require("poker/core/cards")
 local flow = require("poker/ui/table_layout/flow")
+local geometry = require("poker/ui/draw/geometry")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
 local state = require("poker/core/engine/state")
@@ -9,7 +10,7 @@ local table_layout = {}
 
 table_layout.PLATE_HEADER, table_layout.HERO_HEADER = 32, 36
 
-local rect, scaled, centered = layout.rect, layout.scaled, layout.centered
+local rect, scaled, centered = layout.rect, layout.scaled, geometry.centered
 local SEAT = flow.SEAT
 local LONE_SEATS = 2
 local MARGIN = 16

@@ -41,10 +41,14 @@ local function exists(source, id)
     return source.present[path]
 end
 
-local function renew(order, key)
+local function forget(order, key)
     for index, other in ipairs(order) do
-        if other == key then table.remove(order, index) break end
+        if other == key then return table.remove(order, index) end
     end
+end
+
+local function renew(order, key)
+    forget(order, key)
     order[#order + 1] = key
 end
 

@@ -1,7 +1,7 @@
 local refresh = {}
 
 local FULL_MODE = "full"
-local DEFAULT_BATCH_MODE = "ui"
+local BATCH_MODE = "ui"
 local DEFAULT_LIMIT = 8
 local SETTLE_SECONDS = 2
 local HANDS_PER_FLASH = 10
@@ -15,12 +15,7 @@ Policy.__index = Policy
 
 function refresh.new(options)
     options = options or {}
-    return setmetatable({
-        limit = options.limit or DEFAULT_LIMIT,
-        batch_mode = options.batch_mode or DEFAULT_BATCH_MODE,
-        count = 0,
-        hands = 0,
-    }, Policy)
+    return setmetatable({ limit = options.limit or DEFAULT_LIMIT, count = 0, hands = 0 }, Policy)
 end
 
 function Policy:reset()
@@ -42,7 +37,7 @@ function Policy:plan(kind, rects)
     if #rects == 0 then return nil, nil end
     self.count = self.count + 1
     if self.count > self.limit then return self:flash() end
-    return self.batch_mode, refresh.regions(rects)
+    return BATCH_MODE, refresh.regions(rects)
 end
 
 local function area(box)

@@ -1,4 +1,5 @@
 local build = require("poker/ui/models/blocks")
+local cards = require("poker/core/cards")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local view = require("poker/core/engine/view")
@@ -50,7 +51,7 @@ local function strips_of(spot)
     local out = {}
     for _, hand in ipairs({ spot.a, spot.b }) do out[#out + 1] = { cards = hand } end
     if spot.hole then out[#out + 1] = { cards = spot.hole } end
-    if spot.board and #spot.board > 0 then out[#out + 1] = { cards = spot.board, slots = build.BOARD_SLOTS } end
+    if spot.board and #spot.board > 0 then out[#out + 1] = { cards = spot.board, slots = cards.BOARD_SIZE } end
     return out
 end
 
