@@ -80,11 +80,11 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] L1 Save failures propagate from `Run:step`, `settle` and `append`
 - [x] L2 One refund rule in career, `Game:refund` and `leave` share it
 - [x] L3 Preferences, stamps and drills save before memory changes
-- [ ] L4 Copies of copy, merge and set_of in career and play use `core/util`
-- [ ] L5 Blind ladder is the single source for tournament structure
-- [ ] L6 `play/store` stops knowing the career schema
-- [ ] L7 Split `play/game.lua` (356 lines) into career session, settings and hand log
-- [ ] L8 Delete the v1 history migration and pass-through wrappers
+- [x] L4 Copies of copy, merge and set_of in career and play use `core/util`
+- [x] L5 Blind ladder is the single source for tournament structure
+- [x] L6 `play/store` stops knowing the career schema
+- [x] L7 Split `play/game.lua` into `settings`, `hand_history` and `hall`, with `game.lua` as the facade
+- [x] L8 Delete the v1 history migration and pass-through wrappers
 
 ### Performance (lane P, then the FIXES session on fix/perf)
 
@@ -110,13 +110,15 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Bugs found by the property tests (lane L)
 
-- [ ] X1 A saved `pause=false` loads back as true (`play/store.lua:97`, seed 10)
-- [ ] X2 An infinite bankroll loads as valid (`play/store.lua:19`, seed 2)
-- [ ] X3 Nested career data is not validated, a bad `met` entry crashes staking (`play/store.lua:49`, seed 108)
-- [ ] X4 A corrupt history index loops over billions of shards (`play/history_store.lua:38`, seed 1)
-- [ ] X5 A percent that rounds to zero prints "-0,0%" (`i18n/locale.lua`, seed 2)
-- [ ] X6 Chips of 1e14 and above print in exponent form (`i18n/locale.lua`, seed 1)
-- [ ] X7 `rng.next_int` loops forever above 2^32 (`core/rng.lua`)
+- [x] X1 A saved `pause=false` loads back as true (`play/store.lua:97`, seed 10)
+- [x] X2 An infinite bankroll loads as valid (`play/store.lua:19`, seed 2)
+- [x] X3 Nested career data is not validated, a bad `met` entry crashes staking (`play/store.lua:49`, seed 108)
+- [x] X4 A corrupt history index loops over billions of shards (`play/history_store.lua:38`, seed 1)
+- [x] X5 A percent that rounds to zero prints "-0,0%" (`i18n/locale.lua`, seed 2)
+- [x] X6 Chips of 1e14 and above print in exponent form (`i18n/locale.lua`, seed 1)
+- [x] X7 `rng.next_int` loops forever above 2^32 (`core/rng.lua`)
+
+- Open from lane L: `i18n/locale.lua` keeps its own half-up rounding, because i18n may not require core. `coach/ev.lua` and `play/driver.lua` keep their own unknown-profile fallbacks, because `profiles.for_seat` returns the population average and the fallbacks are 0.5 and `tag`. `ui/page_layout.lua:186` still has a clamp copy.
 
 ## Round 2
 
