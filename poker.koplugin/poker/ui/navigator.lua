@@ -37,20 +37,20 @@ function Navigator:open_frame(name, args)
         index = metrics.FIRST_PAGE }
 end
 
-function Navigator:push(name, args)
+function Navigator:set_frame(depth, name, args)
     local frame, err = self:open_frame(name, args)
     if not frame then return nil, err end
-    self.stack[#self.stack + 1] = frame
+    self.stack[depth] = frame
     self.cached = nil
     return true
 end
 
+function Navigator:push(name, args)
+    return self:set_frame(#self.stack + 1, name, args)
+end
+
 function Navigator:replace(name, args)
-    local frame, err = self:open_frame(name, args)
-    if not frame then return nil, err end
-    self.stack[#self.stack] = frame
-    self.cached = nil
-    return true
+    return self:set_frame(#self.stack, name, args)
 end
 
 function Navigator:reset(name, args)
@@ -104,13 +104,17 @@ function Navigator:effect(outcome)
     return self:apply(result)
 end
 
+local function settled(opened)
+    return opened and "screen" or "state"
+end
+
 function Navigator:apply(outcome)
     if outcome.back then return self:pop() end
     if outcome.exit then return "exit", outcome.result end
     if outcome.effect then return self:effect(outcome) end
-    if outcome.replace then return self:replace(outcome.replace, outcome.args) and "screen" or "state" end
-    if outcome.reset then return self:reset(outcome.reset, outcome.args) and "screen" or "state" end
-    return self:push(outcome.to, outcome.args) and "screen" or "state"
+    if outcome.replace then return settled(self:replace(outcome.replace, outcome.args)) end
+    if outcome.reset then return settled(self:reset(outcome.reset, outcome.args)) end
+    return settled(self:push(outcome.to, outcome.args))
 end
 
 function Navigator:press(control)
