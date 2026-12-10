@@ -46,150 +46,57 @@ describe("home", function()
         return data
     end
 
-    local function texts_of(data)
-        local lines = {}
-        for _, block in ipairs(blocks_of(home.page({}, data, t), "text")) do
-            if block.ink ~= "mid" and not block.keep_next then lines[#lines + 1] = block.text end
-        end
-        return lines
+    local function rows_of(data, view)
+        local page = home.page(home.initial({ view = view }), data, t)
+        local out = {}
+        for _, row in ipairs(blocks_of(page, "chevron_row")) do out[row.title] = row end
+        return out
     end
 
-    it("puts the bankroll first with the stage and reputation, then the day and what the next stage needs", function()
-        local page = home.page({}, load("home"), t)
-        assert.are.equal("USD 785,00", page.blocks[1].value)
-        assert.are.equal("Recreativo · Reputación 34", page.blocks[1].sub)
-        local lines = texts_of(load("home"))
-        assert.are.equal("Para ser Habitual local necesitás USD 2.000,00 de banca", lines[1])
-        assert.are.equal("Miércoles, día 24 · 812 manos · pico USD 1.240,50", lines[#lines])
-    end)
-
-    it("tells the news with the name of who invited and the numbers of the result", function()
-        local lines = texts_of(load("home"))
-        assert.are.equal(4, #lines)
-        assert.is_truthy(lines[2]:find("Terminaste en el puesto 4 de 36 en Sunday Deepstack del Ancla", 1, true))
-        assert.are.equal("Julián Cáceres te invitó a su partida privada en Westbourne Private.", lines[3])
-    end)
-
-    it("shows no news once the days have passed", function()
-        local data = home_data(function(d) d.career.day = d.career.day + 5 end)
-        assert.are.equal(2, #texts_of(data))
-    end)
-
-    it("lists unlocked venues before locked ones, and a locked one still opens its page", function()
-        local page = home.page({}, load("home"), t)
-        local rows = blocks_of(page, "row")
-        assert.are.equal("La Cocina de Marta", rows[1].title)
-        assert.are.equal("USD 0,10/0,25", rows[1].trail)
-        assert.are.equal("Buy-in USD 10,00 a USD 25,00", rows[1].detail)
-        assert.are.same({ to = "venue", args = { venue_id = "home_game" } }, rows[1].go)
-        local locked = find(page, function(block) return block.locked end)
-        assert.are.equal("The Fremont Room", locked.title)
-        assert.are.equal("USD 2.000,00", locked.trail)
-        assert.are.same({ to = "venue", args = { venue_id = "fremont_room" } }, locked.go)
-    end)
-
-    it("names the missing reputation or the invitation when that is what blocks a venue", function()
-        local data = home_data(function(d)
-            d.career.peak_bankroll, d.career.bankroll = RICH, RICH
-            d.career.unlocked_venues, d.career.invitations = {}, {}
-            for _, venue in ipairs(d.venues) do
-                d.career.unlocked_venues[venue.id] = not (venue.reputation or venue.invitation)
-            end
-        end)
-        local details = {}
-        for _, row in ipairs(blocks_of(home.page({}, data, t), "row")) do details[row.title] = row.detail end
-        assert.are.equal("Pide reputación 60", details["Salón Dorado de Montecarlo"])
-        assert.are.equal("Pide una invitación", details["Westbourne Private"])
-    end)
-
-    it("shows the next locked table and the next locked tournament and counts the rest", function()
-        local page = home.page({}, load("home"), t)
-        local locked, rows = 0, blocks_of(page, "row")
-        for _, row in ipairs(rows) do
-            if row.locked then locked = locked + 1 end
-        end
-        assert.are.equal(2, locked)
-        local note = find(page, function(block) return block.ink == "mid" end)
-        assert.are.equal("Y " .. (#load("home").venues - #rows) .. " más se abren a medida que avances", note.text)
-    end)
-
-    it("groups the venues under Mesas and Torneos and keeps the career for last", function()
-        local page = home.page({}, load("home"), t)
-        local labels = {}
-        for _, block in ipairs(page.blocks) do
-            if block.keep_next then labels[#labels + 1] = block.text end
-        end
-        assert.are.same({ "Mesas", "Torneos", "Tu carrera" }, labels)
-    end)
-
-    it("says when a tournament runs next, and that it costs nothing when someone stakes it", function()
-        local function detail(data)
-            local deepstack = function(block) return block.title == "Sunday Deepstack del Ancla" end
-            return find(home.page({}, data, t), deepstack).detail
-        end
-        assert.are.equal("Torneo · entrada USD 100,00 · próximo domingo", detail(load("home")))
-        local venue = venues.get("sunday_deepstack")
-        local data = home_data(function(d) d.career.day = venue.weekday end)
-        assert.are.equal("Torneo · entrada USD 100,00 · 36 jugadores", detail(data))
-        data.career.stake = { phase = "active", backer = "ch_046", venue_id = venue.id, entry = venue.buy_in.min }
-        assert.are.equal("Torneo · entrada Sin costo · 36 jugadores", detail(data))
-    end)
-
-    it("offers the table in progress as a filled button and the six entries in the dock", function()
-        local page = home.page({}, load("home"), t)
-        local resume = blocks_of(page, "button")[1]
-        assert.are.equal("Seguir en Central Club", resume.label)
-        assert.are.equal("Mano 24 · USD 98,40 en fichas", resume.detail)
+    it("opens with the stage, the bar to the next one and the bankroll, and keeps the exit header", function()
+        local page = home.page(home.initial({}), load("home"), t)
+        assert.are.equal("Recreativo", page.blocks[1].text)
+        assert.are.equal("Te faltan USD 1.215,00 para Habitual local", page.blocks[3].note)
+        assert.are.equal("USD 785,00", blocks_of(page, "hero")[1].value)
+        assert.are.equal("Salir", page.back)
         assert.are.equal(6, #page.dock.items)
-        assert.are.equal("library", page.dock.items[1].go.to)
     end)
 
-    it("makes sitting at the cheapest open table the main step when no table waits", function()
-        local data = home_data(function(d) d.resume = nil end)
-        local buttons = blocks_of(home.page({}, data, t), "button")
-        assert.are.equal("Sentarse en La Cocina de Marta", buttons[1].label)
-        assert.are.equal("filled", buttons[1].style)
-        assert.are.same({ to = "venue", args = { venue_id = "home_game" } }, buttons[1].go)
-        local rest = buttons[2]
-        assert.are.equal("Descansar un día", rest.label)
-        assert.are.equal("outline", rest.style)
-        assert.are.equal("Pasa al jueves", rest.detail)
-        assert.are.same({ effect = "rest" }, rest.go)
-    end)
-
-    it("makes resting the main step only when no table is affordable", function()
-        local data = home_data(function(d)
-            d.resume, d.career.bankroll = nil, 500
-        end)
-        local buttons = blocks_of(home.page({}, data, t), "button")
+    it("offers the table in progress as the one filled button", function()
+        local buttons = blocks_of(home.page(home.initial({}), load("home"), t), "button")
         assert.are.equal(1, #buttons)
-        assert.are.equal("Descansar un día", buttons[1].label)
-        assert.are.equal("filled", buttons[1].style)
-    end)
-
-    it("keeps the table in progress as the only filled button and leaves resting out of the way", function()
-        local buttons = blocks_of(home.page({}, load("home"), t), "button")
         assert.are.equal("Seguir en Central Club", buttons[1].label)
-        assert.are.equal("outline", buttons[2].style)
+        assert.are.equal("Mano 24 · USD 98,40 en fichas", buttons[1].detail)
+        assert.are.same({ effect = "resume" }, buttons[1].go)
     end)
 
-    it("puts a pending stake offer first, and says who pays the entry once it is accepted", function()
+    it("keeps resting and the full list one tap away", function()
+        local rows = rows_of(load("home"))
+        assert.are.same({ effect = "rest" }, rows["Descansar un día"].go)
+        assert.are.same({ to = "home", args = { view = "venues" } }, rows["Ver todas las mesas"].go)
+    end)
+
+    it("puts a pending stake offer first", function()
         local offered = home_data(function(d)
             d.resume = nil
             d.career.stake = { phase = "offered", backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
         end)
-        local button = blocks_of(home.page({}, offered, t), "button")[1]
+        local button = blocks_of(home.page(home.initial({}), offered, t), "button")[1]
         assert.are.equal("Te ofrecen una entrada", button.label)
         assert.are.same({ to = "stake" }, button.go)
-        offered.career.stake.phase = "active"
-        assert.are.equal("Julián Cáceres paga tu entrada a Sunday Deepstack del Ancla. Se juega el domingo.",
-            texts_of(offered)[4])
+    end)
+
+    it("lists every venue in the full list, with the reason when one is out of reach", function()
+        local rows = rows_of(load("home"), "venues")
+        assert.are.equal("Ciegas USD 0,10/0,25 · mín. USD 10,00", rows["La Cocina de Marta"].subtitle)
+        assert.are.same({ to = "venue", args = { venue_id = "home_game" } }, rows["La Cocina de Marta"].go)
+        assert.are.equal("Necesitás USD 2.000,00 de banca", rows["The Fremont Room"].subtitle)
+        assert.is_true(rows["The Fremont Room"].dim)
     end)
 
     it("says how much is missing for an unlocked venue the bankroll cannot afford", function()
-        local data = home_data(function(d) d.career.bankroll = 1500 end)
-        local rows = blocks_of(home.page({}, data, t), "row")
-        assert.are.equal("Te faltan USD 5,00 para el buy-in", rows[2].detail)
+        local rows = rows_of(home_data(function(d) d.career.bankroll = 1500 end), "venues")
+        assert.are.equal("Te faltan USD 5,00 para el buy-in", rows["The Westbury Arms"].subtitle)
     end)
 end)
 
@@ -324,11 +231,11 @@ describe("session end", function()
     it("reports the net of the session against what was brought to the table", function()
         local data = load("session_end")
         assert.are.equal(2850, session_end.net(data))
-        local hero = blocks_of(session_end.page({}, data, t), "hero")[1]
-        assert.are.equal("+USD 28,50", hero.value)
-        assert.are.equal("Llevaste USD 100,00 y volviste con USD 128,50", hero.sub)
+        assert.are.equal("Ganaste USD 28,50 en Central Club",
+            blocks_of(session_end.page({}, data, t), "heading")[1].text)
         data.chips = 4000
-        assert.are.equal("-USD 60,00", blocks_of(session_end.page({}, data, t), "hero")[1].value)
+        assert.are.equal("Perdiste USD 60,00 en Central Club",
+            blocks_of(session_end.page({}, data, t), "heading")[1].text)
     end)
 
     local function tournament_data(change)
@@ -346,10 +253,13 @@ describe("session end", function()
         return out
     end
 
-    it("shows the placement and the prize of a tournament", function()
-        local facts = facts_of(tournament_data())
-        assert.are.equal("4 de 36", facts["Puesto"])
-        assert.are.equal(format.money(payouts.prize(venues.get("sunday_deepstack"), 4)), facts["Premio"])
+    it("shows the placement in the title and the entry and prize of a tournament", function()
+        local data = tournament_data()
+        assert.are.equal("Terminaste N.º 4 de 36 en " .. data.venue.name,
+            blocks_of(session_end.page({}, data, t), "heading")[1].text)
+        local prize = payouts.prize(venues.get("sunday_deepstack"), 4)
+        assert.are.equal(format.money(data.venue.buy_in.min) .. " / " .. format.money(prize),
+            facts_of(data)["Entrada y premio"])
     end)
 
     it("says that leaving a tournament cost the entry, with no placement to show", function()
@@ -357,8 +267,8 @@ describe("session end", function()
             d.placement, d.chips, d.forfeited = nil, 0, true
         end)
         local page = session_end.page({}, data, t)
-        assert.is_nil(facts_of(data)["Puesto"])
-        assert.are.equal("Perdiste la entrada y no cobraste premio.", blocks_of(page, "hero")[1].sub)
+        assert.is_nil(facts_of(data)["Entrada y premio"])
+        assert.are.equal("Perdiste la entrada y no cobraste premio.", blocks_of(page, "heading")[1].sub)
     end)
 
     it("shows what the backer took from the prize", function()
@@ -368,7 +278,7 @@ describe("session end", function()
         local facts = facts_of(data)
         assert.are.equal("USD 5,00", facts["Para Julián Cáceres"])
         assert.are.equal(format.money(payouts.prize(venues.get("sunday_deepstack"), 4) + 500), facts["Premio total"])
-        assert.is_nil(facts["Premio"])
+        assert.is_nil(facts["Entrada y premio"])
     end)
 
     it("goes to the offer when someone offers a stake, and to the end when the career is over", function()
