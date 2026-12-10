@@ -17,6 +17,7 @@ end
 
 function common.is_count(value, minimum)
     return type(value) == "number" and value == math.floor(value) and value >= minimum
+        and value < math.huge
 end
 
 function common.is_positive(value)

@@ -319,7 +319,8 @@ end
 local function game_result(s, placements, elsewhere)
     local human, alive = s.seats[HUMAN_SEAT], count_status(s, "active")
     if human.status == "out" and not s.mode.rebuy then
-        return { placement = placements[HUMAN_SEAT], winner_seat = alive == 1 and sole_survivor(s) or nil }
+        local decided = alive == 1 and elsewhere == 0
+        return { placement = placements[HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }
     end
     if human.status == "active" and last_standing(s, alive, elsewhere) then
         return { placement = s.mode.kind == "tournament" and 1 or nil, winner_seat = HUMAN_SEAT }
