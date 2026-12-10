@@ -22,8 +22,8 @@ local function share_of(ratio)
     return core_util.clamp(ratio or 0, MIN_FILL, 1)
 end
 
-local function paint_pill(canvas, l, rect, ratio)
-    local border = l.px(PILL_BORDER)
+local function paint_pill(canvas, l, rect, block)
+    local ratio, border = block.ratio, l.px(PILL_BORDER)
     util.bordered(canvas, rect, geometry.half(rect.h), border, ink.BLACK, ink.WHITE)
     local inner = util.inset(rect, border)
     if ratio <= 0 then return end
@@ -32,11 +32,12 @@ local function paint_pill(canvas, l, rect, ratio)
     canvas:round_fill(fill, geometry.half(fill.h), ink.BLACK)
 end
 
-local function paint_segments(canvas, l, rect, ratio)
-    local gap = l.px(SEGMENT_GAP)
-    local cell = math.floor((rect.w - gap * (SEGMENTS - 1)) / SEGMENTS)
-    local filled = core_util.round(ratio * SEGMENTS)
-    for index = 0, SEGMENTS - 1 do
+-- A block with a count draws one segment per step, so a stepper matches its "n of count" label.
+local function paint_segments(canvas, l, rect, block)
+    local count, gap = block.count or SEGMENTS, l.px(SEGMENT_GAP)
+    local cell = math.floor((rect.w - gap * (count - 1)) / count)
+    local filled = core_util.round(block.ratio * count)
+    for index = 0, count - 1 do
         local shade = index < filled and ink.BLACK or ink.LIGHT
         canvas:fill({ x = rect.x + index * (cell + gap), y = rect.y, w = cell, h = rect.h }, shade)
     end
@@ -70,7 +71,7 @@ end
 local function paint(canvas, l, block, rect, prep, variant)
     local top = block.label and paint_head(canvas, l, block, rect, variant) or rect.y
     local track = { x = rect.x, y = top, w = rect.w, h = l.px(variant.track) }
-    variant.paint_track(canvas, l, track, block.ratio)
+    variant.paint_track(canvas, l, track, block)
     local note = { x = rect.x, y = top + track.h + l.px(variant.note_gap), w = rect.w }
     util.paint_lines(canvas, prep.lines, note, { line_h = prep.line_h, size = l.text.s, ink = "dark" })
 end

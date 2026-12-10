@@ -9,7 +9,8 @@ local util = require("poker/core/util")
 local words = require("poker/ui/models/academy_words")
 
 -- One exercise on screen. data is the one puzzle_state reads, plus family, level and lesson. exam is
--- { n, total } in an exam. A lesson shows the same puzzle under its own heading and moves on by itself.
+-- { n, total } in an exam. A lesson shows the same puzzle under its own heading and stepper, and moves on
+-- by itself.
 local puzzle = { initial = puzzle_state.initial, press = puzzle_state.press, done = puzzle_state.done }
 
 local GAP = build.GAP
@@ -92,13 +93,16 @@ local ANSWERS = {
     seat = function(t) return { build.text(t("ui.academy.touch_seat"), GAP.LEAD, { bottom = true }) } end,
 }
 
+local function top_blocks(t, state, data)
+    return { meta_line(t, state, data), data.stepper }
+end
+
 local function question_blocks(t, state, data)
     local step = puzzle_state.step(state, data)
-    local blocks = {
-        meta_line(t, state, data),
+    local blocks = common.append(top_blocks(t, state, data), {
         build.text(words.say(t, step.ask), GAP.CLOSE, { bold = true, max_lines = ASK_LINES }),
         scene_block(t, state, data),
-    }
+    })
     return common.append(blocks, ANSWERS[step.kind](t, state, step))
 end
 
@@ -122,10 +126,9 @@ end
 
 local function feedback_blocks(t, state, data)
     local step = puzzle_state.step(state, data)
-    local blocks = {
-        meta_line(t, state, data), scene_block(t, state, data),
-        build.text(verdict_text(t, state), GAP.LEAD, { size = "l", bold = true }),
-    }
+    local blocks = common.append(top_blocks(t, state, data), {
+        scene_block(t, state, data), build.text(verdict_text(t, state), GAP.LEAD, { size = "l", bold = true }),
+    })
     blocks[#blocks + 1] = answer_line(t, state, step)
     blocks[#blocks + 1] = build.text(reason_text(t, state, step), GAP.STEP, { ink = "dark", max_lines = TEXT_LINES })
     return blocks

@@ -1,3 +1,7 @@
+local gauge = require("poker/ui/draw/blocks/gauge")
+local page_layout = require("poker/ui/page_layout")
+local render = require("support/render")
+local svg_canvas = require("support/svg_canvas")
 local koreader_stub = require("support/koreader_stub")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
@@ -53,5 +57,20 @@ describe("the academy on the Kindle screen", function()
         window:onSuspend()
         window:onResume()
         assert.are.equal(1, reloads)
+    end)
+end)
+
+describe("the stepper of a lesson", function()
+    local function bars_drawn(count)
+        local l = page_layout.compute(render.SCREENS[1])
+        local canvas = svg_canvas.new(l.width, l.height)
+        local block = { kind = "segments", ratio = 1 / count, count = count }
+        local _, prep = gauge.segments.measure(canvas, l, block, l.width)
+        gauge.segments.paint(canvas, l, block, { x = 0, y = 0, w = l.width }, prep)
+        return #canvas.parts
+    end
+
+    it("draws one bar per page", function()
+        for _, count in ipairs({ 1, 3, 8, 12 }) do assert.are.equal(count, bars_drawn(count)) end
     end)
 end)

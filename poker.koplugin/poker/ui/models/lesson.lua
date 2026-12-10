@@ -46,11 +46,12 @@ local function counter(t, state, data)
         t("ui.academy.of", { n = state.page, total = #data.pages }))
 end
 
+local function stepper(state, data)
+    return { kind = "segments", ratio = state.page / #data.pages, count = #data.pages, before = GAP.STEP }
+end
+
 local function reading_page(t, state, data, page)
-    local blocks = {
-        build.small(counter(t, state, data)),
-        { kind = "segments", ratio = state.page / #data.pages, before = GAP.STEP },
-    }
+    local blocks = { build.small(counter(t, state, data)), stepper(state, data) }
     if page.scene then blocks[#blocks + 1] = scene_view.block(t, page.scene, nil, GAP.LEAD) end
     blocks[#blocks + 1] = build.text(words.say(t, page.text), GAP.LEAD, { max_lines = BODY_LINES })
     return { id = "lesson", back = true, stage = tostring(state.page), blocks = blocks,
@@ -60,7 +61,7 @@ end
 function lesson.page(state, data, t)
     local page = data.pages[state.page]
     if not page.puzzle then return reading_page(t, state, data, page) end
-    local asked = util.merge(page.puzzle, { heading = counter(t, state, data) })
+    local asked = util.merge(page.puzzle, { heading = counter(t, state, data), stepper = stepper(state, data) })
     local shown = puzzle.page(state.puzzle, asked, t)
     return util.merge(shown, { id = "lesson", stage = state.page .. " " .. shown.stage })
 end

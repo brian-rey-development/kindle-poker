@@ -142,6 +142,21 @@ describe("reading a module", function()
         assert.are.same({ "next" }, control_ids(nav))
     end)
 
+    it("shows one step per page at the top, on text pages and on questions", function()
+        local nav = open(play_env.backend(20000))
+        nav:apply({ to = "lesson", args = { module = "01", number = 1 } })
+        local total = #nav:frame().data.pages
+        for number = 1, total do
+            local bar = nav:page().blocks[2]
+            assert.are.equal("segments", bar.kind)
+            assert.are.equal(total, bar.count)
+            assert.are.equal(number / total, bar.ratio)
+            if nav:frame().data.pages[number].puzzle then break end
+            press(nav, "advance")
+        end
+        assert.is_not_nil(nav:frame().data.pages[nav:frame().state.page].puzzle)
+    end)
+
     it("does not skip a question of a lesson that was not answered", function()
         local nav = open(play_env.backend(20000))
         nav:apply({ to = "lesson", args = { module = "01", number = 1 } })
@@ -173,6 +188,21 @@ describe("practising a skill", function()
         local skill = progress.skill(game:academy_progress(), "rules")
         assert.are.equal(1, skill.done)
         assert.are.equal(0, skill.correct)
+    end)
+
+    it("shows the rating change on the answer that counted and never again", function()
+        local nav = open_rules()
+        press(nav, "opt:b")
+        assert.is_true(nav:frame().state.change < 0)
+        press(nav, "retry", "opt:a")
+        assert.are.equal("right", nav:frame().state.phase)
+        assert.is_false(nav:frame().state.change)
+    end)
+
+    it("does not repeat the rating change on the solution", function()
+        local nav = open_rules()
+        press(nav, "opt:b", "solve")
+        assert.is_false(nav:frame().state.change)
     end)
 
     it("ignores a solution or a continue tapped out of turn", function()

@@ -31,9 +31,10 @@ function puzzle_state.picked_count(state)
     return n
 end
 
--- The exercise counts once: at the first wrong answer, or when the last step is solved without one.
+-- The exercise counts once: at the first wrong answer, or when the last step is solved without one. Only the
+-- answer that counts returns a rating change, so no later screen shows it again.
 local function recorded(state, data, result)
-    if state.failed then return state.change, true end
+    if state.failed then return nil, true end
     if not result.correct then return data.record(false, result.mistake), true end
     if puzzle_state.is_last(state, data) then return data.record(true), false end
     return nil, false
@@ -49,7 +50,7 @@ local function answered(state, data, answer)
     local change, failed = recorded(state, data, result)
     return util.merge(state, {
         phase = phase_after(data, result.correct), answer = answer, result = result, failed = failed,
-        change = change,
+        change = change or false,
     })
 end
 
@@ -86,12 +87,11 @@ local MOVES = {
     end,
     solve = function(state)
         if state.phase ~= "wrong" then return state end
-        return util.merge(state, { phase = "solved" })
+        return util.merge(state, { phase = "solved", change = false })
     end,
     continue = function(state, data)
         if not is_over(state) or puzzle_state.is_last(state, data) then return state end
-        return { step = state.step + 1, phase = "question", picked = {}, failed = state.failed,
-            change = state.change }
+        return { step = state.step + 1, phase = "question", picked = {}, failed = state.failed }
     end,
 }
 
