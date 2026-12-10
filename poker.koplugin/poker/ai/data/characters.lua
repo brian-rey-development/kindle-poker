@@ -2,7 +2,7 @@
 local characters = {
     {
         id = "ch_001", name = "Hugo Pereyra", nickname = "Hugo", age = 71,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game", "sunday_deepstack" },
         tweaks = { vpip = -0.06, fold_to_pressure = 0.08, bluff = -0.05 },
     },
     {
@@ -12,27 +12,27 @@ local characters = {
     },
     {
         id = "ch_003", name = "Daniela Ribeiro", nickname = "Dani", age = 34,
-        profile_id = "lag", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "lag", difficulty = "easy", venues = { "home_game" },
         tweaks = { vpip = 0.08, call_down = 0.05, fold_to_pressure = -0.05 },
     },
     {
         id = "ch_004", name = "Ethan Park", nickname = "EP", age = 22,
-        profile_id = "maniac", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "maniac", difficulty = "easy", venues = { "sunday_deepstack", "fremont_room" },
         tweaks = { bluff = 0.1, tilt = 0.1, vpip = 0.05, aggression = 0.05 },
     },
     {
         id = "ch_005", name = "Gustavo Piñeiro", nickname = "Gus", age = 58,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game" },
         tweaks = { vpip = -0.04, aggression = -0.08, bluff = -0.05 },
     },
     {
         id = "ch_006", name = "Olga Kowalczyk", nickname = "Ola", age = 66,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game", "sunday_deepstack" },
         tweaks = { fold_to_pressure = 0.1, bluff = -0.1, call_down = -0.08 },
     },
     {
         id = "ch_007", name = "Marcus Reed", nickname = "Marc", age = 27,
-        profile_id = "maniac", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "maniac", difficulty = "easy", venues = { "home_game" },
         tweaks = { vpip = 0.07, pfr = 0.08, tilt = 0.05 },
     },
     {
@@ -42,12 +42,12 @@ local characters = {
     },
     {
         id = "ch_009", name = "Joseph Adebayo", nickname = "Joe", age = 63,
-        profile_id = "station", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "station", difficulty = "easy", venues = { "home_game" },
         tweaks = { call_down = 0.1, aggression = -0.06, tilt = -0.05 },
     },
     {
         id = "ch_010", name = "Patricio Lobos", nickname = "Pato", age = 45,
-        profile_id = "rock", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "rock", difficulty = "easy", venues = { "home_game", "sunday_deepstack" },
         tweaks = { vpip = -0.03, aggression = -0.05, bluff = -0.05 },
     },
     {
@@ -62,7 +62,7 @@ local characters = {
     },
     {
         id = "ch_013", name = "Alberto Fontana", nickname = "Beto", age = 77,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game", "sunday_deepstack" },
         tweaks = { vpip = -0.05, pfr = -0.04, aggression = -0.05, tilt = -0.05 },
     },
     {
@@ -72,12 +72,12 @@ local characters = {
     },
     {
         id = "ch_015", name = "Raúl Maidana", nickname = "Raúl", age = 49,
-        profile_id = "station", difficulty = "easy", venues = { "westbury_arms", "central_club" },
+        profile_id = "station", difficulty = "easy", venues = { "westbury_arms" },
         tweaks = { call_down = 0.1, fold_to_pressure = -0.08, vpip = 0.04 },
     },
     {
         id = "ch_016", name = "Rachel Morrison", nickname = "Rach", age = 31,
-        profile_id = "maniac", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "maniac", difficulty = "easy", venues = { "westbury_arms" },
         tweaks = { vpip = 0.06, tilt = 0.08, bluff = 0.06 },
     },
     {
@@ -97,17 +97,17 @@ local characters = {
     },
     {
         id = "ch_020", name = "Néstor Cabrera", nickname = "Néstor", age = 68,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game", "sunday_deepstack" },
         tweaks = { vpip = -0.05, bluff = -0.07, tilt = -0.08 },
     },
     {
         id = "ch_021", name = "André Oliveira", nickname = "André", age = 44,
-        profile_id = "station", difficulty = "easy", venues = { "westbury_arms", "central_club" },
+        profile_id = "station", difficulty = "easy", venues = { "westbury_arms" },
         tweaks = { call_down = 0.12, fold_to_pressure = -0.1 },
     },
     {
         id = "ch_022", name = "Sophie Dubois", nickname = "Sophie", age = 23,
-        profile_id = "maniac", difficulty = "easy", venues = { "home_game", "westbury_arms" },
+        profile_id = "maniac", difficulty = "easy", venues = { "westbury_arms" },
         tweaks = { aggression = 0.06, vpip = 0.06, tilt = 0.08 },
     },
     {
@@ -165,7 +165,7 @@ local characters = {
     },
     {
         id = "ch_033", name = "Tyler Bennett", nickname = "Ty", age = 26,
-        profile_id = "station", difficulty = "easy", venues = { "westbury_arms", "central_club" },
+        profile_id = "station", difficulty = "easy", venues = { "westbury_arms" },
         tweaks = { vpip = 0.06, call_down = 0.08, aggression = -0.07 },
     },
     {
@@ -197,7 +197,7 @@ local characters = {
     },
     {
         id = "ch_039", name = "Ernesto Valdés", nickname = "Ernesto", age = 73,
-        profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "central_club" },
+        profile_id = "nit", difficulty = "easy", venues = { "home_game", "central_club" },
         tweaks = { vpip = -0.07, pfr = -0.04, tilt = -0.1 },
     },
     {
@@ -217,7 +217,7 @@ local characters = {
     },
     {
         id = "ch_043", name = "Camilo Arboleda", nickname = "Cami", age = 27,
-        profile_id = "maniac", difficulty = "easy", venues = { "westbury_arms", "central_club" },
+        profile_id = "maniac", difficulty = "easy", venues = { "central_club" },
         tweaks = { vpip = 0.08, bluff = 0.06, tilt = 0.06 },
     },
     {

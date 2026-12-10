@@ -71,6 +71,25 @@ describe("library", function()
         assert.is_nil(library.get("ch_000"))
     end)
 
+    it("keeps maniacs rare at the first tables, so a beginner does not face a raise every hand", function()
+        local limits = { home_game = 1, westbury_arms = 2, sunday_deepstack = 1, central_club = 1 }
+        for venue_id, limit in pairs(limits) do
+            local maniacs = 0
+            for _, character in ipairs(library.for_venue(venue_id)) do
+                maniacs = maniacs + (character.profile_id == "maniac" and 1 or 0)
+            end
+            assert.is_true(maniacs <= limit, venue_id .. " has " .. maniacs)
+        end
+    end)
+
+    it("gives the first two tables mostly different players", function()
+        local first, shared = library.for_venue("home_game"), 0
+        for _, character in ipairs(first) do
+            shared = shared + (plays_at(character, "westbury_arms") and 1 or 0)
+        end
+        assert.is_true(shared * 2 < #first, shared .. " of " .. #first .. " are the same")
+    end)
+
     it("lists only the characters who play at a venue", function()
         local home = library.for_venue("home_game")
         assert.is_true(#home > 0)
