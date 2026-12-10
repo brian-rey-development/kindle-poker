@@ -1,9 +1,13 @@
+local migrate = require("poker/career/migrate")
+local state = require("poker/career/state")
 local venues = require("poker/career/venues")
 
 local store = {}
 
-local VERSION = 1
 local CAREER, HALL, SETTINGS = "career", "hall", "settings"
+local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1 }
+local MIGRATED_FROM = 1
+local STAKE_PHASES = { offered = true, active = true }
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money" }
 local AMOUNT_MODES = { money = true, chips = true }
 local MAX_HALL = 50
@@ -27,11 +31,30 @@ local function valid_seated(seated)
         and is_count(seated.buy_in)
 end
 
-local function valid_career(state)
-    return type(state) == "table" and is_count(state.bankroll) and is_count(state.peak_bankroll)
-        and is_count(state.hands) and is_count(state.biggest_pot) and type(state.over) == "boolean"
-        and is_map(state.unlocked_venues) and is_map(state.met) and is_map(state.trophies)
-        and is_map(state.busted_by) and valid_seated(state.seated)
+local function valid_stake(stake)
+    if stake == nil then
+        return true
+    end
+    return type(stake) == "table" and STAKE_PHASES[stake.phase] == true and venues.get(stake.venue_id) ~= nil
+        and type(stake.backer) == "string" and is_count(stake.entry)
+end
+
+local function valid_progress(career)
+    return is_count(career.day) and career.day >= 1 and is_count(career.reputation) and is_map(career.invitations)
+        and is_map(career.news) and is_map(career.results) and valid_stake(career.stake)
+        and (career.last_stake_day == nil or is_count(career.last_stake_day))
+end
+
+local function valid_career(career)
+    return type(career) == "table" and is_count(career.bankroll) and is_count(career.peak_bankroll)
+        and is_count(career.hands) and is_count(career.biggest_pot) and type(career.over) == "boolean"
+        and is_map(career.unlocked_venues) and is_map(career.met) and is_map(career.trophies)
+        and is_map(career.busted_by) and valid_seated(career.seated) and valid_progress(career)
+end
+
+local function valid_field(field)
+    return field == nil or (type(field) == "table" and is_count(field.entrants) and is_count(field.remaining)
+        and is_map(field.out))
 end
 
 local function valid_table(entry)
@@ -40,11 +63,12 @@ local function valid_table(entry)
     end
     return type(entry) == "table" and type(entry.snapshot) == "table" and venues.get(entry.venue_id) ~= nil
         and is_count(entry.run_id) and is_count(entry.hands) and is_count(entry.bought_in)
+        and valid_field(entry.field)
 end
 
 local function valid_career_doc(doc)
-    return valid_career(doc.career) and is_count(doc.started_at) and is_count(doc.runs)
-        and valid_table(doc.table) and (doc.last_session == nil or type(doc.last_session) == "table")
+    return valid_career(doc.career) and is_count(doc.runs) and valid_table(doc.table)
+        and (doc.last_session == nil or type(doc.last_session) == "table")
 end
 
 local function clean_hall(doc)
@@ -54,7 +78,7 @@ local function clean_hall(doc)
             careers[#careers + 1] = entry
         end
     end
-    return { version = VERSION, careers = careers }
+    return { careers = careers }
 end
 
 local function clean_preferences(saved)
@@ -81,12 +105,13 @@ local function clean_drills(saved)
 end
 
 local function clean_settings(doc)
-    return { version = VERSION, preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills) }
+    return { preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills) }
 end
 
 local READERS = {
     [CAREER] = function(doc)
-        return valid_career_doc(doc) and doc or nil
+        local current = migrate.career_doc(doc)
+        return valid_career_doc(current) and current or nil
     end,
     [HALL] = function(doc)
         return type(doc.careers) == "table" and clean_hall(doc) or nil
@@ -98,17 +123,21 @@ function store.new(backend)
     return setmetatable({ backend = backend }, Store)
 end
 
+local function readable_version(name, version)
+    return version == VERSIONS[name] or (name == CAREER and version == MIGRATED_FROM)
+end
+
 local function read(self, name)
     local ok, doc = pcall(self.backend.load, name)
-    if not ok or type(doc) ~= "table" or doc.version ~= VERSION then
+    if not ok or type(doc) ~= "table" or not readable_version(name, doc.version) then
         return nil
     end
     local valid, clean = pcall(READERS[name], doc)
     return valid and clean or nil
 end
 
-local function stamped(doc)
-    local out = { version = VERSION }
+local function stamped(name, doc)
+    local out = { version = VERSIONS[name] }
     for key, value in pairs(doc) do
         out[key] = value
     end
@@ -116,7 +145,7 @@ local function stamped(doc)
 end
 
 local function write(self, name, doc)
-    local ok, saved, err = pcall(self.backend.save, name, stamped(doc))
+    local ok, saved, err = pcall(self.backend.save, name, stamped(name, doc))
     if not ok then
         return nil, { code = "save_failed", detail = saved }
     end

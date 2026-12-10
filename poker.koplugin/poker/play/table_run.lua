@@ -2,6 +2,8 @@ local actions = require("poker/core/engine/actions")
 local analyze = require("poker/coach/analyze")
 local career = require("poker/career/career")
 local driver = require("poker/play/driver")
+local field = require("poker/career/field")
+local field_table = require("poker/play/field_table")
 local hand_record = require("poker/stats/hand_record")
 local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
@@ -37,6 +39,7 @@ local function build(game, entry, current)
         hands = entry.hands,
         pending = entry.pending,
         result = entry.result,
+        field = entry.field,
         session = current,
         hand = session.current_hand(current),
         budgets = budgets_of(game),
@@ -53,6 +56,7 @@ function Run:entry()
         hands = self.hands,
         pending = self.pending,
         result = self.result,
+        field = self.field,
         snapshot = session.snapshot(self.session),
     }
 end
@@ -95,7 +99,7 @@ function Run:describe()
         end
     end
     local level = self.venue.kind == "tournament" and self.session.level or nil
-    return { roster = roster, level = level }
+    return { roster = roster, level = level, field = self.field and field.status(self.field, self.venue) }
 end
 
 local function roster_of(current)
@@ -117,7 +121,7 @@ local function refill_seat(self, current, seat_event)
     return (session.seat(current, info, stack))
 end
 
-local function refill(self, current, events)
+local function refill_cash(self, current, events)
     for _, event in ipairs(events) do
         if event.type == "seat_opened" then
             current = refill_seat(self, current, event)
@@ -126,23 +130,55 @@ local function refill(self, current, events)
     return current
 end
 
-local function game_over_of(events)
+local function finish_hand(self)
+    if not self.field then
+        return session.finish_hand(self.session, self.hand)
+    end
+    local finished, events, next_field = field_table.finish({
+        session = self.session, hand = self.hand, venue = self.venue, field = self.field, seed = self.seed,
+    })
+    self.field = next_field
+    return finished, events
+end
+
+local function refill(self, current, events)
+    if not self.field then
+        return refill_cash(self, current, events)
+    end
+    return field_table.refill({
+        session = current, events = events, venue = self.venue, field = self.field, seed = self.seed,
+        hand_number = self.hand.hand_number, career = self.game:career(),
+    })
+end
+
+local function event_of(events, kind)
     for _, event in ipairs(events) do
-        if event.type == "game_over" then
-            return { placement = event.placement }
+        if event.type == kind then
+            return event
         end
     end
+end
+
+local function result_of(session_events, career_events)
+    local over, paid = event_of(session_events, "game_over"), event_of(career_events, "tournament_result")
+    if not over then
+        return nil
+    end
+    return {
+        placement = over.placement, prize = paid and paid.prize or 0, backer_share = paid and paid.backer_share,
+        backer = paid and paid.backer,
+    }
 end
 
 -- Money first: the bankroll and the table are written together, before anything slow runs.
 function Run:settle()
     local roster = roster_of(self.session)
-    local finished, events = session.finish_hand(self.session, self.hand)
+    local finished, events = finish_hand(self)
     local record = hand_record.build(self.game:career().hands + 1, self.hand, self.venue.kind, roster)
-    local updated = career.record_hand(self.game:career(), record, events)
+    local updated, career_events = career.record_hand(self.game:career(), record, events)
     self.session = refill(self, finished, events)
     self.pending, self.hands = record, self.hands + 1
-    self.result = game_over_of(events) or self.result
+    self.result = result_of(events, career_events) or self.result
     return self:save(updated)
 end
 
@@ -228,7 +264,10 @@ function Run:close()
         chips = entry.status == "active" and entry.stack or 0,
         hands = self.hands,
         placement = self.result and self.result.placement,
-        players = self.session.mode.seats,
+        prize = self.result and self.result.prize or 0,
+        backer_share = self.result and self.result.backer_share,
+        backer = self.result and self.result.backer,
+        players = self.field and self.field.entrants or self.session.mode.seats,
     }
 end
 
@@ -244,6 +283,7 @@ function table_run.start(game, args)
     local entry = {
         run_id = args.run_id, venue_id = args.venue.id, seed = args.seed, bought_in = args.bought_in, hands = 0,
         snapshot = session.snapshot(started),
+        field = args.venue.kind == "tournament" and field.new(args.venue) or nil,
     }
     local run = build(game, entry, started)
     run.hand = hand
