@@ -11,7 +11,7 @@ local VERSION = 1
 local HUMAN_SEAT = 1
 session.HUMAN_SEAT = HUMAN_SEAT
 local MIN_PLAYERS = 2
-local RNG_LABELS = { "deal", "bots", "coach" }
+local RNG_LABELS = { "deal", "bots" }
 local RNG_WORDS = 4
 local CLEAR = {}
 

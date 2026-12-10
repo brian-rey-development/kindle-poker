@@ -232,12 +232,10 @@ local function heats_of(s, roster)
     return heats
 end
 
-local function revive(s, roster)
+local function reseat(s, roster)
     for seat, entry in ipairs(s.seats) do
         if entry.status == "open" then
             s = assert(session.seat(s, roster[seat], mode.starting_stack))
-        elseif entry.status == "out" then
-            s = assert(session.rebuy(s, seat))
         end
     end
     return s
@@ -245,9 +243,9 @@ end
 
 -- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table.
 local function restack(s, roster)
-    local snapshot = session.snapshot(revive(s, roster))
+    local snapshot = session.snapshot(reseat(s, roster))
     for _, entry in ipairs(snapshot.seats) do
-        entry.stack = mode.starting_stack
+        entry.stack, entry.status = mode.starting_stack, "active"
     end
     return assert(session.restore(snapshot))
 end
