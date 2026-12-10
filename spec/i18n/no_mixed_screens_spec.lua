@@ -3,6 +3,7 @@ local library = require("poker/ai/library")
 local format = require("poker/ui/format")
 local pseudo = require("support/demo/pseudo")
 local random_play = require("support/random_play")
+local scan = require("support/scan")
 local screens = require("support/demo/screens")
 local ui_env = require("support/ui_env")
 
@@ -14,10 +15,6 @@ local RANKS, SUITS = "23456789TJQKA", "shdc"
 local LETTER = "[%a\195][\128-\191]*"
 local MULTIPLY, DIVIDE = "\195\151", "\195\183"
 local SHOWN = 80
-
-local function escaped(text)
-    return (text:gsub("%W", "%%%0"))
-end
 
 local function names()
     local out = {}
@@ -51,7 +48,7 @@ local function outside_markers(text)
 end
 
 local function without_allowed(text)
-    for _, name in ipairs(NAMES) do text = text:gsub(escaped(name), " ") end
+    text = scan.without(text, NAMES, " ")
     for _, label in ipairs(POSITIONS) do text = text:gsub("%f[%a]" .. label .. "%f[%A]", " ") end
     text = text:gsub("%f[%a]" .. CURRENCY .. "%f[%A]", " ")
     text = text:gsub("%f[%w][" .. RANKS .. "][" .. SUITS .. "]%f[%W]", " ")

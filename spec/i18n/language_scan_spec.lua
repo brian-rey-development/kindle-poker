@@ -2,6 +2,7 @@ local demo_frames = require("support/demo/frames")
 local format = require("poker/ui/format")
 local library = require("poker/ai/library")
 local random_play = require("support/random_play")
+local scan = require("support/scan")
 local screens = require("support/demo/screens")
 local ui_env = require("support/ui_env")
 local venues = require("poker/career/venues")
@@ -24,15 +25,6 @@ local ENGLISH_WORDS = {
 local SPANISH_KEEPS_ENGLISH = {
     "pot odds", "equity", "all-in", "bluff", "call", "fold", "check", "raise", "flop", "board",
 }
-
-local function escaped(text)
-    return (text:gsub("%W", "%%%0"))
-end
-
-local function without(text, phrases)
-    for _, phrase in ipairs(phrases) do text = text:gsub(escaped(phrase), " ") end
-    return text
-end
 
 local function longest_first(list)
     table.sort(list, function(a, b) return #a > #b end)
@@ -88,12 +80,12 @@ local function wrong_language(texts, lang)
     local own_names = proper_names(lang)
     local found = {}
     for index, text in ipairs(texts.texts) do
-        local plain = without(without(text, PEOPLE), own_names)
+        local plain = scan.without(scan.without(text, PEOPLE, " "), own_names, " ")
         local bad
         if lang == "en" then
-            bad = accents_in(without(plain, { LANGUAGE_ROW })) or #has_any(plain, SPANISH_WORDS) > 0
+            bad = accents_in(scan.without(plain, { LANGUAGE_ROW }, " ")) or #has_any(plain, SPANISH_WORDS) > 0
         else
-            bad = #has_any(without(plain, SPANISH_KEEPS_ENGLISH), ENGLISH_WORDS) > 0
+            bad = #has_any(scan.without(plain, SPANISH_KEEPS_ENGLISH, " "), ENGLISH_WORDS) > 0
         end
         if bad then found[#found + 1] = texts.name .. " [" .. texts.keys[index] .. "]: " .. text:sub(1, SHOWN) end
     end

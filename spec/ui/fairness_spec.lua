@@ -5,6 +5,7 @@ local live_source = require("poker/ui/live_source")
 local library = require("poker/ai/library")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
+local scan = require("support/scan")
 local ui_env = require("support/ui_env")
 local venues = require("poker/career/venues")
 
@@ -17,10 +18,6 @@ local HIDDEN_WORDS = { "rock", "tag", "lag", "station", "maniac", "nit", "fish",
 local HANDS = 6
 local PAGE_KEYS = { character_id = true, style = true }
 local LANGUAGES = { "es", "en" }
-
-local function escaped(text)
-    return (text:gsub("%W", "%%%0"))
-end
 
 local function public_texts()
     local texts, names = {}, {}
@@ -36,15 +33,12 @@ end
 
 local PUBLIC_TEXTS, NAMES = public_texts()
 
-local function without_names(text)
-    for _, name in ipairs(NAMES) do
-        text = text:gsub(escaped(name), " ")
-    end
-    return text
+local function without_names(value)
+    return scan.without(scan.without(value, NAMES, " "):lower(), scan.BUSINESS_PHRASES, " ")
 end
 
 local function has_word(text, word)
-    return text:lower():find("%f[%w\128-\255]" .. escaped(word:lower()) .. "%f[^%w\128-\255]") ~= nil
+    return text:lower():find("%f[%w\128-\255]" .. scan.escaped(word:lower()) .. "%f[^%w\128-\255]") ~= nil
 end
 
 local function style_words()
@@ -96,6 +90,15 @@ local function authored_texts(lang)
     end
     return out
 end
+
+describe("the ban on the word station", function()
+    it("lets a bio name a gas station or a service station and still catches a calling station", function()
+        assert.is_false(has_word(without_names("He runs a Gas Station near the port"), "station"))
+        assert.is_false(has_word(without_names("A service station and a garage"), "station"))
+        assert.is_true(has_word(without_names("Plays like a calling station"), "station"))
+        assert.is_true(has_word(without_names("The station of the group"), "station"))
+    end)
+end)
 
 describe("the texts written about opponents and venues", function()
     for _, lang in ipairs(LANGUAGES) do

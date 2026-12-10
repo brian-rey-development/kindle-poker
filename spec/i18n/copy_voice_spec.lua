@@ -1,3 +1,5 @@
+local ui_env = require("support/ui_env")
+
 local PLUGIN = "poker.koplugin/poker/"
 local PREFIXES = require("poker/i18n/init").PREFIXES
 
@@ -33,16 +35,6 @@ local CONTRASTS = {
     es = { "%f[%a]no [^.!?]-, sino ", "%f[%a]no [^.!?]- sino ", "no solo ", "no s\195\179lo ", "no solamente " },
 }
 
-local function strings_of(value, out)
-    out = out or {}
-    if type(value) == "string" then
-        out[#out + 1] = value
-    elseif type(value) == "table" then
-        for _, child in pairs(value) do strings_of(child, out) end
-    end
-    return out
-end
-
 local function is_letter(char)
     return char ~= "" and (char:match("%a") ~= nil or char:byte() >= 128)
 end
@@ -76,7 +68,7 @@ end
 local function copy_problems(lang)
     local found = {}
     for _, file in ipairs(FILES[lang]) do
-        for _, text in ipairs(strings_of(dofile(PLUGIN .. file .. ".lua"))) do
+        for _, text in ipairs(ui_env.flatten(dofile(PLUGIN .. file .. ".lua")).texts) do
             for _, problem in ipairs(problems_in(text, lang)) do
                 found[#found + 1] = file .. ": " .. text:sub(1, 60) .. " " .. problem
             end

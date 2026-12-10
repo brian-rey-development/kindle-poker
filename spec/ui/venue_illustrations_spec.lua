@@ -1,6 +1,6 @@
 local demo_career = require("support/demo/career")
-local demo_gateway = require("support/demo/gateway")
 local gallery = require("support/gallery")
+local pages = require("support/pages")
 local png = require("support/png")
 local render = require("support/render")
 local svg_canvas = require("support/svg_canvas")
@@ -13,8 +13,7 @@ local BUDGET_BYTES = 60 * 1024
 local KINDLE = render.SCREENS[1]
 
 local function page_of(venue_id)
-    local data = demo_gateway.new().load("venue", { venue_id = venue_id })
-    return venue_model.page(venue_model.initial({}, data), data, translator.new("es"))
+    return pages.page_of(venue_model, pages.load("venue", { venue_id = venue_id }))
 end
 
 local function picture_of(page)

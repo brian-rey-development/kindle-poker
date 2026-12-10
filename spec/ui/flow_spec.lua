@@ -3,8 +3,7 @@ local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local interaction = require("poker/ui/interaction")
 local refresh = require("poker/ui/refresh")
-local svg_canvas = require("support/svg_canvas")
-local table_view = require("poker/ui/draw/table")
+local render = require("support/render")
 local tables = require("support/tables")
 
 local SCREENS = tables.SCREENS
@@ -203,13 +202,7 @@ describe("drawing", function()
             for _, frame in ipairs(FRAMES) do
                 local model = model_of(frame)
                 local l = layout_of(screen, #model.seats)
-                local canvas = svg_canvas.new(screen.width, screen.height)
-                local state = interaction.new()
-                table_view.paint(canvas, l, model, state, controls.build(l, model, state))
-                for _, text in ipairs(canvas.texts) do
-                    assert.is_false(text.overflow, text.text)
-                    assert.is_true(text.x >= 0 and text.x + text.width <= screen.width, text.text)
-                end
+                render.assert_table_fits(model, l, screen)
             end
         end)
     end

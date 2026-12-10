@@ -1,4 +1,5 @@
 local PREFIXES = require("poker/i18n/init").PREFIXES
+local scan = require("support/scan")
 local LANGUAGES = { "es", "en" }
 local EM_DASH = "\226\128\148"
 local FORBIDDEN = { { "!", "exclamation mark" }, { ": ", "colon in prose" }, { EM_DASH, "em dash" } }
@@ -10,10 +11,6 @@ local SPANISH_ONLY = {
 local PLURAL_SUFFIXES = { ".one", ".other" }
 -- A language is listed by its own name, so a player stuck in the wrong one can still find theirs.
 local NATIVE_NAMES = { ["ui.settings.language"] = true, ["ui.settings.language_es"] = true }
-
-local function strings_of(lang, prefix)
-    return require("poker/i18n/" .. lang .. "/" .. prefix)
-end
 
 local function sorted_keys(strings)
     local keys = {}
@@ -52,7 +49,7 @@ end
 
 for _, prefix in ipairs(PREFIXES) do
     describe("i18n parity for " .. prefix, function()
-        local es, en = strings_of("es", prefix), strings_of("en", prefix)
+        local es, en = scan.strings("es", prefix), scan.strings("en", prefix)
 
         it("has the same keys in Spanish and English", function()
             assert.are.same({}, missing_from(es, en), "keys missing in en")
@@ -66,7 +63,7 @@ for _, prefix in ipairs(PREFIXES) do
         end)
 
         for _, lang in ipairs(LANGUAGES) do
-            local strings = strings_of(lang, prefix)
+            local strings = scan.strings(lang, prefix)
 
             it("keeps the " .. lang .. " keys under the " .. prefix .. " prefix", function()
                 for key in pairs(strings) do

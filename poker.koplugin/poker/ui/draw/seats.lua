@@ -17,8 +17,13 @@ local ALL_IN_BORDER = 3
 local TO_ACT_BORDER = 4
 local STYLES = {
     active = { border = 2, edge = ink.DARK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "outline" },
-    all_in = { border = ALL_IN_BORDER, edge = ink.BLACK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "solid" },
-    to_act = { border = TO_ACT_BORDER, edge = ink.BLACK, text = ink.WHITE, body = ink.BLACK, badge = "outline", chip = "outline" },
+    all_in = {
+        border = ALL_IN_BORDER, edge = ink.BLACK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "solid",
+    },
+    to_act = {
+        border = TO_ACT_BORDER, edge = ink.BLACK, text = ink.WHITE, body = ink.BLACK, badge = "outline",
+        chip = "outline",
+    },
     folded = { border = 2, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
     out = { border = 1, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
 }

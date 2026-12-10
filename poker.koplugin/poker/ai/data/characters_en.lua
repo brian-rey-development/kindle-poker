@@ -277,7 +277,7 @@ local characters_en = {
     },
     ch_056 = {
         origin = "Gualeguaychú, Argentina",
-        bio = "Runs a family-owned fuel and service business. His children now handle much of the operation and "
+        bio = "Runs a family-owned gas station. His children now handle much of the operation and "
             .. "he has more time to travel and play.",
     },
     ch_057 = {

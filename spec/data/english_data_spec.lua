@@ -2,6 +2,7 @@ local characters = require("poker/ai/data/characters")
 local characters_en = require("poker/ai/data/characters_en")
 local venues = require("poker/career/data/venues")
 local venues_en = require("poker/career/data/venues_en")
+local scan = require("support/scan")
 
 local MAX_BIO_CHARS = 320
 local EM_DASH = "\226\128\148"
@@ -16,19 +17,12 @@ local function utf8_length(text)
     return #text:gsub("[\128-\191]", "")
 end
 
-local function escaped(text)
-    return (text:gsub("%W", "%%%0"))
-end
-
 local function has_word(text, word)
-    return text:lower():find("%f[%w]" .. escaped(word) .. "%f[^%w]") ~= nil
+    return text:lower():find("%f[%w]" .. scan.escaped(word) .. "%f[^%w]") ~= nil
 end
 
 local function without_proper_nouns(text)
-    for _, noun in ipairs(KEEP_ACCENTS) do
-        text = text:gsub(escaped(noun), "")
-    end
-    return text
+    return scan.without(text, KEEP_ACCENTS, "")
 end
 
 local function all_texts()
@@ -100,7 +94,8 @@ describe("english text rules", function()
     it("never names a play style", function()
         for _, item in ipairs(all_texts()) do
             for _, word in ipairs(BANNED_WORDS) do
-                assert.is_false(has_word(item.text, word), item.id .. " contains " .. word)
+                local text = scan.without(item.text:lower(), scan.BUSINESS_PHRASES, " ")
+                assert.is_false(has_word(text, word), item.id .. " contains " .. word)
             end
         end
     end)
