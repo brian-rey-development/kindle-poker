@@ -116,7 +116,7 @@ end
 function App.open(env)
     env = env or platform_env()
     local self = setmetatable({ koreader_language = env.koreader_language }, App)
-    self.game = game.new({ storage = env.storage, clock = env.clock, seed = env.seed })
+    self.game = assert(game.new({ storage = env.storage, clock = env.clock, seed = env.seed }))
     self:apply_language()
     self:show_hub(self:default_start())
     if self.game.recovered_from_damage and self.game:recovered_from_damage() then

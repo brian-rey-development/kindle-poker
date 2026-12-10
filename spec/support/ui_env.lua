@@ -35,6 +35,7 @@ end
 -- A game that has played hands at the home game and stood up, so every screen has real data to show.
 function ui_env.played_game(hands)
     local game = play_env.new_game(play_env.backend(20000))
+    assert(game:set_preference("coach", true))
     local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
     local policy = play_env.policy(3, "mixed")
     for _ = 1, hands do

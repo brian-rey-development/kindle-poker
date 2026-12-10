@@ -81,6 +81,20 @@ local function cash_back(seated, chips)
     return seated.kind == "cash" and math.max(0, math.floor(chips or 0)) or 0
 end
 
+local function release(current, amount)
+    return state.without(state.with(current, { bankroll = current.bankroll + amount }), "seated")
+end
+
+-- A table that cannot be restored gives its money back: the chips of a cash table, the buy-in of a tournament.
+function career.refund(current)
+    local seated = current.seated
+    if not seated then
+        return current
+    end
+    local amount = math.floor(seated.kind == "cash" and seated.chips or seated.buy_in)
+    return state.raise_peak(release(current, amount))
+end
+
 -- Cash chips go back to the bankroll. A tournament pays through record_hand when it ends, so leaving
 -- one early gives nothing back and spends the stake that paid for it.
 function career.leave(current, venue_id, chips, hands)
@@ -89,7 +103,7 @@ function career.leave(current, venue_id, chips, hands)
         return current
     end
     local venue, refund = venues.get(venue_id), cash_back(seated, chips)
-    local left = state.without(state.with(current, { bankroll = current.bankroll + refund }), "seated")
+    local left = release(current, refund)
     if staking.covers(left, venue) then
         left = staking.clear(left)
     end

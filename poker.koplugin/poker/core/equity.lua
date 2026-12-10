@@ -339,7 +339,7 @@ local function calibrated(run, elapsed)
 end
 
 local function precise_enough(run)
-    return run.acc.n >= MIN_PRECISE_SAMPLES and stderr_of(run.acc) <= run.target_stderr
+    return run.acc.n >= run.min_samples and stderr_of(run.acc) <= run.target_stderr
 end
 
 local function simulate(run)
@@ -381,6 +381,7 @@ function equity.estimate(opts)
         deadline = started + opts.budget_ms, try_exact = allow_exact,
         max_samples = opts.max_samples or DEFAULT_MAX_SAMPLES,
         target_stderr = opts.target_stderr or DEFAULT_TARGET_STDERR,
+        min_samples = opts.min_samples or MIN_PRECISE_SAMPLES,
     })
 end
 

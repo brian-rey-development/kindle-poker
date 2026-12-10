@@ -64,7 +64,16 @@ function Run:entry()
 end
 
 function Run:save(career_state)
-    return self.game:commit(career_state, self:entry())
+    local ok, err = self.game:commit(career_state, self:entry())
+    if ok then self.unsaved = false end
+    return ok, err
+end
+
+function Run:flush()
+    if not self.unsaved then
+        return true
+    end
+    return self:save()
 end
 
 function Run:is_over()
@@ -186,15 +195,20 @@ function Run:settle()
     return self:save(updated)
 end
 
--- A hero action is saved at once, before the bots answer, so a kill cannot let the player redo it. Bot
--- turns replay from the seed, so only the end of a hand is written for them.
-function Run:step(next_session, events, by_hero)
+-- A move is only marked here, so the screen can show it first. `flush` writes a hero action before any bot
+-- answers, so a kill cannot let the player redo it. Bot moves wait for that write or for the Kindle to sleep,
+-- because their time budget means a replay can differ from what the player saw.
+-- A failed save returns nil and the error, with the events third because the table has already moved.
+function Run:step(next_session, events)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
-        self:settle()
-    elseif by_hero then
-        self:save()
+        local saved, err = self:settle()
+        if not saved then
+            return nil, err, events
+        end
+    elseif #events > 0 then
+        self.unsaved = true
     end
     return events
 end
@@ -204,15 +218,20 @@ function Run:human_act(action)
     if not next_session then
         return nil, events
     end
-    return self:step(next_session, events, true)
+    return self:step(next_session, events)
 end
 
 function Run:advance()
     if not session.current_hand(self.session) then
         return {}
     end
+    local flushed, flush_err = self:flush()
     local next_session, events = driver.advance(self.session, { clock = self.clock, budget_ms = self.budgets.bot_ms })
-    return self:step(next_session, events)
+    local stepped, err = self:step(next_session, events)
+    if not (flushed and stepped) then
+        return nil, flush_err or err, events
+    end
+    return events
 end
 
 -- Review and history come after the money is safe, so a slow review never delays the table.
@@ -222,7 +241,7 @@ function Run:annotate(with_review)
         return
     end
     local review
-    if with_review then
+    if with_review and self.game:preferences().coach then
         local generator = rng.derive(self.seed + record.hand_number, "review")
         local ok, result = pcall(analyze.review, record, HERO, generator, self.clock, self.budgets.review_ms)
         review = ok and result or nil

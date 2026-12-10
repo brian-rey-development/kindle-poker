@@ -1,4 +1,5 @@
 local SETTINGS_DIR = os.tmpname() .. "_poker"
+local synced = {}
 
 local function serialize(value)
     if type(value) ~= "table" then
@@ -26,7 +27,8 @@ local function stub_koreader()
     package.loaded["util"] = {
         makePath = function(path) return os.execute("mkdir -p '" .. path .. "'") end,
         -- Mirrors KOReader's util.writeToFile, which prefixes "return " when asked for a dofile-ready file.
-        writeToFile = function(text, path, _, dofile_ready)
+        writeToFile = function(text, path, force_flush, dofile_ready)
+            synced[#synced + 1] = force_flush == true
             local file = assert(io.open(path, "w"))
             file:write(dofile_ready and ("-- " .. path .. "\nreturn " .. text .. "\n") or text)
             file:close()
@@ -50,6 +52,13 @@ describe("platform storage", function()
         local doc = { version = 2, career = { bankroll = 20000, venues = { "home_game" } } }
         assert.is_true(storage.save("career", doc))
         assert.are.same(doc, storage.load("career"))
+    end)
+
+    it("syncs every write to disk unless the caller says the file can be lost", function()
+        local storage = stub_koreader()
+        assert.is_true(storage.save("career", { version = 2 }))
+        assert.is_true(storage.save("history_0", { version = 1 }, { sync = false }))
+        assert.are.same({ true, false }, { synced[#synced - 1], synced[#synced] })
     end)
 
     it("copies a file it cannot read as it is, so a damaged career is kept", function()

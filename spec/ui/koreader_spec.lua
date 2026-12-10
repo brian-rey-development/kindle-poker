@@ -117,19 +117,31 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(owned, worth(app.game))
     end)
 
-    it("survives a failing bot step with a message and leaves the saved game byte for byte as it was", function()
+    local function career_writes_during(step)
+        local save, writes = backend.save, {}
+        backend.save = function(name, ...)
+            local ok = save(name, ...)
+            if name == "career" then writes[#writes + 1] = backend.files.career end
+            return ok
+        end
+        step()
+        backend.save = save
+        return writes
+    end
+
+    it("survives a failing bot step with a message and keeps only the hero action in the saved game", function()
         local window = ko.driver.top()
         ko.driver.run_tasks()
         flaky = true
         assert.is_not_nil(press_any(window, PASSIVE))
         ko.driver.tap(window, "accept")
-        local saved = backend.files.career
         local shown = #ko.messages
-        ko.driver.run_tasks()
+        local writes = career_writes_during(ko.driver.run_tasks)
         flaky = false
         assert.is_true(#ko.messages > shown)
         assert.is_truthy(ko.messages[#ko.messages]:find("Algo salió mal", 1, true))
-        assert.are.equal(saved, backend.files.career)
+        assert.are.equal(1, #writes)
+        assert.are.equal(writes[1], backend.files.career)
         assert.are.equal(window, ko.driver.top())
         play_turns(6)
         assert.are.equal(owned, worth(app.game))
@@ -271,10 +283,23 @@ describe("the plugin on KOReader's screens", function()
         assert.is_nil(window.bubble)
     end)
 
-    it("saves the table when the Kindle goes to sleep", function()
+    it("saves a hero action that is still unwritten when the Kindle goes to sleep", function()
+        local _, storage, window = coached_table()
+        local guard = 30
+        while not window.model.hero.to_act and guard > 0 do
+            guard = guard - 1
+            table.remove(ko.tasks, 1)()
+        end
+        local saves = storage.saves
+        window.on_submit({ type = "fold" })
+        window:onSuspend()
+        assert.are.equal(saves + 1, storage.saves)
+    end)
+
+    it("writes nothing when the Kindle goes to sleep and nothing changed", function()
         local _, storage, window = coached_table()
         local saves = storage.saves
         window:onSuspend()
-        assert.are.equal(saves + 1, storage.saves)
+        assert.are.equal(saves, storage.saves)
     end)
 end)

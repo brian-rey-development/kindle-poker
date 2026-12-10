@@ -1,5 +1,6 @@
 local equity = require("poker/core/equity")
 local facts = require("poker/ai/facts")
+local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local ranges = require("poker/ai/ranges")
 local pressure = require("poker/coach/pressure")
@@ -11,6 +12,9 @@ local DEFAULT_FOLD_TO_PRESSURE = 0.5
 local LIVE = { active = true, all_in = true }
 local HALF = 2
 local RANGE_BUDGET_SHARE = 0.5
+-- The advice only has to be right to a point or two, and the Kindle never reaches the engine's default.
+local TARGET_STDERR = 0.01
+local MIN_SAMPLES = 1024
 
 local function live_opponents(view)
     local out = {}
@@ -51,7 +55,8 @@ local function randoms(count)
 end
 
 local function run_equity(view, opponents, rng, clock, budget_ms)
-    local spec = { hero = view.hole, board = view.board, budget_ms = budget_ms, rng = rng, clock = clock }
+    local spec = { hero = view.hole, board = view.board, budget_ms = budget_ms, rng = rng, clock = clock,
+        target_stderr = TARGET_STDERR, min_samples = MIN_SAMPLES }
     spec.opponents = opponents
     local result = equity.estimate(spec)
     if result then
@@ -183,8 +188,8 @@ local function raise_outcome(ctx, total)
     }
 end
 
-local function opponent_ranges(view, opponents, limit)
-    local out, scan = {}, facts.scan(view)
+local function opponent_ranges(view, opponents, scan, limit)
+    local out = {}
     for i, opponent in ipairs(opponents) do
         out[i] = ranges.estimate(view, opponent.seat, scan, limit)
     end
@@ -199,6 +204,26 @@ local function raise_total_for(view, opponents, chosen_total)
     return can_be_called and standard_raise_total(view) or nil
 end
 
+-- Before the flop, a rival who has not acted can hold anything, and that equity is already in a table.
+local function all_unread(view, opponents, scan)
+    if #view.board > 0 then
+        return false
+    end
+    for _, opponent in ipairs(opponents) do
+        if scan.by_seat[opponent.seat] then
+            return false
+        end
+    end
+    return true
+end
+
+local function base_equity(view, ctx, scan, budget_ms)
+    if all_unread(view, ctx.opponents, scan) then
+        return { equity = preflop.equity(preflop.class_of(view.hole), #ctx.opponents), stderr = 0 }
+    end
+    return run_equity(view, ctx.ranges, ctx.rng, ctx.clock, budget_ms)
+end
+
 local function context_of(view, rng, clock, budget_ms)
     local opponents = live_opponents(view)
     if #opponents == 0 then
@@ -207,9 +232,10 @@ local function context_of(view, rng, clock, budget_ms)
     local first = math.floor(budget_ms / HALF)
     local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, second_budget = budget_ms - first }
     local limit = { clock = clock, deadline_ms = clock.now_ms() + first * RANGE_BUDGET_SHARE }
-    ctx.ranges = opponent_ranges(view, opponents, limit)
+    local scan = facts.scan(view)
+    ctx.ranges = opponent_ranges(view, opponents, scan, limit)
     ctx.model = pressure.model(blocked_cards(view), view.board)
-    local base, err = run_equity(view, ctx.ranges, rng, clock, first)
+    local base, err = base_equity(view, ctx, scan, first)
     if not base then
         return nil, err
     end
