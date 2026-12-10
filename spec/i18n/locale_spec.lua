@@ -23,8 +23,7 @@ describe("locale numbers", function()
 
     it("writes percents with the decimal mark of each language", function()
         assert.are.equal("68%", locale.percent("es", 0.68))
-        assert.are.equal("22,5%", locale.percent("es", 0.225, 1))
-        assert.are.equal("22.5%", locale.percent("en", 0.225, 1))
+        assert.are.equal("23%", locale.percent("es", 0.225))
     end)
 
     it("leaves the ordinal bare in Spanish and suffixes it in English", function()
@@ -46,7 +45,7 @@ describe("format with a current language", function()
         format.set_language("en")
         assert.are.equal("USD 1,240.50", format.money(124050))
         assert.are.equal("1,240", format.chips(1240))
-        assert.are.equal("22.5%", format.percent(0.225, 1))
+        assert.are.equal("68%", format.percent(0.68))
         assert.are.equal("1.5", format.decimal(1.5, 1))
         assert.are.equal("3rd", format.ordinal(3))
     end)
@@ -60,19 +59,12 @@ describe("format with a current language", function()
 end)
 
 describe("tagged values in messages", function()
-    local extra = { ["x.tags"] = "{a} {b} {c} {d} {e}" }
-    local params = {
-        a = { chips = 1240 }, b = { pct = 0.4 }, c = { dec = 2.5, digits = 1 }, d = { ord = 4 }, e = { bb = 12.5 },
-    }
+    local extra = { ["x.tags"] = "{a} {b} {c}" }
+    local params = { a = { chips = 1240 }, b = { pct = 0.4 }, c = { bb = 12.5 } }
 
     it("formats each tag with the language of the translator", function()
-        assert.are.equal("1.240 40 2,5 4 12,5", i18n.new("es", extra)("x.tags", params))
-        assert.are.equal("1,240 40 2.5 4th 12.5", i18n.new("en", extra)("x.tags", params))
-    end)
-
-    it("formats a percent with decimals when digits are given", function()
-        local t = i18n.new("en", { ["x.p"] = "{p}%" })
-        assert.are.equal("22.5%", t("x.p", { p = { pct = 0.225, digits = 1 } }))
+        assert.are.equal("1.240 40 12,5", i18n.new("es", extra)("x.tags", params))
+        assert.are.equal("1,240 40 12.5", i18n.new("en", extra)("x.tags", params))
     end)
 
     it("still renders plain strings and numbers saved by older records", function()
@@ -130,9 +122,12 @@ end)
 
 describe("placements in the shipped texts", function()
     it("read as an ordinal in English and as a bare number in Spanish", function()
-        local params = { place = { ord = 4 }, players = "12", venue = "Club" }
-        assert.are.equal("You finished 4th of 12 at Club", i18n.new("en")("ui.session.title_place", params))
-        assert.are.equal("Quedaste en el puesto 4 de 12 en Club", i18n.new("es")("ui.session.title_place", params))
+        local function title(lang)
+            local params = { place = locale.ordinal(lang, 4), players = "12", venue = "Club" }
+            return i18n.new(lang)("ui.session.title_place", params)
+        end
+        assert.are.equal("You finished 4th of 12 at Club", title("en"))
+        assert.are.equal("Quedaste en el puesto 4 de 12 en Club", title("es"))
     end)
 end)
 

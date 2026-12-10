@@ -1,7 +1,4 @@
 return {
-    ["coach.verdict.good"] = "Bien",
-    ["coach.verdict.questionable"] = "Dudosa",
-    ["coach.verdict.mistake"] = "Error",
 
     ["coach.advise.fold"] = "Necesitás ganar el {need}% para pagar y ganás el {equity}%. "
         .. "Pagar rinde {evCall} fichas, así que conviene retirarse.",
@@ -48,12 +45,6 @@ return {
         .. "el rival se retira solo el {foldPct}%. Dejaste {lossBb} ciegas grandes.",
     ["coach.review.generic"] = "Tu jugada rindió {chosenEv} fichas y la mejor opción rendía {bestEv}.",
 
-    ["coach.drill.kind.pot_odds"] = "Pot odds",
-    ["coach.drill.kind.preflop_open"] = "Qué manos abrir",
-    ["coach.drill.kind.best_hand"] = "Qué mano gana",
-    ["coach.drill.kind.equity_guess"] = "Estimar la equity",
-    ["coach.drill.correct"] = "Correcto.",
-    ["coach.drill.wrong"] = "No era esa.",
 
     ["coach.drill.option.percent"] = "{value}%",
     ["coach.drill.option.open"] = "Abrir",

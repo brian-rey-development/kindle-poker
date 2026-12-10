@@ -1,7 +1,4 @@
 return {
-    ["coach.verdict.good"] = "Good",
-    ["coach.verdict.questionable"] = "Doubtful",
-    ["coach.verdict.mistake"] = "Mistake",
 
     ["coach.advise.fold"] = "You need to win {need}% to call and you win {equity}%. "
         .. "Calling is worth {evCall} chips, so folding is better.",
@@ -48,12 +45,6 @@ return {
         .. "checking, because they fold only {foldPct}%. You gave up {lossBb} big blinds.",
     ["coach.review.generic"] = "Your play was worth {chosenEv} chips and the best option was worth {bestEv}.",
 
-    ["coach.drill.kind.pot_odds"] = "Pot odds",
-    ["coach.drill.kind.preflop_open"] = "Which hands to open",
-    ["coach.drill.kind.best_hand"] = "Which hand wins",
-    ["coach.drill.kind.equity_guess"] = "Estimate the equity",
-    ["coach.drill.correct"] = "Correct.",
-    ["coach.drill.wrong"] = "Not that one.",
 
     ["coach.drill.option.percent"] = "{value}%",
     ["coach.drill.option.open"] = "Open",

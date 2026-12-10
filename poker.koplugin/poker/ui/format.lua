@@ -31,9 +31,9 @@ function format.signed_money(cents)
     return cents > 0 and "+" .. text or text
 end
 
-function format.percent(ratio, decimals)
+function format.percent(ratio)
     if ratio == nil then return format.MISSING end
-    return locale.percent(language, ratio, decimals)
+    return locale.percent(language, ratio)
 end
 
 function format.decimal(value, digits)

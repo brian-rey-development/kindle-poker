@@ -47,10 +47,6 @@ describe("format.percent", function()
         assert.are.equal("0%", format.percent(0.004))
         assert.are.equal("100%", format.percent(1))
     end)
-
-    it("uses a decimal comma when decimals are asked for", function()
-        assert.are.equal("22,5%", format.percent(0.225, 1))
-    end)
 end)
 
 describe("format cards", function()

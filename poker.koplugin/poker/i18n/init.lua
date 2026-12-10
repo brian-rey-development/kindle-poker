@@ -2,7 +2,9 @@ local locale = require("poker/i18n/locale")
 
 local i18n = {}
 
-local PREFIXES = { "hand", "ai", "coach", "ui" }
+local PREFIXES = { "hand", "coach", "ui" }
+
+i18n.PREFIXES = PREFIXES
 
 local function load_strings(lang)
     local merged = {}

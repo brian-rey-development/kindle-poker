@@ -2,7 +2,7 @@ local gen = require("support/gen")
 local i18n = require("poker/i18n/init")
 local locale = require("poker/i18n/locale")
 
-local PREFIXES = { "hand", "ai", "coach", "ui" }
+local PREFIXES = i18n.PREFIXES
 local LANGUAGES = { "es", "en" }
 local MAX_REALISTIC = 99999999999999
 local ORDINAL_LIMIT = 1000000
@@ -44,7 +44,7 @@ local function random_number(r)
     return gen.int(r, 0, 5000000)
 end
 
-local TAGS = { "chips", "pct", "dec", "ord", "bb" }
+local TAGS = { "chips", "pct", "bb" }
 
 local function random_value(r)
     local kind = r:next_int(4)
@@ -56,7 +56,6 @@ local function random_value(r)
     end
     local tag = gen.pick(r, TAGS)
     local value = { [tag] = tag == "pct" and r:next_float() or random_number(r) }
-    value.digits = tag == "pct" and gen.int(r, 0, 2) or nil
     return value
 end
 
@@ -216,10 +215,9 @@ describe("i18n properties", function()
     it("never writes a minus sign in front of a percent that rounds to zero", function()
         gen.property("negative zero percent", { cases = 200 }, function(r, ctx)
             local ratio = -r:next_float() / gen.pick(r, { 100, 1000, 10000 })
-            local digits = gen.int(r, 0, 2)
-            ctx.case = string.format("%.17g with %d digits", ratio, digits)
+            ctx.case = string.format("%.17g", ratio)
             for _, lang in ipairs(LANGUAGES) do
-                local text = locale.percent(lang, ratio, digits)
+                local text = locale.percent(lang, ratio)
                 assert.is_nil(text:find("^%-0[,.]?0*%%$"), "negative zero: " .. text)
             end
         end)

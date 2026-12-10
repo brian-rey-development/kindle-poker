@@ -1,9 +1,16 @@
 local PLUGIN = "poker.koplugin/poker/"
-local FILES = {
-    en = { "i18n/en/ai", "i18n/en/coach", "i18n/en/hand", "i18n/en/ui", "ai/data/characters_en",
-        "career/data/venues_en" },
-    es = { "i18n/es/ai", "i18n/es/coach", "i18n/es/hand", "i18n/es/ui" },
-}
+local PREFIXES = require("poker/i18n/init").PREFIXES
+
+local function strings_files(lang)
+    local files = {}
+    for index, prefix in ipairs(PREFIXES) do files[index] = "i18n/" .. lang .. "/" .. prefix end
+    return files
+end
+
+local FILES = { en = strings_files("en"), es = strings_files("es") }
+for _, data_file in ipairs({ "ai/data/characters_en", "career/data/venues_en" }) do
+    table.insert(FILES.en, data_file)
+end
 local EXCLAMATIONS = { "!", "\194\161" }
 -- A banned entry matches at the start of a word. whole also needs the word to end there.
 local BANNED = {

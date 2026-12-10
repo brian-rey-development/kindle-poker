@@ -1,7 +1,8 @@
+local util = require("poker/core/util")
+
 local locale = {}
 
 local DEFAULT_LANGUAGE = "es"
-local PERCENT_SCALE = 100
 local CENTS_PER_UNIT = 100
 local ONE_DECIMAL = 1
 local CURRENCY = "USD"
@@ -39,10 +40,6 @@ function locale.get(lang)
     return LOCALES[lang] or LOCALES[DEFAULT_LANGUAGE]
 end
 
-local function round_half_up(value)
-    return math.floor(value + 0.5)
-end
-
 local function sign_of(value)
     return value < 0 and "-" or ""
 end
@@ -61,7 +58,7 @@ local function whole_digits(count)
 end
 
 function locale.chips(lang, amount)
-    local rounded = round_half_up(amount)
+    local rounded = util.round(amount)
     return sign_of(rounded) .. group_thousands(whole_digits(math.abs(rounded)), locale.get(lang).thousands)
 end
 
@@ -77,7 +74,7 @@ end
 
 function locale.money(lang, cents)
     local rules = locale.get(lang)
-    local rounded = round_half_up(cents)
+    local rounded = util.round(cents)
     local absolute = math.abs(rounded)
     local units = math.floor(absolute / CENTS_PER_UNIT)
     return string.format(
@@ -86,15 +83,12 @@ function locale.money(lang, cents)
     )
 end
 
-local function percent_number(lang, ratio, digits)
-    if not digits or digits <= 0 then
-        return tostring(round_half_up(ratio * PERCENT_SCALE))
-    end
-    return locale.decimal(lang, ratio * PERCENT_SCALE, digits)
+local function percent_number(ratio)
+    return tostring(util.round(ratio * util.PER_HUNDRED))
 end
 
-function locale.percent(lang, ratio, digits)
-    return string.format(locale.get(lang).percent, percent_number(lang, ratio, digits))
+function locale.percent(lang, ratio)
+    return string.format(locale.get(lang).percent, percent_number(ratio))
 end
 
 function locale.ordinal(lang, n)
@@ -105,9 +99,7 @@ end
 -- number, because the message text keeps its own "%" and unit words.
 local TAGS = {
     chips = function(lang, value) return locale.chips(lang, value.chips) end,
-    pct = function(lang, value) return percent_number(lang, value.pct, value.digits) end,
-    dec = function(lang, value) return locale.decimal(lang, value.dec, value.digits or ONE_DECIMAL) end,
-    ord = function(lang, value) return locale.ordinal(lang, value.ord) end,
+    pct = function(_, value) return percent_number(value.pct) end,
     bb = function(lang, value) return locale.decimal(lang, value.bb, ONE_DECIMAL) end,
 }
 
