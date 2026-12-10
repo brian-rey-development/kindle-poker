@@ -122,6 +122,20 @@ describe("resuming a table", function()
         assert.are.same(run.hand.log, resumed.hand.log)
     end)
 
+    it("deals the same next hand from the settled save, so the deal needs no write of its own", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local policy = play_env.policy(14, "mixed")
+        for _ = 1, 4 do
+            play_env.play_hand(run, policy)
+            local settled = memory_storage.copy_of(backend)
+            assert(run:next_hand())
+            local resumed = assert(play_env.new_game(settled):resume())
+            assert.are.same(run.hand, resumed.hand)
+            assert.are.same(run.session, resumed.session)
+        end
+    end)
+
     it("stores the hero under a neutral marker and still reads a table saved under the old name Vos", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))

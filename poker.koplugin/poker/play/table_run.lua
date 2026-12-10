@@ -239,7 +239,7 @@ function Run:advance()
     if not session.current_hand(self.session) then
         return {}
     end
-    local flushed, flush_err = self:flush()
+    local flushed, flush_err = self:flush(UNSYNCED)
     local next_session, events = driver.advance(self.session, { clock = self.clock, budget_ms = self.budgets.bot_ms })
     local stepped, err = self:step(next_session, events)
     if not (flushed and stepped) then
@@ -276,7 +276,7 @@ function Run:next_hand()
         return nil, hand
     end
     self.session, self.hand = started, hand
-    self:save()
+    self:save(nil, UNSYNCED)
     return events
 end
 
