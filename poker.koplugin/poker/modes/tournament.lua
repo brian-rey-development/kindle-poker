@@ -1,10 +1,7 @@
 local common = require("poker/modes/common")
 local kinds = require("poker/core/engine/kinds")
-local util = require("poker/core/util")
 
 local tournament = {}
-
-local DEFAULTS = { replace_busted = false }
 
 local function is_level(level)
     return type(level) == "table" and common.is_positive(level.small_blind) and common.is_positive(level.big_blind)
@@ -33,18 +30,12 @@ local CHECKS = {
 
 -- The blind ladder comes from the caller, because the career owns the blind rules.
 function tournament.config(opts)
-    local o = util.merge(DEFAULTS, opts)
-    local err = common.validate(o, CHECKS)
-    if err then
+    local mode, err = common.build(kinds.TOURNAMENT, opts, CHECKS)
+    if not mode then
         return nil, err
     end
-    return {
-        kind = kinds.TOURNAMENT,
-        seats = o.seats,
-        starting_stack = o.starting_stack,
-        levels = o.levels,
-        replace_busted = o.replace_busted,
-    }
+    mode.levels = opts.levels
+    return mode
 end
 
 return tournament

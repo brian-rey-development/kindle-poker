@@ -1,4 +1,5 @@
 -- A fixed blind ladder for specs of the engine. The career builds the real one in career/blinds.
+local cash = require("poker/modes/cash")
 local tournament = require("poker/modes/tournament")
 local util = require("poker/core/util")
 
@@ -7,6 +8,7 @@ local structure = {}
 local DEFAULT_SEATS = 6
 local DEFAULT_STARTING_STACK = 1500
 local DEFAULT_HANDS_PER_LEVEL = 10
+local DEFAULT_SMALL_BLIND, DEFAULT_BIG_BLIND = 25, 50
 local FINAL_LEVEL_HANDS = 0
 
 -- { small_blind, big_blind, ante }.
@@ -29,10 +31,16 @@ function structure.levels(hands_per_level)
     return levels
 end
 
+-- Takes the cash options and fills in the blinds that the career would pass from the venue.
+function structure.cash(opts)
+    local base = { seats = DEFAULT_SEATS, small_blind = DEFAULT_SMALL_BLIND, big_blind = DEFAULT_BIG_BLIND }
+    return cash.config(util.merge(base, opts))
+end
+
 -- Takes the tournament options and also hands_per_level, and fills in what the career would pass.
 function structure.tournament(opts)
     local given = opts or {}
-    local base = { seats = DEFAULT_SEATS, starting_stack = DEFAULT_STARTING_STACK }
+    local base = { seats = DEFAULT_SEATS, starting_stack = DEFAULT_STARTING_STACK, replace_busted = false }
     base.levels = structure.levels(given.hands_per_level or DEFAULT_HANDS_PER_LEVEL)
     local merged = util.merge(base, given)
     merged.hands_per_level = nil

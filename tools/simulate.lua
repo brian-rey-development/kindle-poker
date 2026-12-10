@@ -18,6 +18,7 @@ local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
 local TABLE_HANDS = 60
 local STARTING_STACK = 5000
+local SMALL_BLIND, BIG_BLIND = 25, 50
 local TILTED_HEAT = 0.5
 local DEFAULT_LEVEL = "normal"
 local DEFAULT_DUEL = "tag/hard,station/easy"
@@ -26,7 +27,9 @@ local SPLIT_BY_MOOD = { tilter = true }
 local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--level easy|normal|hard]"
     .. " [--duel [profile/level,profile/level]] [--seed N]"
 
-local mode = assert(cash.config({ seats = SEATS, starting_stack = STARTING_STACK }))
+local mode = assert(cash.config({
+    seats = SEATS, small_blind = SMALL_BLIND, big_blind = BIG_BLIND, starting_stack = STARTING_STACK,
+}))
 local big_blind = mode.levels[1].big_blind
 
 local function parse_duel(spec)

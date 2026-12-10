@@ -1,6 +1,5 @@
 local harness = require("core/engine/harness")
 local session = require("poker/core/engine/session")
-local cash = require("poker/modes/cash")
 local structure = require("support/structure")
 
 local BOARD = "2c 7d 9h Js 4c"
@@ -200,7 +199,7 @@ describe("cash tables", function()
     local steps = { "1 call", "2 all_in", "3 fold", "1 call" }
 
     local function cash_session(opts)
-        local mode = assert(cash.config(opts))
+        local mode = assert(structure.cash(opts))
         return assert(session.new(mode, roster(3), 8))
     end
 
@@ -220,7 +219,7 @@ describe("cash tables", function()
     end)
 
     it("keeps a heads-up cash game going when the only bot busts and gets replaced", function()
-        local mode = assert(cash.config({ seats = 2, starting_stack = 1000 }))
+        local mode = assert(structure.cash({ seats = 2, starting_stack = 1000 }))
         local s = with_stacks(assert(session.new(mode, roster(2), 8)), { [2] = 300 })
         local ready = played(s, { [1] = 1000, [2] = 300 }, { [1] = "Ah Ad", [2] = "Kh Kd" },
             { "1 all_in", "2 call" })
@@ -231,7 +230,7 @@ describe("cash tables", function()
     end)
 
     it("keeps the chips of a player who sits down while a hand is running", function()
-        local mode = assert(cash.config({ seats = 3, starting_stack = 1000 }))
+        local mode = assert(structure.cash({ seats = 3, starting_stack = 1000 }))
         local s = assert(session.new(mode, roster(2), 8))
         local running = played(s, { [1] = 1000, [2] = 1000 }, { [1] = "Ah Ad", [2] = "Kh Kd" }, { "1 raise 30" })
         local seated = assert(session.seat(running, { seat = 3, name = "Nuevo" }, 700))
