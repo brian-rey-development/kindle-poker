@@ -54,11 +54,13 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Layout, screens and presenter (lane C, after B1 to B6)
 
-- [ ] C1 `layout.frame`, `layout.card_row`, `layout.overlaps`, `layout.even`
-- [ ] C2 Presenter: one base seat model, one clamp, one HERO_SEAT, position labels in step
-- [ ] C3 Base mixin for page and table screens
-- [ ] C4 Split functions over 20 lines
-- [ ] C5 Navigator push and replace share one setter
+- [x] C1 `layout.frame`, `layout.card_row`, `layout.overlaps`, `layout.even`
+- [x] C2 Presenter: one base seat model, one clamp, one HERO_SEAT, position labels in step
+- [x] C3 Base mixin for page and table screens
+- [x] C4 Split functions over 20 lines
+- [x] C5 Navigator push and replace share one setter
+
+- Open after lane C: `draw/blocks/tabs.lua` even_cells and `draw/blocks/input.lua` row_controls adopt `layout.even`. Spec files `home_redesign`, `history_redesign`, `session_end_redesign`, `models`, `stats_training_redesign`, `venue_illustrations` and `data/venues_spec` move to `spec/support/pages.lua`.
 
 ### Core, AI, coach, stats (lane K)
 
