@@ -336,7 +336,7 @@ game.new({ storage, clock, seed, budgets? }) --> Game | nil, err
 game:sit(venue_id, amount) --> Run | nil, err      descuenta el buy-in y guarda
 game:resume() --> Run | nil, err                    recupera la mesa; si está dañada devuelve las fichas a la banca
 game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, players, forfeited, backer?, backer_share?, reputation_gain }
-game:day() / game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
+game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
 game:summary()               --> CareerSummary
 game:records() / game:record(id) / game:observed(character_id) / game:toggle_bookmark(id)
 game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
@@ -415,7 +415,7 @@ Todo el dinero es un entero en centavos de dólar. Una ficha es un centavo, así
 ---@field difficulty "easy"|"normal"|"hard"
 ---@field venues string[]           -- ids de lugares donde aparece
 
-library.all()                --> Character[]       100 personajes, datos puros en ai/data/characters.lua
+library.all()                --> Character[]       100 personajes, datos en ai/data/characters.lua, textos en characters_<lang>.lua
 library.get(id)              --> Character?
 library.for_venue(venue_id)  --> Character[]
 library.profile_for(character) --> Profile         perfil base con los ajustes aplicados
@@ -467,7 +467,7 @@ library.profile_for(character) --> Profile         perfil base con los ajustes a
 ---@field stake table?              -- { phase = "offered"|"active", backer, venue_id, entry }
 ---@field last_stake_day integer?
 
-venues.all()                 --> Venue[]           datos en career/data/venues.lua
+venues.all()                 --> Venue[]           números en career/data/venues.lua, textos en venues_<lang>.lua
 venues.prize_pool(venue)     --> integer           field * (entrada - fee)
 payouts.places(venue)        --> integer           floor(field * paid_fraction)
 payouts.prize(venue, place)  --> integer           curva descendente que suma el pozo exacto, 0 fuera de premios
