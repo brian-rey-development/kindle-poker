@@ -22,8 +22,8 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] B6 Overlay accessors for English character and venue data (lane 1)
 - [x] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
 - [x] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
-- [ ] B9 (lane G) Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
-- [ ] B10 (lane G) No AI-sounding copy: a spec bans hype words in both languages (journey, unlock, master, elevate, thrill, seamless, legendary, iconic, nestled and their Spanish twins), and round 2 has a human-style read of every string, bio and intro
+- [x] B9 Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
+- [x] B10 No AI-sounding copy: a spec bans hype words in both languages (journey, unlock, master, elevate, thrill, seamless, legendary, iconic, nestled and their Spanish twins), and round 2 has a human-style read of every string, bio and intro
 
 ### Draw layer (lane A)
 
