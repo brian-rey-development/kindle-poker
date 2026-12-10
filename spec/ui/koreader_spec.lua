@@ -246,6 +246,20 @@ describe("the plugin on KOReader's screens", function()
         return live, storage, ko.driver.top()
     end
 
+    it("shows the hands of this table over it and goes back to the same table", function()
+        local live, _, window = coached_table()
+        play_turns(8)
+        assert.is_true(ko.driver.tap(window, "menu"))
+        ko.driver.select(ko.driver.top(), "Manos en esta mesa")
+        local hands = ko.driver.top()
+        assert.are.equal("history", hands.nav:frame().name)
+        local data = hands.nav:frame().data
+        assert.is_true(#data.summaries > 0)
+        assert.are.equal(#live.game:records(), data.game.hands)
+        hands:onBack()
+        assert.are.equal(window, ko.driver.top())
+    end)
+
     it("stays at the table with a warning when the save that closes it fails", function()
         local live, storage, window = coached_table()
         local shown = #ko.messages

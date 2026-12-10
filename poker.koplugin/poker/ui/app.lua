@@ -70,12 +70,20 @@ function App:default_start()
     return needs_welcome(self.game) and "welcome" or HOME
 end
 
+-- The hands of this table, shown over it. on_close runs when the player goes back.
+function App:show_hands(run_id, on_close)
+    return hub.open({
+        gateway = self:gateway(), t = self.t, start = "history", args = { run_id = run_id }, on_exit = on_close,
+    })
+end
+
 function App:play(run)
     local current = self.game
     TableApp.start({
         source = live_source.new(run, function() return current:preferences().coach end),
         game = current, t = self.t,
         on_leave = function() self:show_hub("session_end") end,
+        open_hands = function(on_close) return self:show_hands(run.run_id, on_close) end,
     })
 end
 

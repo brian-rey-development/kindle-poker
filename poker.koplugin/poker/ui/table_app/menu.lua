@@ -60,9 +60,25 @@ function Menu:leave_callback()
     return function() self:leave() end
 end
 
+function Menu:hands_closed()
+    self.covered = false
+    self:resume_timer()
+    self:guarded(function() self.screen:show_model(self:model_of(self.frame), "full") end)
+end
+
+-- The rivals wait while the hands cover the table.
+function Menu:show_hands()
+    self:close_menu()
+    self:suspend_timer()
+    if not self.open_hands(function() self:hands_closed() end) then return self:resume_timer() end
+    self.covered = true
+end
+
 function Menu:menu_items()
     if self.confirming_leave then return self:leave_confirmation_items() end
-    local items = self:settings_items()
+    local items = { { text = self.t("ui.menu.table_hands"),
+        callback = self:menu_action(function() self:show_hands() end) } }
+    for _, item in ipairs(self:settings_items()) do items[#items + 1] = item end
     items[#items + 1] = { text = self.t("ui.menu.leave"), callback = self:leave_callback() }
     return items
 end

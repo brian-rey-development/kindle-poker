@@ -1,6 +1,7 @@
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local games = require("poker/ui/models/games")
 local hand_filters = require("poker/stats/hand_filters")
 local lines = require("poker/ui/models/lines")
 
@@ -62,20 +63,31 @@ local function about_text(t, name)
     return t("ui.history.about." .. name, { n = hand_filters.BIG_LOSS_BLINDS })
 end
 
-local function empty_text(t, name)
-    return t(name == ALL and "ui.history.empty" or "ui.history.empty." .. name)
+local function empty_text(t, name, game)
+    if name ~= ALL then return t("ui.history.empty." .. name) end
+    return t(game and "ui.history.game_empty" or "ui.history.empty")
+end
+
+-- The hands of one visit are headed by where it was and how it went.
+local function heading_of(t, data, selected)
+    local game = data.game
+    if not game then
+        return { kind = "heading", text = t("ui.history.title"), sub = about_text(t, selected) }
+    end
+    if game.hands == 0 then return { kind = "heading", text = t("ui.menu.table_hands") } end
+    local venue = games.venue_of(data.venues, game.venue_id)
+    return { kind = "heading", text = venue and venue.name or t("ui.history.title"),
+        sub = format.join(game.day and lines.day(t, game.day), games.result(t, game, venue)) }
 end
 
 function history.page(state, data, t)
     local filters = hand_filters.available(data.summaries)
     local selected = current_filter(state, filters)
-    local blocks = {
-        { kind = "heading", text = t("ui.history.title"), sub = about_text(t, selected) },
-        filter_tabs(t, filters, selected),
-    }
-    local rows = hand_filters.apply(data.summaries, selected)
+    local blocks = { heading_of(t, data, selected), filter_tabs(t, filters, selected) }
+    -- One visit lists all its hands, so the list agrees with the totals above it.
+    local rows = hand_filters.apply(data.summaries, selected, data.game and #data.summaries)
     if #rows == 0 then
-        blocks[#blocks + 1] = build.text(empty_text(t, selected), build.GAP.PARAGRAPH, { ink = "dark" })
+        blocks[#blocks + 1] = build.text(empty_text(t, selected, data.game), build.GAP.PARAGRAPH, { ink = "dark" })
     end
     local names = venue_names(data)
     for _, summary in ipairs(rows) do blocks[#blocks + 1] = row_of(t, summary, names) end

@@ -2,7 +2,7 @@ local registry = {}
 
 local NAMES = {
     "welcome", "home", "venue", "session_end", "stake", "career_over", "hall", "library", "character", "academy",
-    "practice", "puzzle", "module", "lesson", "profile", "stats", "history", "hand", "settings",
+    "practice", "puzzle", "module", "lesson", "profile", "stats", "games", "history", "hand", "settings",
 }
 
 local function keep_state(state)

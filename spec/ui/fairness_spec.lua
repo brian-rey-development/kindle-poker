@@ -157,8 +157,8 @@ for _, lang in ipairs(LANGUAGES) do
             local game = ui_env.played_game(HANDS)
             local api = env.gateway(game)
             local pages = {
-                "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "history",
-                "settings",
+                "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "games",
+                "history", "settings",
             }
             for _, name in ipairs(pages) do
                 assert.are.same({}, leaks_in(env.page(api, name), PAGE_KEYS), name)

@@ -40,12 +40,12 @@ function hand_filters.available(summaries)
     return out
 end
 
--- The first ROW_LIMIT summaries, newest first, that the filter keeps.
-function hand_filters.apply(summaries, name)
+-- The first `limit` summaries, newest first, that the filter keeps. The limit is ROW_LIMIT when left out.
+function hand_filters.apply(summaries, name, limit)
     local out, keeps = {}, MATCHES[name]
     for _, summary in ipairs(summaries) do
         if keeps(summary) then out[#out + 1] = summary end
-        if #out == ROW_LIMIT then break end
+        if #out == (limit or ROW_LIMIT) then break end
     end
     return out
 end

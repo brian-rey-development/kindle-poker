@@ -129,7 +129,7 @@ end
 function TableApp.start(options)
     local self = setmetatable({
         source = options.source, game = options.game, t = options.t, on_leave = options.on_leave, alive = true,
-        preferences = options.game:preferences(),
+        open_hands = options.open_hands, preferences = options.game:preferences(),
     }, TableApp)
     self.frame = self.source:open()
     self.screen = TableScreen:new(util.merge(screen_handlers(self), { model = self:model_of(self.frame) }))

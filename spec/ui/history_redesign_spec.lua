@@ -32,6 +32,21 @@ local function labels(tabs)
     return out
 end
 
+describe("the hands of one visit", function()
+    local many = {}
+    for id = 1, 90 do many[id] = summary(id) end
+
+    local function rows(game)
+        local data = { summaries = many, venues = VENUES, game = game }
+        return #blocks_of(pages.page_of(history, data, { filter = "all" }), "chevron_row")
+    end
+
+    it("lists every hand, while the list of all hands stops at sixty", function()
+        assert.are.equal(90, rows({ hands = 90, net = 0, venue_id = "central_club" }))
+        assert.are.equal(60, rows(nil))
+    end)
+end)
+
 describe("history filters", function()
     local summaries = {
         summary(1, { net = 1250 }),

@@ -79,8 +79,9 @@ function Timers:suspend_timer()
     self.timer_waiting = true
 end
 
+-- Waking the Kindle also asks to resume, and the rivals must not move while the hands cover the table.
 function Timers:resume_timer()
-    if not (self.timer and self.timer_waiting) then return end
+    if self.covered or not (self.timer and self.timer_waiting) then return end
     self.timer_waiting = false
     UIManager:scheduleIn(0, self.timer)
 end

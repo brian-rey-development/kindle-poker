@@ -11,7 +11,7 @@ local TABS = {
 
 local ENTRIES = {
     { key = "stats", to = "stats" },
-    { key = "history", to = "history" },
+    { key = "history", to = "games" },
     { key = "hall", to = "hall" },
     { key = "settings", to = "settings" },
 }

@@ -1,5 +1,7 @@
+local home_more = require("poker/ui/models/home_more")
 local ladder = require("support/ladder")
 local random_play = require("support/random_play")
+local summaries_of = require("poker/ui/gateway/summaries")
 local ui_env = require("support/ui_env")
 
 random_play.install_evaluator()
@@ -8,7 +10,7 @@ local SCREENS = {
     { "home" }, { "venue", { venue_id = ladder.HOME } }, { "career_over" }, { "hall" }, { "library" },
     { "academy" }, { "practice" }, { "profile" }, { "module", { module = "01" } },
     { "lesson", { module = "01", number = 1 } }, { "puzzle", { mode = "skill", family = "pot_odds" } },
-    { "stats" }, { "history" }, { "settings" },
+    { "stats" }, { "games" }, { "history" }, { "settings" },
 }
 local HANDS = 8
 
@@ -59,6 +61,29 @@ describe("the gateway over a real game", function()
         end
         assert.is_truthy(values["Tu banca ahora"])
         assert.is_truthy(values["Manos jugadas"])
+    end)
+
+    it("adds up each visit to a table and opens only its hands", function()
+        local all = api.load("history").summaries
+        local visits = api.load("games").games
+        local hands, net, expected = 0, 0, 0
+        for _, summary in ipairs(all) do expected = expected + summary.net end
+        for _, visit in ipairs(visits) do
+            local inside = api.load("history", { oldest_id = visit.oldest_id, newest_id = visit.newest_id })
+            assert.are.equal(visit.hands, #inside.summaries)
+            assert.are.equal(visit.net, inside.game.net)
+            hands, net = hands + visit.hands, net + visit.net
+        end
+        assert.are.equal(#all, hands)
+        assert.are.equal(expected, net)
+    end)
+
+    it("shows the hands of one table by its run, and none right after sitting at a new one", function()
+        local newest = api.load("history").summaries[1]
+        local current = api.load("history", { run_id = newest.run_id })
+        assert.are.equal(newest.id, current.summaries[1].id)
+        local unplayed = ui_env.page(api, "history", { run_id = newest.run_id + 1000 })
+        assert.are.equal("Manos en esta mesa", unplayed.blocks[1].text)
     end)
 
     it("lists the hands played, newest first, and opens one of them", function()
@@ -130,5 +155,36 @@ describe("the buy-in the screens quote", function()
         local expected = require("poker/career/venues").get("westbury_arms").buy_in.min
         assert.are.equal(expected, api.load("welcome").minimum_buy_in)
         assert.are.equal(expected, api.load("career_over").minimum_buy_in)
+    end)
+end)
+
+describe("the games of a history", function()
+    local function hand(id, day, run_id)
+        return { id = id, day = day, run_id = run_id, venue_id = ladder.HOME, net = 100 }
+    end
+
+    local function hands_per_game(list)
+        local out = {}
+        for index, game in ipairs(summaries_of.games(list)) do out[index] = game.hands end
+        return out
+    end
+
+    it("keeps one visit together when it runs past midnight", function()
+        assert.are.same({ 2 }, hands_per_game({ hand(2, 5, 1), hand(1, 4, 1) }))
+    end)
+
+    it("splits old hands without a run by day, so two visits never share a total", function()
+        assert.are.same({ 2, 1 }, hands_per_game({ hand(3, 5), hand(2, 5), hand(1, 4) }))
+    end)
+
+    it("opens from the History entry of the More tab", function()
+        local t = ui_env.t
+        for _, block in ipairs(home_more.page(t).blocks) do
+            if block.title == t("ui.home.menu.history") then
+                assert.are.equal("games", block.go.to)
+                return
+            end
+        end
+        error("the More tab has no History entry")
     end)
 end)

@@ -74,6 +74,7 @@ return {
     ["ui.menu.amounts_money"] = "Dólares",
     ["ui.menu.amounts_chips"] = "Fichas",
     ["ui.menu.pause"] = "Pausa entre rivales",
+    ["ui.menu.table_hands"] = "Manos en esta mesa",
     ["ui.menu.leave"] = "Salir de la mesa",
     ["ui.menu.resume"] = "Seguir jugando",
 
@@ -325,6 +326,11 @@ return {
 
     ["ui.history.title"] = "Historial",
     ["ui.history.empty"] = "Todavía no jugaste ninguna mano.",
+    ["ui.history.all_hands"] = "Todas las manos",
+    ["ui.history.all_hands_about"] = "Filtra por ganadas, perdidas o guardadas",
+    ["ui.history.games_about"] = "Dinero ganado o perdido por partida",
+    ["ui.history.tournament"] = "Torneo",
+    ["ui.history.game_empty"] = "Todavía no termina ninguna mano en esta mesa.",
     ["ui.history.even"] = "Empate",
     ["ui.history.hand"] = "Mano {n}",
     ["ui.history.day"] = "día {n}",

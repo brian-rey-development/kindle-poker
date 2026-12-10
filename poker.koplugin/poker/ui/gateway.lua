@@ -99,6 +99,15 @@ local function hand_data(deps, args)
         venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
 end
 
+-- Without a scope it is every hand. With one it is a single visit, which has no hands yet right after sitting.
+local function history_data(deps, args)
+    local all = summaries.of_rows(deps.game:rows(), deps.game)
+    local venues = deps.venues.all(deps.language)
+    if not (args.run_id or args.oldest_id) then return { summaries = all, venues = venues } end
+    local hands = summaries.within(all, args)
+    return { summaries = hands, venues = venues, game = summaries.games(hands)[1] or { hands = 0, net = 0 } }
+end
+
 local function history_loaders(deps)
     local game = deps.game
     return {
@@ -106,9 +115,11 @@ local function history_loaders(deps)
             local rows = game:rows()
             return { metrics = deps.metrics.compute(rows), nets = summaries.nets_oldest_first(rows) }
         end,
-        history = function()
-            return { summaries = summaries.of_rows(game:rows(), game), venues = deps.venues.all(deps.language) }
+        games = function()
+            return { games = summaries.games(summaries.of_rows(game:rows(), game)),
+                venues = deps.venues.all(deps.language) }
         end,
+        history = function(args) return history_data(deps, args) end,
         hand = function(args) return hand_data(deps, args) end,
     }
 end

@@ -14,8 +14,8 @@ local ui_env = require("support/ui_env")
 local screens = {}
 
 local HUB_PAGES = {
-    "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "history", "settings",
-    "library",
+    "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "games", "history",
+    "settings", "library",
 }
 local LIVE_HANDS = 6
 local STREETS = 4

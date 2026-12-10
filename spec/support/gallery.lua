@@ -135,6 +135,23 @@ local function history_variants()
     return { scene("history", "history", load("history")), unpack(streets) }
 end
 
+local function visit(venue_id, net)
+    return { venue_id = venue_id, day = 128, hands = 500, net = net, oldest_id = 1, newest_id = 500 }
+end
+
+-- The longest names and amounts a visit can show, a tournament, and a table with no hand finished yet.
+local function games_variants()
+    local history, venues = load("history"), demo_career.venues()
+    local visits = { visit("pacific_high_limit", -SEVEN_FIGURES), visit("pacific_super_high_roller", 0),
+        visit("home_game", SEVEN_FIGURES) }
+    return {
+        scene("games", "games", { games = visits, venues = venues }),
+        scene("games_empty", "games", { games = {}, venues = venues }),
+        scene("history_visit", "history", { summaries = history.summaries, venues = venues, game = visits[1] }),
+        scene("history_new_table", "history", { summaries = {}, venues = venues, game = { hands = 0, net = 0 } }),
+    }
+end
+
 local function tournament_end(forfeited)
     local data = load("session_end")
     data.venue = demo_gateway.venue_by_id("european_open")
@@ -195,7 +212,8 @@ end
 function gallery.scenes(source)
     return built_from(source, function()
         local groups = {
-            home_variants(), venue_variants(), access_variants(), history_variants(), empty_variants(),
+            home_variants(), venue_variants(), access_variants(), history_variants(), games_variants(),
+            empty_variants(),
             career_variants(), academy_scenes.scenes(), { primitives.scene() },
         }
         return common.append({}, unpack(groups))
