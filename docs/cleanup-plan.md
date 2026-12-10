@@ -2,6 +2,14 @@
 
 Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane that owns it. A task is done when `make check` is green and the commit is pushed.
 
+## Definition of done
+
+- Clean. Functions of 20 lines or fewer, named constants, early returns, no comment that restates the code.
+- DRY and centralized. One module owns each concept: `core/util` for table helpers, `i18n/locale` for number formats, `draw/metrics` for layout constants, `career` for money rules. No second copy anywhere.
+- YAGNI. No dead code, no spec-only exports, no option nothing in the shipped game uses.
+- Proven. Every change has a test. Bot decisions stay identical under `make simulate HANDS=2000`. `make check` is green with 0 warnings.
+- Reviewed. Round 2 reviews the whole branch against this list, and every finding is fixed or listed here as open.
+
 ## Round 1
 
 ### Bilingual (English and Spanish, no mixed screens)
