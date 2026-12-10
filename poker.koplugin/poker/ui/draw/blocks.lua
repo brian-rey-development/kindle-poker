@@ -2,13 +2,14 @@ local input = require("poker/ui/draw/blocks/input")
 local list = require("poker/ui/draw/blocks/list")
 local media = require("poker/ui/draw/blocks/media")
 local text = require("poker/ui/draw/blocks/text")
+local widgets = require("poker/ui/draw/blocks/widgets")
 
 local blocks = {}
 
-local MODULES = { text, list, input, media }
+local MODULES = { text, list, input, media, widgets }
 local KINDS = {
     "heading", "text", "hero", "fact", "stat", "row", "hand_row", "hand_cards", "dock", "gap", "rule",
-    "button", "button_row", "stepper", "cards", "chart",
+    "button", "button_row", "stepper", "cards", "chart", "bar", "split_bar", "tabs", "chevron_row", "badges",
 }
 
 for _, kind in ipairs(KINDS) do

@@ -1,6 +1,7 @@
 local demo_career = require("support/demo/career")
 local demo_gateway = require("support/demo/gateway")
 local payouts = require("poker/career/payouts")
+local primitives = require("support/primitives_scene")
 local registry = require("poker/ui/models/registry")
 local staking = require("poker/career/staking")
 
@@ -175,6 +176,7 @@ function gallery.scenes()
             scene("character", "character", load("character", { character_id = "ch_004" })),
             scene("settings", "settings", load("settings")),
         },
+        { primitives.scene() },
     }
     for _, group in ipairs(groups) do
         for _, entry in ipairs(group) do out[#out + 1] = entry end
@@ -200,6 +202,7 @@ function gallery.every_venue()
 end
 
 function gallery.page_of(entry, t)
+    if entry.page then return entry.page(t) end
     return SCREENS[entry.screen].page(entry.state, entry.data, t)
 end
 

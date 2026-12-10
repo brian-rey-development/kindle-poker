@@ -43,10 +43,15 @@ end
 
 local function chart_block(t, series)
     local last = series[#series] or 0
-    return {
+    local block = {
         kind = "chart", series = stats.thin(series), caption = t("ui.stats.chart"),
         last_text = common.signed_money(last), empty_text = t("ui.stats.chart_empty"), before = 6,
     }
+    if #series >= 2 then
+        block.max_text, block.min_text = common.signed_money(math.max(unpack(series))),
+            common.signed_money(math.min(unpack(series)))
+    end
+    return block
 end
 
 local function stat_block(t, metrics, key)
