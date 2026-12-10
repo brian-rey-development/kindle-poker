@@ -1,7 +1,6 @@
 local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 local drills = require("poker/coach/drills")
-local drill_kinds = require("support/drill_kinds")
 local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
 local rng = require("poker/core/rng")
@@ -216,7 +215,7 @@ describe("drills", function()
     end)
 
     it("generate the same drill from the same seed", function()
-        for _, kind in ipairs(drill_kinds) do
+        for _, kind in ipairs(drills.KINDS) do
             local first = assert(drills.generate(kind, rng.new(SEED)))
             local second = assert(drills.generate(kind, rng.new(SEED)))
             assert.are.equal(first.answer, second.answer)
