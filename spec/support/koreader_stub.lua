@@ -103,7 +103,9 @@ local function widget_stubs(state)
         ["ui/geometry"] = { new = function(_, box) return box end },
         ["ui/gesturerange"] = { new = function(_, box) return box end },
         ["ui/font"] = { getFace = function() return {} end },
-        ["ui/renderimage"] = { renderSVGImageFile = function() return nil end },
+        ["ui/renderimage"] = {
+            renderSVGImageFile = function() return nil end, renderImageFile = function() return nil end,
+        },
         ["ffi/blitbuffer"] = { Color8 = function(ink) return ink end },
         ["logger"] = { warn = function(...) state.warnings[#state.warnings + 1] = { ... } end, info = function() end },
     }

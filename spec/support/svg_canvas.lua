@@ -4,6 +4,10 @@ local REGULAR_ADVANCE = 0.55
 local BOLD_ADVANCE = 0.6
 local ASSET_NAMES = { [0] = "club", [1] = "diamond", [2] = "heart", [3] = "spade" }
 local ASSET_DIR = "poker.koplugin/poker/ui/assets/"
+local PORTRAIT_DIR = "poker.koplugin/poker/assets/portraits/"
+
+local SOURCE_PORTRAITS = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("[^/]*$", "")
+    .. "../../poker.koplugin/poker/assets/portraits/"
 
 local ANCHORS = {
     left = { name = "start", share = 0 }, center = { name = "middle", share = 0.5 },
@@ -67,6 +71,19 @@ function Canvas:suit(suit, x, y, size)
         x, y, size, size, self.asset_dir, ASSET_NAMES[suit])
 end
 
+function Canvas.has_portrait(_, id)
+    local file = io.open(SOURCE_PORTRAITS .. id .. ".png", "rb")
+    if file then file:close() end
+    return file ~= nil
+end
+
+function Canvas:portrait(id, box)
+    self.portraits[#self.portraits + 1] = { id = id, box = box }
+    self.parts[#self.parts + 1] = string.format('<image x="%d" y="%d" width="%d" height="%d" xlink:href="%s%s.png"/>',
+        box.x, box.y, box.w, box.h, self.portrait_dir, id)
+    return true
+end
+
 function Canvas:to_svg()
     return string.format('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         .. 'width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>', self.width, self.height, self.width, self.height,
@@ -75,8 +92,9 @@ end
 
 function svg_canvas.new(width, height, project_root, asset_dir)
     return setmetatable({
-        width = width, height = height, parts = {}, texts = {}, suits = {},
+        width = width, height = height, parts = {}, texts = {}, suits = {}, portraits = {},
         asset_dir = asset_dir or ((project_root or ".") .. "/" .. ASSET_DIR),
+        portrait_dir = asset_dir and (asset_dir .. "portraits/") or ((project_root or ".") .. "/" .. PORTRAIT_DIR),
     }, Canvas)
 end
 

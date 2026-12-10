@@ -5,6 +5,7 @@ local util = {}
 
 local LINE_RATIO = 1.3
 local HAIRLINE = 1
+local PORTRAIT_FRAME = 1
 local INKS = { black = ink.BLACK, dark = ink.DARK, mid = ink.MID, light = ink.LIGHT, white = ink.WHITE }
 
 function util.shade(name)
@@ -28,6 +29,15 @@ end
 
 function util.hairline(canvas, l, x, y, w)
     canvas:fill({ x = x, y = y, w = w, h = math.max(1, l.px(HAIRLINE)) }, ink.LIGHT)
+end
+
+function util.portrait_of(canvas, block)
+    if block.portrait and canvas:has_portrait(block.portrait) then return block.portrait end
+    return nil
+end
+
+function util.portrait(canvas, l, id, box)
+    if canvas:portrait(id, box) then canvas:frame(box, math.max(1, l.px(PORTRAIT_FRAME)), 0, ink.LIGHT) end
 end
 
 function util.min_height(l, units)
