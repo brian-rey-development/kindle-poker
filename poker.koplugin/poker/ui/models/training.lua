@@ -5,8 +5,6 @@ local training = {}
 local KINDS = { "pot_odds", "preflop_open", "best_hand", "equity_guess" }
 local ACTION_GAP = 12
 
-training.KINDS = KINDS
-
 function training.initial()
     return {}
 end

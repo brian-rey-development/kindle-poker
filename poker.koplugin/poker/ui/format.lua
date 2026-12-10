@@ -5,17 +5,12 @@ local locale = require("poker/i18n/locale")
 local format = {}
 
 local RANK_LABELS = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" }
-local SUIT_LETTERS = { "c", "d", "h", "s" }
 local MAX_INITIAL_LETTERS = 6
 
 local language = i18n.GAME_LANGUAGE
 
 function format.set_language(lang)
     language = lang
-end
-
-function format.language()
-    return language
 end
 
 function format.chips(amount)
@@ -48,14 +43,6 @@ end
 
 function format.rank_label(card)
     return RANK_LABELS[cards.rank(card) + 1]
-end
-
-function format.suit_letter(card)
-    return SUIT_LETTERS[cards.suit(card) + 1]
-end
-
-function format.card_text(card)
-    return format.rank_label(card) .. format.suit_letter(card)
 end
 
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
