@@ -6,6 +6,9 @@ local evaluator = require("poker/core/evaluator")
 local strength = {}
 
 local band, bor, lshift, rshift = bit.band, bit.bor, bit.lshift, bit.rshift
+local floor = math.floor
+local evaluate, evaluate7 = evaluator.evaluate, evaluator.evaluate7
+local combo_cards, COMBO_COUNT = combos.cards, combos.COUNT
 
 local RANK_COUNT = 13
 local MASK_COUNT = 8192
@@ -17,6 +20,7 @@ local OUTS_PER_STRAIGHT_RANK = 4
 local MAX_OUTS = 15
 local OUT_VALUE = { [2] = 0.04, [1] = 0.022 }
 local CACHE_SIZE = 4
+local INDEX_STRIDE = 2048
 
 local has_straight = {}
 local cache, cache_order = {}, {}
@@ -42,9 +46,10 @@ local function straight_outs(mask)
     return outs
 end
 
-local function board_info(board)
-    local info = { size = #board, on_board = {}, suits = { [0] = 0, 0, 0, 0 }, mask = 0, memo = {} }
-    for _, card in ipairs(board) do
+local function board_info(board, size)
+    local info = { size = size, on_board = {}, suits = { [0] = 0, 0, 0, 0 }, mask = 0, memo = {} }
+    for i = 1, size do
+        local card = board[i]
         local suit = cards.suit(card)
         info.on_board[card] = true
         info.suits[suit] = info.suits[suit] + 1
@@ -56,39 +61,56 @@ end
 
 local function score(hand, board, size, c1, c2)
     if size == FULL_BOARD then
-        return evaluator.evaluate7(c1, c2, board[1], board[2], board[3], board[4], board[5])
+        return evaluate7(c1, c2, board[1], board[2], board[3], board[4], board[5])
     end
     hand[size + 1], hand[size + 2] = c1, c2
-    return evaluator.evaluate(hand)
+    return evaluate(hand)
 end
 
 local function hand_values(board, info)
-    local values, hand = {}, { unpack(board) }
-    for index = 1, combos.COUNT do
-        local c1, c2 = combos.cards(index)
-        if not info.on_board[c1] and not info.on_board[c2] then
-            values[index] = score(hand, board, info.size, c1, c2)
-        end
+    local values, hand, size, on_board = {}, {}, info.size, info.on_board
+    for i = 1, size do
+        hand[i] = board[i]
+    end
+    for index = 1, COMBO_COUNT do
+        local c1, c2 = combo_cards(index)
+        values[index] = not (on_board[c1] or on_board[c2]) and score(hand, board, size, c1, c2)
     end
     return values
 end
 
-local function percentiles(values)
-    local sorted = {}
-    for _, value in pairs(values) do
-        sorted[#sorted + 1] = value
-    end
-    table.sort(sorted)
-    local total, mid_of, first = #sorted, {}, 1
-    for i = 1, total do
-        if i == total or sorted[i + 1] ~= sorted[i] then
-            mid_of[sorted[i]] = (first + i) / 2 / total
-            first = i + 1
+local function ranked_keys(values)
+    local keys, total = {}, 0
+    for index = 1, COMBO_COUNT do
+        local value = values[index]
+        if value then
+            total = total + 1
+            keys[total] = value * INDEX_STRIDE + index
         end
     end
+    table.sort(keys)
+    return keys, total
+end
+
+local function fill_group(pct, keys, first, last, mid)
+    for position = first, last do
+        pct[keys[position] % INDEX_STRIDE] = mid
+    end
+end
+
+local function percentiles(values)
+    local keys, total = ranked_keys(values)
     local pct = {}
-    for index, value in pairs(values) do
-        pct[index] = mid_of[value]
+    for index = 1, COMBO_COUNT do
+        pct[index] = false
+    end
+    local first = 1
+    for i = 1, total do
+        local value = floor(keys[i] / INDEX_STRIDE)
+        if i == total or floor(keys[i + 1] / INDEX_STRIDE) ~= value then
+            fill_group(pct, keys, first, i, (first + i) / 2 / total)
+            first = i + 1
+        end
     end
     return pct
 end
@@ -120,17 +142,17 @@ end
 
 local function draw_values(values, info)
     local draw = {}
-    for index in pairs(values) do
-        local c1, c2 = combos.cards(index)
-        draw[index] = draw_equity(c1, c2, info)
+    for index = 1, COMBO_COUNT do
+        local c1, c2 = combo_cards(index)
+        draw[index] = values[index] and draw_equity(c1, c2, info) or 0
     end
     return draw
 end
 
-local function analyze(board)
-    local info = board_info(board)
+local function analyze(board, size)
+    local info = board_info(board, size)
     local values = hand_values(board, info)
-    local draw = info.size < FULL_BOARD and draw_values(values, info) or {}
+    local draw = size < FULL_BOARD and draw_values(values, info) or {}
     return { pct = percentiles(values), draw = draw }
 end
 
@@ -142,14 +164,21 @@ local function remember(key, result)
     end
 end
 
--- Made-hand percentile (1 is the nuts) and draw equity of every combo on this board, cached across calls.
-function strength.for_board(board)
-    local key = table.concat(board, ",")
+-- The cached analysis of the first `size` cards of `board`, or nil when it has not been worked out yet.
+function strength.peek(board, size)
+    return cache[table.concat(board, ",", 1, size)]
+end
+
+-- Made-hand percentile (1 is the nuts, false for a combo that holds a board card) and draw equity of every
+-- combo on the first `size` cards of `board` (all of it by default), cached across calls.
+function strength.for_board(board, size)
+    size = size or #board
+    local key = table.concat(board, ",", 1, size)
     local hit = cache[key]
     if hit then
         return hit
     end
-    local result = analyze(board)
+    local result = analyze(board, size)
     remember(key, result)
     return result
 end
@@ -159,7 +188,7 @@ function strength.draw_of(board, hole)
     if #board >= FULL_BOARD then
         return 0
     end
-    return draw_equity(hole[1], hole[2], board_info(board))
+    return draw_equity(hole[1], hole[2], board_info(board, #board))
 end
 
 build_straight_table()

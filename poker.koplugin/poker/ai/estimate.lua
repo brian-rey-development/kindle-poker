@@ -2,9 +2,14 @@ local context = require("poker/ai/context")
 local dice = require("poker/ai/dice")
 local equity = require("poker/core/equity")
 local ranges = require("poker/ai/ranges")
+local rng_module = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 
 local estimate = {}
+
+local SEED_SPACE = 2147483647
+local SAMPLING_LABEL = "equity"
+local RANGE_BUDGET_SHARE = 0.5
 
 -- A profile that reads opponents narrows every range with full attention, at any difficulty.
 local function reading(ctx)
@@ -23,24 +28,28 @@ local function wants_range(ctx, seat)
     return mode == "aggressors" and ctx.scan.aggressor[ctx.view.street] == seat
 end
 
+local function range_limit(ctx)
+    return { clock = ctx.clock, deadline_ms = ctx.started_ms + ctx.budget_ms * RANGE_BUDGET_SHARE }
+end
+
 local function opponents_of(ctx, use_ranges)
-    local view, list = ctx.view, {}
+    local view, list, limit = ctx.view, {}, range_limit(ctx)
     for _, entry in ipairs(view.seats) do
         if entry.seat ~= view.seat and state.in_hand(entry) then
             local ranged = use_ranges and wants_range(ctx, entry.seat)
-            list[#list + 1] = ranged and ranges.estimate(view, entry.seat, ctx.scan) or "random"
+            list[#list + 1] = ranged and ranges.estimate(view, entry.seat, ctx.scan, limit) or "random"
         end
     end
     return list
 end
 
-local function run(ctx, opponents)
+local function run(ctx, sampler, opponents)
     return equity.estimate({
         hero = ctx.view.hole,
         board = ctx.view.board,
         opponents = opponents,
         budget_ms = context.remaining_ms(ctx),
-        rng = ctx.roll,
+        rng = sampler,
         clock = ctx.clock,
         max_samples = ctx.setting.samples,
     })
@@ -49,7 +58,8 @@ end
 local function raw_equity(ctx)
     local _, attention = reading(ctx)
     local attentive = dice.chance(ctx.roll, attention)
-    local result = run(ctx, opponents_of(ctx, attentive)) or run(ctx, opponents_of(ctx, false))
+    local sampler = rng_module.derive(rng_module.next_int(ctx.roll, SEED_SPACE), SAMPLING_LABEL)
+    local result = run(ctx, sampler, opponents_of(ctx, attentive)) or run(ctx, sampler, opponents_of(ctx, false))
     return result and result.equity or 1 / (ctx.opponents + 1)
 end
 
