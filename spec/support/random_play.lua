@@ -215,15 +215,11 @@ local function drive_table(s)
     if seat then
         return session.seat(s, new_bot_info(seat), s.mode.starting_stack)
     end
-    local human = s.seats[1]
-    if human.status == "out" then
-        return session.rebuy(s, 1)
-    end
     local next_session, _, events = session.start_hand(s)
     return next_session, events
 end
 
--- One atomic step of a whole session: seat, rebuy, start a hand, play one action or finish the hand.
+-- One atomic step of a whole session: seat, start a hand, play one action or finish the hand.
 -- The returned flag is true when the session is over.
 function random_play.step(s, rng)
     if s.over then

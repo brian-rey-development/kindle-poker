@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local numbers = {}
 
 local PERCENT_SCALE = 100
@@ -16,7 +18,7 @@ function numbers.big_blinds(chips, big_blind)
 end
 
 function numbers.percent(ratio)
-    return math.floor(ratio * PERCENT_SCALE + 0.5)
+    return util.round(ratio * PERCENT_SCALE)
 end
 
 return numbers

@@ -13,6 +13,7 @@ random_play.install_evaluator()
 local HUMAN = 1
 local HANDS_PER_TABLE = 25
 local SMALL_BLIND, BIG_BLIND = 5, 10
+local STACK_BIG_BLINDS = 100
 local PROFILE_IDS = profiles.ids()
 local LEVELS = { "easy", "normal", "hard" }
 
@@ -28,7 +29,9 @@ local function roster(count)
 end
 
 local function new_session(count, seed)
-    local mode = assert(cash.config({ seats = count, small_blind = SMALL_BLIND, big_blind = BIG_BLIND }))
+    local mode = assert(cash.config({
+        seats = count, small_blind = SMALL_BLIND, big_blind = BIG_BLIND, starting_stack = STACK_BIG_BLINDS * BIG_BLIND,
+    }))
     return assert(session.new(mode, roster(count), seed))
 end
 
@@ -38,9 +41,6 @@ local function refill(s)
             local info = { seat = entry.seat, name = "New " .. entry.seat, profile_id = "tag" }
             s = assert(session.seat(s, info, s.mode.starting_stack))
         end
-    end
-    if s.seats[HUMAN].status == "out" then
-        s = assert(session.rebuy(s, HUMAN))
     end
     return s
 end
@@ -79,6 +79,9 @@ end
 local function run_table(count, seed)
     local generator, s = rng.new(seed), new_session(count, seed)
     for _ = 1, HANDS_PER_TABLE do
+        if s.over then
+            break
+        end
         s = play_hand(s, generator)
     end
     return s
@@ -140,6 +143,9 @@ describe("driver", function()
     it("continues a restored snapshot exactly like the original, mid-hand", function()
         local generator, s, compared = rng.new(3), new_session(6, 3), 0
         for _ = 1, HANDS_PER_TABLE do
+            if s.over then
+                break
+            end
             s = until_human_to_act(s, generator)
             s = human_turn(s, generator)
             local restored = assert(session.restore(session.snapshot(s)))

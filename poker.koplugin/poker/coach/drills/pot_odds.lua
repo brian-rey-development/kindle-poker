@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local numbers = require("poker/coach/numbers")
+local util = require("poker/core/util")
 
 local pot_odds = {}
 
@@ -10,7 +11,7 @@ local MAX_ATTEMPTS = 100
 local OPTION_COUNT = 4
 
 local function round_to(value, step)
-    return math.max(step, math.floor(value / step + 0.5) * step)
+    return math.max(step, util.round(value / step) * step)
 end
 
 local function pick(list, rng)

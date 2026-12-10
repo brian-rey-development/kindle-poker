@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local blinds = {}
 
 local HANDS_PER_LEVEL = 6
@@ -11,7 +13,7 @@ local DECADE = 10
 local function next_nice(value)
     local decade = DECADE ^ math.floor(math.log10(value))
     for _, mantissa in ipairs(MANTISSAS) do
-        local candidate = math.floor(mantissa * decade + 0.5)
+        local candidate = util.round(mantissa * decade)
         if candidate > value then
             return candidate
         end

@@ -2,11 +2,10 @@ local cash = require("poker/modes/cash")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
 local session = require("poker/core/engine/session")
-local tournament = require("poker/modes/tournament")
+local structure = require("support/structure")
 
 local STEP_LIMIT = 1500
 local MAX_SEATS = 6
-local HUMAN = 1
 
 local function roster(count)
     local list = {}
@@ -19,12 +18,13 @@ end
 local function random_mode(r)
     local seats = gen.int(r, 3, MAX_SEATS)
     if gen.chance(r, 40) then
-        return assert(tournament.config({ seats = seats, starting_stack = gen.int(r, 200, 3000), hands_per_level = 2 }))
+        local stack = gen.int(r, 200, 3000)
+        return assert(structure.tournament({ seats = seats, starting_stack = stack, hands_per_level = 2 }))
     end
     local level = gen.blind_level(r)
     return assert(cash.config({
         seats = seats, starting_stack = gen.int(r, 2, 120) * level.big_blind, small_blind = level.small_blind,
-        big_blind = level.big_blind, ante = level.ante, rebuy = gen.chance(r, 60), replace_busted = gen.chance(r, 60),
+        big_blind = level.big_blind, ante = level.ante, replace_busted = gen.chance(r, 60),
         rake = gen.chance(r, 30) and { percent = gen.int(r, 1, 10), cap = gen.int(r, 1, 100) } or nil,
     }))
 end
@@ -66,9 +66,6 @@ local function advance(s, r)
         local info = { seat = seat, name = "Bot " .. seat, profile_id = "tag", character_id = "ch_" .. seat }
         return assert(session.seat(s, info, s.mode.starting_stack))
     end
-    if s.seats[HUMAN].status == "out" then
-        return assert(session.rebuy(s, HUMAN))
-    end
     local started, _, events = assert(session.start_hand(s))
     return started, events
 end
@@ -81,18 +78,10 @@ local function seat_with(s, status)
     end
 end
 
-local function rebuy_code(s)
-    if s.over then
-        return "game_over"
-    end
-    return s.mode.rebuy and "not_busted" or "rebuy_disabled"
-end
-
 local function refused_operations(s)
     local list = {}
     local active, open = seat_with(s, "active"), seat_with(s, "open")
     if active then
-        list[#list + 1] = { "rebuy an active seat", rebuy_code(s), function() return session.rebuy(s, active) end }
         list[#list + 1] = { "seat on an occupied seat", "seat_not_open",
             function() return session.seat(s, { seat = active, name = "x" }, 100) end }
     end
@@ -108,7 +97,7 @@ end
 local function injected(events)
     local sum = 0
     for _, event in ipairs(events) do
-        sum = sum + (event.type == "rebought" and event.amount or 0) + (event.type == "seated" and event.stack or 0)
+        sum = sum + (event.type == "seated" and event.stack or 0)
     end
     return sum
 end
@@ -138,14 +127,14 @@ local function play(seed, r)
 end
 
 describe("session properties", function()
-    it("conserves chips between hands once rebuys, new seats and rake are counted", function()
+    it("conserves chips between hands once new seats and rake are counted", function()
         gen.property("session chip conservation", { cases = 60 }, function(r, ctx)
             local mode = random_mode(r)
             local s = assert(session.new(mode, roster(mode.seats), ctx.seed))
             local expected = total_stacks(s)
             ctx.case = function()
                 return gen.inspect({ kind = mode.kind, seats = mode.seats, stack = mode.starting_stack,
-                    rebuy = mode.rebuy, replace = mode.replace_busted, rake = mode.rake })
+                    replace = mode.replace_busted, rake = mode.rake })
             end
             for _ = 1, STEP_LIMIT do
                 local events, ended
@@ -263,7 +252,7 @@ describe("session properties", function()
     it("ranks the players of a tournament once each and ends with one winner", function()
         gen.property("tournament placements", { cases = 40 }, function(r, ctx)
             local seats = gen.int(r, 3, MAX_SEATS)
-            local mode = assert(tournament.config({ seats = seats, starting_stack = gen.int(r, 200, 2000),
+            local mode = assert(structure.tournament({ seats = seats, starting_stack = gen.int(r, 200, 2000),
                 hands_per_level = 2 }))
             local s = assert(session.new(mode, roster(seats), ctx.seed))
             local placements, over, expected = {}, nil, total_stacks(s)

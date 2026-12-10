@@ -2,6 +2,7 @@ local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
+local core_util = require("poker/core/util")
 
 local bubble = {}
 
@@ -44,15 +45,11 @@ local function arranged(canvas, l, entries, title_size, body_size, width)
     return items, height + (#entries - 1) * l.px(ENTRY_GAP)
 end
 
-local function clamp(value, low, high)
-    return math.max(low, math.min(high, value))
-end
-
 local function place(l, width, height, anchor, below)
     local pointer_h = l.px(POINTER_H)
-    local x = clamp(anchor.x - l.px(PAD), l.left, l.left + l.content_width - width)
+    local x = core_util.clamp(anchor.x - l.px(PAD), l.left, l.left + l.content_width - width)
     local y = below and anchor.y + pointer_h or anchor.y - pointer_h - height
-    local pointer_x = clamp(anchor.x, x + l.px(POINTER_INSET), x + width - l.px(POINTER_INSET))
+    local pointer_x = core_util.clamp(anchor.x, x + l.px(POINTER_INSET), x + width - l.px(POINTER_INSET))
     local rect = { x = x, y = y, w = width, h = height }
     local top = below and y - pointer_h or y
     local bounds = { x = x, y = top, w = width, h = height + pointer_h }

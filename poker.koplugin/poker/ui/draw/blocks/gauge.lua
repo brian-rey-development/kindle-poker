@@ -1,5 +1,6 @@
 local ink = require("poker/ui/draw/ink")
 local util = require("poker/ui/draw/blocks/util")
+local core_util = require("poker/core/util")
 
 local gauge = {}
 
@@ -16,7 +17,7 @@ local SEGMENT_NOTE_GAP = 8
 local SEGMENT_TAIL = 8
 
 local function share_of(ratio)
-    return math.max(MIN_FILL, math.min(ratio or 0, 1))
+    return core_util.clamp(ratio or 0, MIN_FILL, 1)
 end
 
 local function paint_pill(canvas, l, rect, ratio)
@@ -32,7 +33,7 @@ end
 local function paint_segments(canvas, l, rect, ratio)
     local gap = l.px(SEGMENT_GAP)
     local cell = math.floor((rect.w - gap * (SEGMENTS - 1)) / SEGMENTS)
-    local filled = math.floor(ratio * SEGMENTS + 0.5)
+    local filled = core_util.round(ratio * SEGMENTS)
     for index = 0, SEGMENTS - 1 do
         local shade = index < filled and ink.BLACK or ink.LIGHT
         canvas:fill({ x = rect.x + index * (cell + gap), y = rect.y, w = cell, h = rect.h }, shade)

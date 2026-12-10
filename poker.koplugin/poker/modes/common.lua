@@ -6,6 +6,7 @@ local MIN_SEATS = 2
 local MAX_SEATS = 6
 local MAX_PERCENT = 100
 
+common.MAX_SEATS = MAX_SEATS
 common.is_count = util.is_count
 
 function common.is_positive(value)

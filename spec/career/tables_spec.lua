@@ -61,7 +61,7 @@ describe("tables.build", function()
         end
     end)
 
-    it("plays cash with the venue blinds and rake, a stack inside the buy-in and no free rebuys", function()
+    it("plays cash with the venue blinds and rake, and a stack inside the buy-in", function()
         for _, venue in ipairs(venues.all()) do
             if venue.kind == "cash" then
                 local mode = build(venue.id)
@@ -69,7 +69,6 @@ describe("tables.build", function()
                 assert.are.equal(venue.small_blind, level.small_blind)
                 assert.are.equal(venue.big_blind, level.big_blind)
                 assert.are.same(venue.rake, mode.rake)
-                assert.is_false(mode.rebuy)
                 assert.is_true(mode.replace_busted)
                 assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
             end
@@ -83,7 +82,6 @@ describe("tables.build", function()
                 assert.are.equal(venue.starting_stack, mode.starting_stack)
                 assert.are.equal(venue.small_blind, mode.levels[1].small_blind)
                 assert.are.equal(venue.big_blind, mode.levels[1].big_blind)
-                assert.is_false(mode.rebuy)
                 for i = 2, #mode.levels do
                     assert.is_true(mode.levels[i].big_blind > mode.levels[i - 1].big_blind)
                 end

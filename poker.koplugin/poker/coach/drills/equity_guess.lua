@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local clocks = require("poker/core/clock")
 local equity = require("poker/core/equity")
 local evaluator = require("poker/core/evaluator")
 local numbers = require("poker/coach/numbers")
@@ -21,7 +22,6 @@ local MAX_ATTEMPTS = 100
 -- A frozen clock and a huge budget keep the estimate from stopping early, so it enumerates
 -- every deal and the answer is exact.
 local EXACT_BUDGET_MS = 1e9
-local FROZEN_CLOCK = { now_ms = function() return 0 end }
 
 local function cards_text(list)
     local parts = {}
@@ -34,7 +34,7 @@ end
 local function exact_equity(hole, board, rng)
     local result = assert(equity.estimate({
         hero = hole, board = board, opponents = { "random" }, budget_ms = EXACT_BUDGET_MS,
-        rng = rng, clock = FROZEN_CLOCK,
+        rng = rng, clock = clocks.frozen(),
     }))
     assert(result.exact, "equity_guess needs an exact equity")
     return result.equity

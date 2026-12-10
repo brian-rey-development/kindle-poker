@@ -2,6 +2,7 @@ local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
+local core_util = require("poker/core/util")
 
 local media = {}
 
@@ -92,7 +93,7 @@ end
 local function paint_label(canvas, l, text, y, plot, room)
     if not text then return end
     local line_h = util.line_height(l.text.s)
-    local top = math.max(plot.y, math.min(y - math.floor(line_h / 2), plot.y + plot.h - line_h))
+    local top = core_util.clamp(y - math.floor(line_h / 2), plot.y, plot.y + plot.h - line_h)
     util.put(canvas, text, { x = plot.x + plot.w - room + l.px(LABEL_GAP), w = room - l.px(LABEL_GAP),
         align = "right", size = l.text.s, bold = true, baseline = util.baseline(top, line_h, l.text.s) })
 end
@@ -153,7 +154,7 @@ end
 local picture = {}
 
 local function picture_height(block, width)
-    return math.floor(width * (block.ratio or DEFAULT_PICTURE_RATIO) + 0.5)
+    return core_util.round(width * (block.ratio or DEFAULT_PICTURE_RATIO))
 end
 
 function picture.measure(canvas, l, block, width)

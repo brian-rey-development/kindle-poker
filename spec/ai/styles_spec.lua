@@ -1,5 +1,5 @@
 local cards = require("poker/core/cards")
-local clock = require("poker/platform/clock")
+local clock = require("poker/core/clock")
 local decide = require("poker/ai/decide")
 local harness = require("core/engine/harness")
 local preflop = require("poker/ai/preflop")

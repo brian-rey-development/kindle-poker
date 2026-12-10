@@ -144,17 +144,6 @@ function gen.with_budget(instructions, fn)
     return ok, result
 end
 
--- A clock that moves one millisecond per read, so a time-boxed run stops on its sample cap and repeats.
-function gen.stepping_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + 1
-            return now
-        end,
-    }
-end
-
 -- Cards ----------------------------------------------------------------------------------------
 
 function gen.deck(r)

@@ -2,7 +2,7 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
-local platform_clock = require("poker/platform/clock")
+local platform_clock = require("poker/core/clock")
 local rng = require("poker/core/rng")
 
 local SEED = 20261209

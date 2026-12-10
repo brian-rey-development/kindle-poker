@@ -1,5 +1,5 @@
 -- Builds a whole game on the real modules with a text-file backend, a stepping clock and scripted players.
-local clock = require("poker/platform/clock")
+local clock = require("poker/core/clock")
 local game = require("poker/play/game")
 local memory_storage = require("support/memory_storage")
 local rng = require("poker/core/rng")

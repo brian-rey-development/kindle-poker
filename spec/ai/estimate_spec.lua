@@ -1,4 +1,4 @@
-local clock = require("poker/platform/clock")
+local clock = require("poker/core/clock")
 local context = require("poker/ai/context")
 local estimate = require("poker/ai/estimate")
 local harness = require("core/engine/harness")

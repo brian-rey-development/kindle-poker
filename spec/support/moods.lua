@@ -25,7 +25,7 @@ end
 -- opts: replace_busted, profile_id (default tilter), seed.
 function moods.new_session(opts)
     opts = opts or {}
-    local mode = assert(cash.config({ seats = moods.SEATS, small_blind = 5, big_blind = 10, rebuy = true }))
+    local mode = assert(cash.config({ seats = moods.SEATS, small_blind = 5, big_blind = 10, starting_stack = 1000 }))
     mode.replace_busted = opts.replace_busted or false
     return assert(session.new(mode, roster(opts.profile_id or "tilter"), opts.seed or 1))
 end

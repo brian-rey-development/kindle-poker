@@ -3,7 +3,7 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 local actions = require("poker/core/engine/actions")
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
-local clock = require("poker/platform/clock")
+local clock = require("poker/core/clock")
 local driver = require("poker/play/driver")
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
@@ -17,6 +17,7 @@ local BUDGET_MS = 8
 local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
 local TABLE_HANDS = 60
+local STARTING_STACK = 5000
 local TILTED_HEAT = 0.5
 local DEFAULT_LEVEL = "normal"
 local DEFAULT_DUEL = "tag/hard,station/easy"
@@ -25,7 +26,7 @@ local SPLIT_BY_MOOD = { tilter = true }
 local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--level easy|normal|hard]"
     .. " [--duel [profile/level,profile/level]] [--seed N]"
 
-local mode = assert(cash.config({ seats = SEATS }))
+local mode = assert(cash.config({ seats = SEATS, starting_stack = STARTING_STACK }))
 local big_blind = mode.levels[1].big_blind
 
 local function parse_duel(spec)
@@ -247,9 +248,11 @@ local function reseat(s, roster)
     return s
 end
 
--- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table.
+-- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table. Seat 1
+-- is a bot here, so its bust does not end the table.
 local function restack(s, roster)
     local snapshot = session.snapshot(reseat(s, roster))
+    snapshot.over = false
     for _, entry in ipairs(snapshot.seats) do
         entry.stack, entry.status = mode.starting_stack, "active"
     end

@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local kinds = require("poker/core/engine/kinds")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local mood = require("poker/core/engine/mood")
@@ -128,6 +129,17 @@ function session.with_rng(s, label, generator)
 end
 
 -- How hot a seat is from 0 to 1, which the driver hands to the profiles module.
+-- The seat infos of everyone at the table, in seat order.
+function session.roster(s)
+    local roster = {}
+    for _, entry in ipairs(s.seats) do
+        if entry.info then
+            roster[#roster + 1] = entry.info
+        end
+    end
+    return roster
+end
+
 function session.mood(s, seat)
     return mood.heat(s.moods, seat)
 end
@@ -257,7 +269,7 @@ local function eliminate_all(s, busted, events, elsewhere)
     local alive = count_status(s, "active") + elsewhere
     local placements = {}
     for i, seat in ipairs(busted) do
-        local placement = s.mode.kind == "tournament" and alive - i + 1 or nil
+        local placement = s.mode.kind == kinds.TOURNAMENT and alive - i + 1 or nil
         placements[seat] = placement
         s = eliminate(s, events, seat, placement)
     end
@@ -290,18 +302,18 @@ local function sole_survivor(s)
 end
 
 local function last_standing(s, alive, elsewhere)
-    local ends_without_refills = s.mode.kind == "tournament" or not s.mode.replace_busted
+    local ends_without_refills = s.mode.kind == kinds.TOURNAMENT or not s.mode.replace_busted
     return alive == 1 and elsewhere == 0 and ends_without_refills
 end
 
 local function game_result(s, placements, elsewhere)
     local human, alive = s.seats[HUMAN_SEAT], count_status(s, "active")
-    if human.status == "out" and not s.mode.rebuy then
+    if human.status == "out" then
         local decided = alive == 1 and elsewhere == 0
         return { placement = placements[HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }
     end
     if human.status == "active" and last_standing(s, alive, elsewhere) then
-        return { placement = s.mode.kind == "tournament" and 1 or nil, winner_seat = HUMAN_SEAT }
+        return { placement = s.mode.kind == kinds.TOURNAMENT and 1 or nil, winner_seat = HUMAN_SEAT }
     end
 end
 
@@ -325,22 +337,6 @@ function session.finish_hand(s, hand, opts)
     local settled, placements = eliminate_all(cooled, busted_seats(s, hand), events, elsewhere)
     settled = conclude(advance_level(settled, events), placements, events, elsewhere)
     return update(settled, { hand = CLEAR }), events
-end
-
-function session.rebuy(s, seat)
-    if s.over then
-        return util.fail("game_over")
-    end
-    if not s.mode.rebuy then
-        return util.fail("rebuy_disabled")
-    end
-    local entry = s.seats[seat]
-    if not entry or entry.status ~= "out" then
-        return util.fail("not_busted", seat)
-    end
-    local amount = s.mode.starting_stack
-    return update_seat(s, seat, { stack = amount, status = "active" }),
-        { { type = "rebought", seat = seat, amount = amount } }
 end
 
 function session.seat(s, seat_info, stack)
@@ -374,9 +370,6 @@ local function valid_rngs(rngs)
 end
 
 local function valid_moods(moods)
-    if moods == nil then
-        return true
-    end
     if type(moods) ~= "table" then
         return false
     end
@@ -388,7 +381,6 @@ local function valid_moods(moods)
     return true
 end
 
--- Snapshots written before moods existed carry none, which reads as every seat being calm.
 function session.restore(t)
     local valid = type(t) == "table" and t.version == VERSION and type(t.mode) == "table"
         and type(t.seats) == "table" and #t.seats == t.mode.seats and valid_rngs(t.rngs)
@@ -396,9 +388,7 @@ function session.restore(t)
     if not valid then
         return util.fail("invalid_snapshot")
     end
-    local restored = util.deep_copy(t)
-    restored.moods = restored.moods or {}
-    return restored
+    return util.deep_copy(t)
 end
 
 return session

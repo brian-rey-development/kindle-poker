@@ -1,7 +1,7 @@
 local random_play = require("support/random_play")
 local session = require("poker/core/engine/session")
 local cash = require("poker/modes/cash")
-local tournament = require("poker/modes/tournament")
+local structure = require("support/structure")
 local rng = require("poker/core/rng")
 local freeze = require("support/freeze")
 
@@ -23,7 +23,7 @@ end
 local function random_mode(seed)
     local seats = 3 + seed % 4
     if seed % 2 == 0 then
-        return assert(tournament.config({ seats = seats, starting_stack = 1500, hands_per_level = 3 }))
+        return assert(structure.tournament({ seats = seats, starting_stack = 1500, hands_per_level = 3 }))
     end
     return assert(cash.config({
         seats = seats,
@@ -31,7 +31,6 @@ local function random_mode(seed)
         small_blind = 5,
         big_blind = 10,
         ante = seed % 3,
-        rebuy = seed % 4 ~= 1,
         replace_busted = seed % 3 ~= 0,
         rake = seed % 5 == 0 and { percent = 5, cap = 20 } or nil,
     }))
@@ -40,7 +39,7 @@ end
 local function injected(events)
     local sum = 0
     for _, event in ipairs(events) do
-        sum = sum + (event.type == "rebought" and event.amount or 0) + (event.type == "seated" and event.stack or 0)
+        sum = sum + (event.type == "seated" and event.stack or 0)
     end
     return sum
 end
@@ -78,7 +77,7 @@ local function run(s, driver, steps)
 end
 
 describe("session properties over random games", function()
-    it("conserves chips between hands, counting rebuys, new seats and rake", function()
+    it("conserves chips between hands, counting new seats and rake", function()
         for seed = 1, SESSIONS do
             local mode = random_mode(seed)
             local s = assert(session.new(mode, roster(mode.seats), seed))
@@ -99,8 +98,6 @@ describe("session properties over random games", function()
             end
             if mode.kind == "tournament" then
                 assert.is_true(s.over, "tournament " .. seed .. " did not finish")
-            elseif mode.rebuy and mode.replace_busted then
-                assert.is_false(s.over, "cash game " .. seed .. " ended")
             end
         end
     end)

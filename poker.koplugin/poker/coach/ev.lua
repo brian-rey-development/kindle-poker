@@ -4,6 +4,7 @@ local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local ranges = require("poker/ai/ranges")
 local pressure = require("poker/coach/pressure")
+local util = require("poker/core/util")
 
 local ev = {}
 
@@ -84,7 +85,7 @@ local function standard_raise_total(view)
     end
     local call_total = view.seats[view.seat].committed + view.to_call
     local target = call_total + math.ceil(STANDARD_RAISE_POT_FRACTION * (view.pot + view.to_call))
-    return math.max(low, math.min(high, target))
+    return util.clamp(target, low, high)
 end
 
 local function reach_of(opponents)

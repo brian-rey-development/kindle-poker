@@ -1,6 +1,7 @@
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
+local core_util = require("poker/core/util")
 
 local util = {}
 
@@ -12,7 +13,7 @@ function util.shade(name)
 end
 
 function util.line_height(size)
-    return math.floor(size * LINE_RATIO + 0.5)
+    return core_util.round(size * LINE_RATIO)
 end
 
 function util.baseline(top, line_h, size)

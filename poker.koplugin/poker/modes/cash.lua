@@ -1,15 +1,14 @@
 local common = require("poker/modes/common")
+local kinds = require("poker/core/engine/kinds")
 local util = require("poker/core/util")
 
 local cash = {}
 
-local STARTING_BIG_BLINDS = 100
 local DEFAULTS = {
-    seats = 6,
+    seats = common.MAX_SEATS,
     small_blind = 25,
     big_blind = 50,
     ante = 0,
-    rebuy = true,
     replace_busted = true,
 }
 
@@ -19,14 +18,12 @@ local CHECKS = {
     { "big_blind", common.is_positive },
     { "starting_stack", common.is_positive },
     { "ante", common.is_non_negative },
-    { "rebuy", common.is_boolean },
     { "replace_busted", common.is_boolean },
     { "rake", common.is_rake },
 }
 
 function cash.config(opts)
     local o = util.merge(DEFAULTS, opts)
-    o.starting_stack = o.starting_stack or STARTING_BIG_BLINDS * (tonumber(o.big_blind) or 0)
     local err = common.validate(o, CHECKS)
     if err then
         return nil, err
@@ -35,11 +32,10 @@ function cash.config(opts)
         return nil, { code = "invalid_option", detail = "small_blind" }
     end
     return {
-        kind = "cash",
+        kind = kinds.CASH,
         seats = o.seats,
         starting_stack = o.starting_stack,
         levels = { { small_blind = o.small_blind, big_blind = o.big_blind, ante = o.ante, hands = 0 } },
-        rebuy = o.rebuy,
         replace_busted = o.replace_busted,
         rake = o.rake,
     }

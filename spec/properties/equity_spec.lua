@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local clock = require("poker/core/clock")
 local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
@@ -152,7 +153,7 @@ end
 local function run(opts)
     local result, err = equity.estimate({
         hero = opts.hero, board = opts.board, opponents = opts.opponents, dead = opts.dead,
-        budget_ms = opts.budget_ms or 1000, rng = opts.rng or gen.rng(1, "equity"), clock = gen.stepping_clock(),
+        budget_ms = opts.budget_ms or 1000, rng = opts.rng or gen.rng(1, "equity"), clock = clock.stepping(),
         exact = opts.exact, max_samples = opts.max_samples,
     })
     return result, err
