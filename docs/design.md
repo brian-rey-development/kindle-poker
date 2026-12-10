@@ -1,311 +1,312 @@
-# Kindle Poker, diseño
+# Kindle Poker design
 
-Un Texas Hold'em sin conexión para KOReader que sirve para jugar por diversión y para aprender a jugar bien. Hoy no existe ningún plugin de poker para KOReader, y los juegos de cartas que hay tienen interfaces de menú o rivales sin carácter. Este plugin quiere sentirse como una mesa real en una pantalla de tinta electrónica, con rivales que se notan distintos y un entrenador que explica cada decisión con números.
+An offline Texas Hold'em for KOReader, made to play for fun and to learn to play well. Today there is no poker plugin for KOReader, and the card games that exist have menu interfaces or opponents with no character. This plugin wants to feel like a real table on an e-ink screen, with opponents that feel different and a coach that explains each decision with numbers.
 
-El dispositivo de referencia es un Kindle Basic 3 (KT4, 2019), con pantalla de 600 × 800 a 167 ppi, táctil, en escala de grises, 512 MB de RAM, firmware 5.18.1 y KOReader 2026.07 con ZenOS. Lo que anda fluido ahí anda fluido en cualquier lector más nuevo.
+The reference device is the 2019 Kindle Basic 3, model KT4. It has a 600 × 800 grayscale touch screen at 167 ppi, 512 MB of RAM, firmware 5.18.1 and KOReader 2026.07 with ZenOS. What runs smoothly there runs smoothly on any newer reader.
 
-## Objetivos
+## Goals
 
-- Jugar manos completas de No-Limit Hold'em contra 1 a 5 rivales, en mesas de hasta 6 jugadores.
-- Ofrecer dos modos, una mesa de cash con recompra y un torneo con niveles de ciegas crecientes.
-- Tener rivales con personalidad propia y nivel de dificultad configurable, que decidan rápido y puedan explicar sus decisiones.
-- Incluir un entrenador que, antes de actuar, muestra pot odds y equity, y después de la mano califica cada decisión con su EV estimado.
-- Guardar el historial de manos y las estadísticas del jugador, y retomar la partida exactamente donde quedó.
-- Mantener un código de nivel senior, con un núcleo puro, probado y medido.
+- Play full hands of No-Limit Hold'em against 1 to 5 opponents, at tables of up to 6 players.
+- Offer two modes, a cash table with rebuys and a tournament with rising blind levels.
+- Have opponents with their own personality and a configurable difficulty, that decide fast and can explain their decisions.
+- Include a coach that shows pot odds and equity before you act, and grades each decision with its estimated EV after the hand.
+- Save the hand history and the player's statistics, and resume the game exactly where it stopped.
+- Keep senior-level code, with a core that is pure, tested and measured.
 
-## No objetivos
+## Non-goals
 
-- Juego online, dinero real o fichas compradas.
-- Otras variantes como Omaha, Stud o Limit.
-- Animaciones, sonido o color. Una pantalla en color se ve igual que una en gris.
-- Un bot que juega con una estrategia resuelta por computadora (tipo CFR). Pesa demasiado, sirve casi solo para uno contra uno y no explica sus decisiones.
+- Online play, real money or purchased chips.
+- Other variants such as Omaha, Stud or Limit.
+- Animations, sound or color. A color screen looks the same as a gray one.
+- A bot that plays a computer-solved strategy such as CFR. It is too heavy, it works almost only for heads-up play and it does not explain its decisions.
 
-## Anti-objetivos
+## Anti-goals
 
-El plugin fracasa, aunque funcione, si pasa alguna de estas cosas.
+The plugin fails, even if it works, when any of these things happens.
 
-- Una acción del jugador tarda más de medio segundo en verse en pantalla.
-- La pantalla parpadea en cada jugada o queda llena de restos de imágenes anteriores.
-- Los rivales se sienten iguales entre sí o hacen jugadas absurdas que un principiante detecta.
-- El entrenador da consejos que contradicen la matemática.
-- Una mano se pierde porque el Kindle se durmió.
-- El plugin aparece en ZenOS como varias entradas o depende de carpetas compartidas con otros plugins.
+- A player action takes more than half a second to show on the screen.
+- The screen flashes on every move or fills up with ghosts of earlier images.
+- The opponents all feel the same or make absurd plays that a beginner can spot.
+- The coach gives advice that contradicts the math.
+- A hand is lost because the Kindle went to sleep.
+- The plugin shows up in ZenOS as several entries or depends on folders shared with other plugins.
 
-## Enfoques considerados
+## Approaches considered
 
-| Enfoque | Ventaja | Costo |
+| Approach | Benefit | Cost |
 |---|---|---|
-| **A. Núcleo en Lua puro más interfaz dibujada a mano** | El núcleo se prueba en la Mac con miles de manos, y núcleo e interfaz se construyen en paralelo. La mesa se ve como una mesa. | Dibujar a mano lleva más trabajo que usar widgets. |
-| B. Interfaz con widgets estándar de KOReader | Sale más rápido. | Se ve como un menú de configuración. |
-| C. Programa en C para la equity | Es más rápido. | Hay que compilarlo para ARM y mantenerlo, y LuaJIT ya alcanza. |
+| **A. Pure Lua core plus a hand-drawn interface** | The core is tested on the Mac with thousands of hands, and core and interface are built in parallel. The table looks like a table. | Drawing by hand is more work than using widgets. |
+| B. Interface with standard KOReader widgets | It is faster to build. | It looks like a settings menu. |
+| C. A C program for equity | It runs faster. | It has to be compiled for ARM and maintained, and LuaJIT is already fast enough. |
 
-El usuario eligió **A**. Ink Knight, el plugin de ajedrez instalado, usa el mismo modelo de dibujo directo con `ffi/blitbuffer` y control explícito del refresco.
+The user chose **A**. Ink Knight, the installed chess plugin, uses the same model of direct drawing with `ffi/blitbuffer` and explicit control of the screen refresh.
 
-## Restricciones
+## Constraints
 
-- KOReader ejecuta LuaJIT 2.1, con semántica de Lua 5.1. Para operaciones de bits se usa la librería `bit`, porque no existen los operadores de Lua 5.3.
-- El plugin es autocontenido en `poker.koplugin/` y no comparte código con otros plugins.
-- El núcleo no puede cargar módulos de KOReader. Un test lo verifica.
-- La memoria total del plugin en uso queda por debajo de 20 MB. Por eso no se usan las tablas de evaluación de 130 MB que usan otros evaluadores.
+- KOReader runs LuaJIT 2.1, with Lua 5.1 semantics. Bit operations use the `bit` library, because the Lua 5.3 operators do not exist.
+- The plugin is self-contained in `poker.koplugin/` and shares no code with other plugins.
+- The core cannot load KOReader modules. A test checks this.
+- The total memory of the running plugin stays under 20 MB. So it does not use the 130 MB lookup tables that other evaluators use.
 
-## Arquitectura
+## Architecture
 
 ```
 kindle-poker/                        repo
-├── poker.koplugin/                  lo único que se copia al Kindle
+├── poker.koplugin/                  the only thing copied to the Kindle
 │   ├── _meta.lua
-│   ├── main.lua                     registra la entrada del menú y abre la app
-│   ├── core/                        Lua puro
-│   │   ├── cards.lua                carta = entero 0..51, mazo, notación "As", "Td"
-│   │   ├── rng.lua                  generador con semilla (xoshiro128**)
-│   │   ├── clock.lua                relojes falsos para tests y bots
-│   │   ├── util.lua                 copy, merge, round, clamp, memo y el resto de los helpers
-│   │   ├── evaluator.lua            mejor mano de 5 a 7 cartas → rango entero comparable
-│   │   ├── equity.lua               Monte Carlo con presupuesto de tiempo y rangos rivales
+│   ├── main.lua                     registers the menu entry and opens the app
+│   ├── core/                        pure Lua
+│   │   ├── cards.lua                card = integer 0..51, deck, notation "As", "Td"
+│   │   ├── rng.lua                  seeded generator (xoshiro128**)
+│   │   ├── clock.lua                fake clocks for tests and bots
+│   │   ├── util.lua                 copy, merge, round, clamp, memo and the rest of the helpers
+│   │   ├── evaluator.lua            best hand out of 5 to 7 cards → comparable integer rank
+│   │   ├── equity.lua               Monte Carlo with a time budget and opponent ranges
 │   │   └── engine/
-│   │       ├── state.lua            estado de una mano
-│   │       ├── actions.lua          acciones legales, raise mínimo, all-in
-│   │       ├── pots.lua             pozo principal y pozos laterales
-│   │       ├── reducer.lua          apply(state, action) → estado nuevo + eventos
-│   │       └── session.lua          manos sucesivas, botón, ciegas, eliminados
+│   │       ├── state.lua            state of one hand
+│   │       ├── actions.lua          legal actions, minimum raise, all-in
+│   │       ├── pots.lua             main pot and side pots
+│   │       ├── reducer.lua          apply(state, action) → new state + events
+│   │       └── session.lua          successive hands, button, blinds, eliminated players
 │   ├── modes/                       cash.lua, tournament.lua
 │   ├── ai/                          profiles.lua, ranges.lua, decide.lua
-│   ├── coach/                       analyze.lua, feedback.lua
+│   ├── coach/                       analyze.lua, explain.lua, drills.lua
+│   ├── academy/                     dataset.lua, grade.lua, progress.lua, data/
 │   ├── stats/                       history.lua, metrics.lua
-│   ├── career/                      reglas de la carrera: state, blinds, staking, tables
-│   ├── play/                        driver.lua, game.lua y sus partes: settings, hand_history, hall, store
+│   ├── career/                      career rules: state, blinds, staking, tables
+│   ├── play/                        driver.lua, game.lua and its parts: settings, hand_history, hall, store
 │   ├── ui/                          app.lua, screens/, draw/, refresh.lua
 │   ├── platform/                    storage.lua, clock.lua, language.lua
-│   └── i18n/                        init.lua, locale.lua, es/ y en/
-├── spec/                            tests con busted
-├── tools/                           simulador bot contra bot, benchmarks, deploy
-└── docs/                            design.md, plan.md, decisions/
+│   └── i18n/                        init.lua, locale.lua, es/ and en/
+├── spec/                            busted tests
+├── tools/                           bot-versus-bot simulator, benchmarks, deploy
+└── docs/                            design.md, contracts.md, specs/
 ```
 
-### Capas y dependencias
+### Layers and dependencies
 
-Las dependencias van en una sola dirección.
+Dependencies go in one direction only.
 
 ```
 ui ──► play ──► career ──► modes, ai, stats ──► core
 ui ──► platform ──► i18n
 ```
 
-`core` no depende de nadie. `modes`, `ai` y `stats` dependen solo de `core`, y `coach` de `core` y `ai`. `career` guarda las reglas de dinero y usa `core`, `modes`, `ai` y `stats`. `play` une el motor con los rivales y la carrera, y es Lua puro. `i18n` no depende de nadie y `platform` solo de `i18n`. Solo `ui` y `platform` cargan módulos de KOReader. `spec/architecture_spec.lua` lee los `require` de cada archivo y falla si alguno rompe estas reglas.
+`core` depends on nothing. `modes`, `ai` and `stats` depend only on `core`, and `coach` depends on `core` and `ai`. `academy` depends on `core` and `coach`. `career` holds the money rules and uses `core`, `modes`, `ai` and `stats`. `play` connects the engine with the opponents and the career, and it is pure Lua. `i18n` depends on nothing and `platform` depends only on `i18n`. Only `ui` and `platform` load KOReader modules. `spec/architecture_spec.lua` reads the `require` calls of each file and fails if any of them breaks these rules.
 
-### El motor como reducer
+### The engine as a reducer
 
-El estado de una mano es una tabla de datos que nadie modifica en su lugar. `reducer.apply(state, action)` valida la acción, devuelve un estado nuevo y una lista de eventos como `posted_blind`, `dealt`, `bet`, `folded`, `street_ended` y `pot_awarded`. Una acción ilegal devuelve un error y no cambia nada.
+The state of a hand is a data table that nobody changes in place. `reducer.apply(state, action)` validates the action and returns a new state and a list of events such as `posted_blind`, `dealt`, `bet`, `folded`, `street_ended` and `pot_awarded`. An illegal action returns an error and changes nothing.
 
-Esta forma da tres cosas sin costo extra. El historial de manos es la lista de eventos guardada. Una mano se puede repetir paso a paso, y el entrenador la recorre así. La interfaz recibe los eventos de todos los rivales que actúan entre dos turnos del jugador y los dibuja en un solo refresco.
+This shape gives three things at no extra cost. The hand history is the saved list of events. A hand can be replayed step by step, and the coach walks through it that way. The interface receives the events of all the opponents that act between two turns of the player and draws them in a single refresh.
 
-Los tests congelan los estados con una metatabla que falla ante cualquier escritura, así que una mutación accidental rompe un test. En producción no hay metatabla y no hay costo.
+The tests freeze the states with a metatable that fails on any write, so an accidental mutation breaks a test. In production there is no metatable and no cost.
 
-### Rendimiento
+### Performance
 
-El evaluador, la equity y las decisiones de los bots son el camino caliente. Ahí se permite mutar tablas locales reutilizadas y evitar crear tablas dentro de los bucles, porque la recolección de basura de LuaJIT en un procesador de 1 GHz es lo que más cuesta. Cada excepción a la inmutabilidad lleva un comentario con el motivo.
+The evaluator, the equity and the bot decisions are the hot path. There the code may mutate reused local tables and avoid creating tables inside loops, because LuaJIT garbage collection on a 1 GHz processor is the biggest cost. Each exception to immutability has a comment with the reason.
 
-| Medida | Objetivo en la Mac | Objetivo en el Kindle |
+| Measure | Target on the Mac | Target on the Kindle |
 |---|---|---|
-| Evaluaciones de 7 cartas por segundo | ≥ 5 millones | ≥ 300 mil |
-| Equity para el entrenador | 150 ms de presupuesto | 150 ms, unas 3 000 simulaciones, error de ±1% |
-| Decisión de un bot | < 5 ms | < 60 ms |
-| Acción del jugador hasta verla en pantalla | | < 300 ms |
-| Memoria del plugin en uso | | < 20 MB |
+| 7-card evaluations per second | ≥ 5 million | ≥ 300,000 |
+| Equity for the coach | 150 ms budget | 150 ms, about 3,000 simulations, ±1% error |
+| One bot decision | < 5 ms | < 60 ms |
+| Player action until it shows on the screen | | < 300 ms |
+| Memory of the running plugin | | < 20 MB |
 
-`tools/bench.lua` mide las tres primeras filas y `make bench` las imprime. Las de pantalla se miden en el Kindle con un registro de tiempos que se activa en la configuración.
+`tools/bench.lua` measures the first three rows and `make bench` prints them. The screen rows are measured on the Kindle with a timing log that you turn on in the settings.
 
-## Componentes
+## Components
 
-### Cartas, generador y evaluador
+### Cards, generator and evaluator
 
-Una carta es un entero de 0 a 51, con el rango en la parte alta y el palo en la baja. El generador es xoshiro128** con semilla, así que una semilla reproduce todas las cartas de una sesión.
+A card is an integer from 0 to 51, with the rank in the high part and the suit in the low part. The generator is a seeded xoshiro128**, so one seed reproduces all the cards of a session.
 
-El evaluador recibe 5, 6 o 7 cartas y devuelve un entero, donde un número mayor es una mano mejor. Usa máscaras de bits de 13 rangos por palo para detectar color y escalera, y conteos por rango para pares, tríos y póker. Para nombrar la mano ("doble par, ases y ochos") hay una función aparte que no está en el camino caliente.
+The evaluator takes 5, 6 or 7 cards and returns an integer, where a higher number is a better hand. It uses bit masks of 13 ranks per suit to detect flushes and straights, and counts per rank for pairs, three of a kind and four of a kind. A separate function outside the hot path names the hand ("Two pair, aces and eights").
 
-El evaluador se valida enumerando las 2 598 960 manos de 5 cartas y comparando la cantidad de cada categoría con los valores conocidos, por ejemplo 40 escaleras de color, 624 pókers y 1 302 540 cartas altas.
+The evaluator is validated by listing all 2,598,960 hands of 5 cards and comparing the count of each category with the known values, for example 40 straight flushes, 624 hands with four of a kind and 1,302,540 high card hands.
 
 ### Equity
 
-`equity.estimate(hero, board, opponents, budget_ms)` reparte al azar las cartas que faltan, evalúa y cuenta victorias y empates. Cada rival puede ser una mano al azar o un rango ponderado. Corta cuando se acaba el presupuesto y devuelve la equity, la cantidad de simulaciones y el error estándar. Cuando la cantidad de repartos posibles entra en el presupuesto según la velocidad medida del evaluador, enumera todo en lugar de simular, porque así el resultado es exacto. En el river siempre entra. En el turn contra una mano al azar son unas 91 000 evaluaciones, así que depende de la velocidad real del Kindle.
+`equity.estimate(hero, board, opponents, budget_ms)` deals the missing cards at random, evaluates and counts wins and ties. Each opponent can be a random hand or a weighted range. It stops when the budget runs out and returns the equity, the number of simulations and the standard error. Sometimes all the possible deals fit in the budget at the measured speed of the evaluator. Then it goes through all of them instead of simulating, because the result is exact. On the river they always fit. On the turn against a random hand there are about 91,000 evaluations, so it depends on the real speed of the Kindle.
 
-La equity antes del flop de las 169 manos iniciales contra 1 a 5 rivales al azar está precalculada en `ai/data/preflop_equity.lua`, generada por `tools/gen_preflop.lua`.
+The preflop equity of the 169 starting hands against 1 to 5 random opponents is precomputed in `ai/data/preflop_equity.lua`, generated by `tools/gen_preflop.lua`.
 
-### Rivales
+### Opponents
 
-Una personalidad es un conjunto de datos y no código. Cada perfil tiene un rango de manos que juega, frecuencias de subida y de farol, un factor de agresión y una tendencia a pagar. Hay diez perfiles base, todos del mismo modelo de parámetros. Cada uno tiene un patrón que un jugador atento nota en 20 a 50 manos, y la interfaz nunca muestra el nombre del perfil en la mesa.
+A personality is a set of data, with no code of its own. Each profile has a range of hands it plays, raise and bluff frequencies, an aggression factor and a tendency to call. There are ten base profiles, all from the same parameter model. Each one has a pattern that an attentive player notices in 20 to 50 hands, and the interface never shows the profile name at the table.
 
-| Perfil | VPIP / PFR | Cómo se lee |
+| Profile | VPIP / PFR | How to read it |
 |---|---|---|
-| Roca | 12 / 9 | Juega muy pocas manos y casi nunca farolea. |
-| Tiburón (TAG) | 22 / 18 | Juega pocas manos y las juega fuerte. |
-| Loco (LAG) | 34 / 26 | Juega muchas manos y presiona con subidas. |
-| Calling station | 45 / 8 | Paga casi todo y casi nunca sube, y a veces solo iguala la ciega. |
-| Maníaco | 60 / 40 | Sube con cualquier cosa. |
-| Nit | 8 / 6 | Solo entra con premium y abandona ante cualquier presión salvo mano muy fuerte. |
-| Ballena | 55 / 6 | Iguala la ciega con casi todo, paga de más y de tanto en tanto lanza una apuesta enorme con nada. |
-| Trampero | 20 / 12 | Pasa las manos fuertes en flop y turn y después sube o apuesta grande en el river, así que su agresividad tardía es fuerza. |
-| Tilter | 22 / 18 | Juega como un TAG hasta que pierde un pozo grande, y entonces se vuelve suelto y agresivo por unas 16 manos. |
-| Pro | 24 / 20 | Siempre estima los rangos rivales, mezcla faroles y tamaños, sube más desde posición y ajusta a lo que ve en la mesa. |
+| Rock | 12 / 9 | Plays very few hands and almost never bluffs. |
+| Shark (TAG) | 22 / 18 | Plays few hands and plays them hard. |
+| Wild (LAG) | 34 / 26 | Plays many hands and pushes with raises. |
+| Calling station | 45 / 8 | Calls almost everything and almost never raises, and sometimes just calls the blind. |
+| Maniac | 60 / 40 | Raises with anything. |
+| Nit | 8 / 6 | Only enters with premium hands and folds to any pressure unless the hand is very strong. |
+| Whale | 55 / 6 | Calls the blind with almost anything, calls too much and now and then fires a huge bet with nothing. |
+| Trapper | 20 / 12 | Checks strong hands on the flop and turn and then raises or bets big on the river, so late aggression means strength. |
+| Tilter | 22 / 18 | Plays like a TAG until losing a big pot, and then turns loose and aggressive for about 16 hands. |
+| Pro | 24 / 20 | Always estimates the opponents' ranges, mixes bluffs and sizes, raises more from position and adjusts to what happens at the table. |
 
-El ánimo del tilter vive en la sesión, y el `tilt` de cada perfil dice cuánto se nota en él, así que también afecta un poco a los demás.
+The tilter's mood lives in the session. The `tilt` value of each profile says how much the mood shows in it, so it also affects the other profiles a little.
 
-La dificultad es independiente del perfil y controla cuánto ruido hay en la lectura de la equity, si el bot estima el rango del rival o lo trata como mano al azar, y si ajusta el tamaño de sus apuestas al pozo. Un tiburón fácil comete errores de tiburón, y un tiburón difícil casi no comete errores.
+Difficulty is separate from the profile. It controls how much noise there is in the equity reading, whether the bot estimates the opponent's range or treats it as a random hand, and whether it sizes its bets to the pot. An easy shark makes a shark's mistakes, and a hard shark makes almost none.
 
-`decide(view, profile, difficulty, rng)` recibe solo lo que el bot puede ver, nunca las cartas de los demás, y devuelve una acción con su motivo, por ejemplo `{ action = "raise", amount = 120, reason = { equity = 0.62, pot_odds = 0.25, line = "value" } }`. El motivo alimenta el botón "¿Por qué hizo eso?" del entrenador.
+`decide(view, profile, difficulty, rng)` receives only what the bot can see, never the other players' cards, and returns an action with its reason, for example `{ action = "raise", amount = 120, reason = { equity = 0.62, pot_odds = 0.25, line = "value" } }`. The reason stays in the engine log.
 
-Los rivales tienen nombres y un apodo que muestra su estilo, para que se reconozcan en la mesa.
+The opponents have names and a nickname that shows their style, so you can recognize them at the table.
 
-### Entrenador
+### Coach
 
-El entrenador tiene dos momentos.
+The coach works at two moments.
 
-1. **En vivo**, que es opcional y se activa con un botón. Antes de que actúes muestra tu equity, las pot odds de pagar y la acción que recomienda con una frase corta.
-2. **Revisión** al terminar la mano. Recorre tus decisiones y marca cada una como buena, dudosa o error, con el EV estimado de cada alternativa en fichas y en ciegas grandes.
+1. **Live**, which is optional and turned on with a button. Before you act it shows your equity, the pot odds of calling and the action it recommends with a short sentence.
+2. **Review** when the hand ends. It goes through your decisions and marks each one as good, doubtful or a mistake, with the estimated EV of each alternative in chips and in big blinds.
 
-El EV de pagar se calcula como `equity × (pozo + apuesta) − (1 − equity) × apuesta`. El EV de subir agrega la probabilidad de que el rival abandone, estimada con su perfil. Los textos explican la cuenta con los números de la mano, para que el jugador aprenda la idea y no solo el veredicto.
+The EV of calling is computed as `equity × (pot + bet) − (1 − equity) × bet`. The EV of raising adds the chance that the opponent folds, estimated from their profile. The texts explain the math with the numbers of the hand, so the player learns the idea behind the verdict.
 
-Durante la mano, tocar a un rival muestra su motivo de la última acción. Esto solo se habilita en modo entrenamiento, para no regalar información en una partida normal.
+The interface does not show the reason behind an opponent's action.
 
-### Modos
+### Modes
 
-**Cash.** Se juega con ciegas fijas y 100 ciegas grandes de inicio. Si te quedás sin fichas podés recomprar, y los rivales eliminados se reemplazan por otros.
+**Cash.** The blinds are fixed and you start with 100 big blinds. If you run out of chips you can rebuy, and eliminated opponents are replaced by others.
 
-**Torneo.** Todos empiezan con las mismas fichas y las ciegas suben cada N manos según una estructura predefinida. El último en pie gana, y al final se muestra tu puesto.
+**Tournament.** Everyone starts with the same chips and the blinds go up every N hands following a preset structure. The last player standing wins, and at the end you see your finishing place.
 
-### Historial y estadísticas
+### History and statistics
 
-El historial guarda las últimas 500 manos como listas de eventos compactas, en un buffer circular. Cada mano se puede ver resumida o repetir paso a paso.
+The history keeps the last 500 hands as compact event lists, in a ring buffer. You can see each hand as a summary or replay it step by step.
 
-Las estadísticas se calculan a partir del historial e incluyen manos jugadas, VPIP, PFR, factor de agresión, porcentaje de manos que llegan al showdown, ganancia en ciegas grandes cada 100 manos y precisión según el entrenador.
+The statistics are computed from the history. They include hands played, VPIP, PFR, aggression factor, share of hands that reach showdown, winnings in big blinds per 100 hands and accuracy according to the coach.
 
-### Guardado
+### Saving
 
-`platform/storage.lua` usa `LuaSettings` de KOReader y escribe en `koreader/settings/poker/`, con un archivo para la configuración, otro para la sesión en curso y otro para el historial. La sesión se guarda después de cada acción, porque el Kindle se duerme sin avisar. El estado guardado incluye la semilla y la posición del generador, así que al volver la mano sigue exactamente igual. Cada archivo lleva un número de versión para poder migrar formatos.
+`platform/storage.lua` uses KOReader's `LuaSettings` and writes to `koreader/settings/poker/`, with one file for the settings, one for the current session and one for the history. The session is saved after each action, because the Kindle goes to sleep without warning. The saved state includes the seed and the position of the generator, so when you come back the hand continues exactly as before. Each file has a version number so formats can be migrated.
 
-## Carrera, personajes y academia
+## Career, characters and academy
 
-### Carrera
+### Career
 
-La carrera es el modo principal. Arrancás con una banca de USD 200 y elegís en qué mesa sentarte. Hay 14 mesas de cash y 6 torneos, desde un club de ajedrez con ciegas de USD 0,10/0,25 hasta salas privadas de miles de dólares. Cada lugar tiene un buy-in mínimo y máximo, y los casinos cobran rake como en la vida real.
+The career is the main mode. You start with a bankroll of USD 200 and choose which table to sit at. There are 14 cash tables and 6 tournaments, from a chess club with blinds of USD 0.10/0.25 to private rooms worth thousands of dollars. Each venue has a minimum and maximum buy-in, and casinos take a rake as in real life.
 
-La banca se guarda siempre. Cuando te levantás de una mesa, tus fichas vuelven a la banca. Si la banca no alcanza para el buy-in más barato, la carrera termina, salvo que alguien te ofrezca un stake. Ves un resumen con la banca máxima, las manos jugadas, el pozo más grande y los rivales que te fundieron, y empezás una carrera nueva. Las carreras terminadas quedan en un salón de la fama.
+The bankroll is always saved. When you leave a table, your chips go back to the bankroll. If the bankroll does not cover the cheapest buy-in, the career ends, unless someone offers to back you. You see a summary with your peak bankroll, the hands played, the biggest pot and the opponents that busted you, and you start a new career. Finished careers go to a hall of fame.
 
-Seis escalones ordenan la carrera: Recreativo, Habitual local, Profesional, Internacional, Alto riesgo y Élite. El escalón sale de la banca máxima, y el hub dice qué banca pide el siguiente. Un lugar se abre con banca, y los de más arriba piden también reputación. Las partidas privadas se abren solo con la invitación de un habitual que juegue ahí y haya jugado al menos 150 manos con vos.
+The career has six categories in order, Recreational, Local regular, Professional, International, High stakes and Elite. Your category comes from your peak bankroll, and the home screen says what bankroll the next one needs. A venue opens with bankroll, and the higher ones also ask for reputation. Private games open only with an invitation from a regular who plays there and has played at least 150 hands with you.
 
-La reputación son puntos enteros. Salen de cobrar en un torneo (2 por escalón), llegar a su mesa final (4) o ganarlo (10), de terminar una sesión de cash en positivo y de ganar pozos de 50 ciegas grandes o más. Ganar un torneo da un trofeo.
+Reputation is counted in whole points. You earn them when you cash in a tournament (2 per category), reach its final table (4) or win it (10), when you finish a cash session ahead and when you win pots of 50 big blinds or more. Winning a tournament gives a trophy.
 
-Cada sesión de mesa avanza un día, y el hub tiene "Descansar un día". Los torneos corren un solo día de la semana, así que un torneo cerrado dice cuándo abre.
+Each table session moves the calendar one day, and the home screen has "Rest a day". Each tournament runs on only one day of the week, so a closed tournament says when it opens.
 
-En un torneo jugás en una mesa de seis con el motor real. El resto del campo es un modelo estadístico barato. Cada mano, cada otra mesa pierde a lo sumo un jugador, con una chance que crece con las ciegas contra el stack promedio. Los asientos que se liberan se llenan con personajes del torneo y un stack cercano al promedio mientras queden jugadores esperando, y los últimos seis forman la mesa final. Las ciegas suben cada seis manos hasta dejar unas 15 ciegas grandes por jugador en la mesa final. Pagan floor(campo por 15%) puestos con una curva descendente que suma el pozo exacto, y el último puesto pago gana más que la entrada. Salir a mitad de un torneo pierde la entrada y pide confirmación.
+In a tournament you play at a table of six with the real engine. The rest of the field is a cheap statistical model. On each hand, each other table loses at most one player, with a chance that grows with the size of the blinds relative to the average stack. While players are still waiting, free seats are filled with tournament characters that have a stack close to the average, and the last six form the final table. The blinds go up every six hands until the final table has about 15 big blinds per player. The tournament pays floor(15% of the field) places with a descending curve that adds up to the exact prize pool, and the last paid place wins more than the entry. Leaving in the middle of a tournament loses the entry and asks for confirmation.
 
-Con la banca por debajo del buy-in más barato y reputación suficiente, un conocido con más de 30 manos juntos puede pagar la entrada de un torneo a cambio de la mitad del premio. Aceptás o rechazás. Rechazar o salir sin premio termina la carrera, y no hay otra oferta durante 14 días.
+When your bankroll is below the cheapest buy-in and your reputation is high enough, an acquaintance with more than 30 hands with you can pay a tournament entry in exchange for half of the prize. You accept or decline. Declining, or finishing without a prize, ends the career, and there is no other offer for 14 days.
 
-Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo, así que el motor nunca maneja fracciones.
+All money is stored in whole cents, and one chip equals one cent, so the engine never handles fractions.
 
-### Personajes
+### Characters
 
-Hay 100 personajes, cada uno con nombre, apodo, edad, de dónde viene, una biografía de dos líneas y una forma de jugar. Su forma de jugar es un perfil base con ajustes propios, así que dos agresivos no juegan igual. Cada personaje frecuenta ciertos lugares según su banca, y te lo cruzás ahí. La primera vez que te sentás con uno queda desbloqueado en la librería, con tu récord contra él.
+There are 100 characters, each with a name, a nickname, an age, a place of origin, a two-line biography and a way of playing. That way of playing is a base profile with its own adjustments, so two aggressive characters do not play the same. Each character visits certain venues according to their bankroll, and you run into them there. The first time you sit with one, they are unlocked in the Players screen, with your record against them.
 
-### Academia
+### Academy
 
-Enseña desde cero a alguien que nunca jugó. Cada ejercicio dibuja la situación completa, con las cartas y la mesa, y la respuesta se da tocando una opción, unas cartas o un asiento. Al responder se marcan las cartas correctas y se explica el error. Se puede reintentar o ver la solución, y el ejercicio cuenta una sola vez, en el primer intento.
+It teaches someone who has never played, starting from zero. Each exercise draws the whole situation, with the cards and the table, and you answer by tapping an option, some cards or a seat. When you answer, the right cards are marked and the mistake is explained. You can try again or see the solution, and the exercise counts only once, on the first attempt.
 
-Los ejercicios vienen generados desde la Mac en `poker/academy/data/`. Tres habilidades se generan en el Kindle con los drills del entrenador (pot odds, apertura preflop y equity). Cada habilidad tiene un rating que sube o baja según el nivel del ejercicio y decide el nivel del siguiente. Un ejercicio fallado vuelve al día siguiente, y cada vez que se resuelve tarda más en volver (3 y 7 días) hasta salir de la cola. Los módulos son lecciones en orden, y al leerlas todas se abre un examen de 10 ejercicios que se aprueba con el 80%.
+The exercises are generated on the Mac and stored in `poker/academy/data/`. Three skills are generated on the Kindle with the coach drills (pot odds, preflop opening and equity). Each skill has a rating that goes up or down with the level of the exercise and picks the level of the next one. A missed exercise from the stored set comes back the next day, and each time you solve it, it takes longer to come back (3 and 7 days) until it leaves the queue. The modules are lessons in order, and when you have read all of them a 10-exercise exam opens that you pass with 80%.
 
-El detalle del formato de datos está en `docs/specs/2026-12-10-academy-design.md`.
+The details of the data format are in `docs/specs/2026-12-10-academy-design.md`.
 
-## Interfaz
+## Interface
 
-### Pantalla de la mesa
+### Table screen
 
-La mesa usa el Kindle en vertical, con hasta 6 asientos.
+The table uses the Kindle in portrait, with up to 6 seats.
 
 ```
 ┌──────────────────────────────┐
-│ Mano 24 · Ciegas 10/20  ⏸ ☰ │
+│ Hand 24 · Blinds 10/20  ⏸ ☰ │
 ├──────────────────────────────┤
-│   Rocío(Roca)  Tomás(Loco)    │
-│    1.240  ✓     980  +60      │
+│   Rocío(Rock)  Tomás(Wild)    │
+│    1,240  ✓     980  +60      │
 │                               │
 │ Lucas(TAG)           Ana(Call)│
-│  2.100 fold          760  ··· │
+│  2,100 fold          760  ··· │
 │                               │
 │     [A♠][K♦][7♣][  ][  ]      │
-│         Pozo 340              │
+│         Pot 340               │
 │                               │
-│         Mario(Maníaco)        │
-│           1.500  BTN          │
+│         Mario(Maniac)         │
+│           1,500  BTN          │
 ├──────────────────────────────┤
-│ Vos  [Q♥][Q♣]   1.180         │
-│ Equity 68% · Pot odds 22%     │  solo con el entrenador
+│ You  [Q♥][Q♣]   1,180         │
+│ Equity 68% · Pot odds 22%     │  only with the coach
 ├──────────────────────────────┤
-│  NO IR   PAGAR 60   SUBIR ▸   │
+│  FOLD    CALL 60    RAISE ▸   │
 └──────────────────────────────┘
 ```
 
-Las cartas se dibujan grandes, con el rango y el símbolo del palo. Para distinguir palos sin color, corazones y diamantes van con el símbolo en contorno, y picas y tréboles en relleno. "Subir" abre una barra con tamaños rápidos (½ pozo, ⅔, pozo, all-in) y un ajuste fino.
+The cards are drawn large, with the rank and the suit symbol. To tell suits apart without color, hearts and diamonds use an outlined symbol, and spades and clubs a filled one. "Raise" opens a bar with quick sizes (1/2 pot, 2/3 pot, pot, all-in) and a fine adjustment.
 
-### Refresco de la pantalla
+### Screen refresh
 
-- Una acción del jugador y las de los rivales que siguen se dibujan en un solo refresco parcial rápido.
-- Al terminar cada mano hay un refresco completo, que limpia los restos de imágenes anteriores.
-- Los rivales "piensan" con una pausa de 300 a 600 ms, que no recalcula nada y solo da ritmo. Se puede desactivar.
+- A player action and the opponent actions that follow it are drawn in a single fast partial refresh.
+- At the end of each hand there is a full refresh, which clears the ghosts of earlier images.
+- The opponents "think" with a pause of 300 to 600 ms, which computes nothing and only sets the pace. You can turn it off.
 
-### Pantallas
+### Screens
 
-Hay cinco pantallas. Inicio, para elegir modo, rivales y dificultad, y para retomar la partida. Mesa. Revisión de la mano. Historial. Estadísticas.
+The main screens are home, the table, the hand review, the history, the statistics and the academy.
 
-### Idioma
+### Language
 
-La interfaz está en español rioplatense y en inglés. La preferencia `language` vale `auto`, `es` o `en`, y `auto` sigue el idioma de KOReader. Un jugador que ya tenía manos antes de que existiera la preferencia sigue en español. Cambiar el idioma desde Ajustes reabre el hub, y ninguna pantalla mezcla los dos. Los números se formatean en `i18n/locale.lua`, con punto de miles en español y coma en inglés. El entrenador y los drills no conocen el idioma, así que sus números salen como valores etiquetados, por ejemplo `{ chips = 1250 }` o `{ pct = 0.62 }`, y `i18n` los formatea al armar el texto. La terminología de poker se mantiene en su forma habitual cuando es la que usan los jugadores, como "flop", "river" o "all-in".
+The interface is in neutral Spanish and in English. The `language` preference is `auto`, `es` or `en`, and `auto` follows the KOReader language. A player who already had hands before the preference existed stays in Spanish. Changing the language in Settings reopens the home screen, and no screen mixes the two. Numbers are formatted in `i18n/locale.lua`, with a period for thousands in Spanish and a comma in English. The coach and its drills do not format numbers. They return them as tagged values, for example `{ chips = 1250 }` or `{ pct = 0.62 }`, and `i18n` formats them when it builds the text. Poker terms keep their usual form when players use it, such as "flop", "river" or "all-in".
 
-### Experiencia de usuario
+### User experience
 
-La interfaz tiene que parecer diseñada para este Kindle y no generada en serie. Cada regla de esta lista se puede verificar mirando la pantalla.
+The interface has to look designed for this Kindle, never mass-produced. You can check each rule in this list by looking at the screen.
 
-- **Una mano se juega con el pulgar.** Todo botón de acción mide al menos 9 mm de alto, unos 60 píxeles en este Kindle. Los botones de la acción principal están abajo, donde llega el pulgar.
-- **La jerarquía se lee de un vistazo.** Lo más grande es tu mano y el botón de la acción que te toca. Después vienen el pozo y las cartas comunitarias. Los rivales van en tamaño menor. No hay más de tres tamaños de letra en la mesa.
-- **El blanco hace el trabajo.** No hay recuadros alrededor de todo, ni sombras, ni degradés, ni íconos decorativos. Las líneas aparecen solo para separar zonas que el ojo podría confundir.
-- **Cada número tiene una sola forma.** Las fichas se muestran con separador de miles, "1.240", y nunca como "1.2k". Los porcentajes no llevan decimales, salvo en la revisión del entrenador.
-- **El texto es corto y concreto.** Un botón dice lo que hace con la cifra, como "Pagar 60". Los mensajes del entrenador nombran la cuenta de la mano, por ejemplo "Necesitás ganar 22% de las veces para que pagar convenga, y ganás 68%". Ningún texto dice "¡Excelente jugada!" ni lleva signos de exclamación.
-- **Lo que acaba de pasar siempre está a la vista.** La última acción de cada rival queda escrita junto a su asiento hasta la calle siguiente, así nadie se pierde una subida porque la pantalla cambió.
-- **Nada se pierde por un toque.** Abandonar con la opción de pasar gratis pide confirmación, y ir all-in también. Ninguna otra acción la pide.
-- **Las pantallas secundarias son tranquilas.** El historial y las estadísticas usan listas simples de KOReader con letra legible, sin gráficos que la tinta electrónica muestre mal. La única excepción es una línea de ganancias acumuladas en estadísticas.
-- **Se prueba en el dispositivo.** Cada pantalla se revisa con capturas del Kindle real, que se guardan en `docs/screens/`, antes de darla por terminada.
+- **You play a hand with your thumb.** Every action button is at least 9 mm tall, about 60 pixels on this Kindle. The main action buttons are at the bottom, where the thumb reaches.
+- **The hierarchy reads at a glance.** The biggest things are your hand and the button for the action you face. Then come the pot and the community cards. The opponents are smaller. The table uses no more than three font sizes.
+- **White space does the work.** There are no boxes around everything, no shadows, no gradients and no decorative icons. Lines appear only to separate areas that the eye could confuse.
+- **Each number has a single form.** Chips are shown with a thousands separator, "1,240", and never as "1.2k". Percentages have no decimals, except in the coach review.
+- **The text is short and concrete.** A button says what it does with the figure, such as "Call 60". The coach messages spell out the math of the hand, for example "You need to win 22% to call and you win 68%". No text says "Excellent play!" or uses exclamation marks.
+- **What just happened is always in view.** The last action of each opponent stays written next to their seat until the next street, so nobody misses a raise because the screen changed.
+- **Nothing is lost to one tap.** Folding when you can check for free asks for confirmation, and so does going all-in. No other action asks for it.
+- **The secondary screens are calm.** The history and the statistics use plain KOReader lists with readable text, without charts that e-ink shows badly. The only exception is a line of cumulative winnings in the statistics.
+- **It is tested on the device.** Each screen is reviewed with screenshots from the real Kindle before it counts as done.
 
-## Calidad
+## Quality
 
-- Los tests cubren lo que puede romperse en silencio y nada más. Eso es el evaluador contra la enumeración completa, el motor con tests de propiedades, los pozos laterales, la carrera y el guardado. No hay metas de cobertura ni tests que repiten la implementación.
-- `make check` corre luacheck, el test de arquitectura y busted.
-- Hay tests de propiedades sobre el motor, con miles de manos al azar. Las fichas totales se conservan, toda acción aplicada es legal, toda mano termina, y el pozo repartido es igual al pozo apostado.
-- `tools/simulate.lua` juega 100 000 manos de bots contra bots sin interfaz. Sirve para detectar errores y para calibrar los perfiles, porque cada perfil tiene que mostrar un VPIP y un PFR dentro de su rango objetivo.
-- El estilo del código sigue las reglas del usuario, adaptadas a Lua. Funciones de 20 líneas o menos, constantes con nombre, retornos tempranos, módulos que exportan una tabla local y ningún global. Los comentarios solo explican por qué algo es como es.
-- `make deploy` copia `poker.koplugin/` al Kindle por el SSH de KOReader, con la misma clave que usa `kindle-tools`, y reinicia KOReader.
+- The tests cover what can break silently and nothing else. That is the evaluator against the full enumeration, the engine with property tests, the side pots, the career and saving. There are no coverage targets and no tests that repeat the implementation.
+- `make check` runs luacheck, the architecture test and busted.
+- There are property tests on the engine, with thousands of random hands. The total chips are conserved, every applied action is legal, every hand ends, and the pot paid out equals the pot bet.
+- `tools/simulate.lua` plays 100,000 hands of bots against bots without an interface. It serves to find bugs and to calibrate the profiles, because each profile has to show a VPIP and a PFR inside its target range.
+- The code style follows the user's rules, adapted to Lua. Functions of 20 lines or less, named constants, early returns, modules that export a local table and no globals. Comments only explain why something is the way it is.
+- `make deploy` copies `poker.koplugin/` to the Kindle over KOReader's SSH, with the same key that `kindle-tools` uses, and restarts KOReader.
 
-## Orden de construcción
+## Build order
 
-Antes de la base hay una prueba corta en el Kindle real, que se descarta después. Mide la velocidad del evaluador con el LuaJIT de KOReader, dibuja la mesa estática, prueba un refresco rápido y uno completo, verifica los símbolos de los palos y el tamaño de los botones, y confirma que ZenOS muestra una sola entrada. Los objetivos de rendimiento de este documento se ajustan con esas mediciones.
+Before the foundation there is a short trial on the real Kindle, which is thrown away afterwards. It measures the speed of the evaluator with KOReader's LuaJIT, draws a static table, tries a fast refresh and a full one, checks the suit symbols and the button size, and confirms that ZenOS shows a single entry. The performance targets in this document are adjusted with those measurements.
 
 
-Las firmas, las formas de los datos y las garantías de cada módulo están en `docs/contracts.md`. Cada línea la construye un subagente distinto, en su propio worktree, contra esos contratos y no contra el código de otra línea.
+The signatures, data shapes and guarantees of each module are in `docs/contracts.md`. A different subagent builds each track, in its own worktree. It builds against those contracts and never against the code of another track.
 
-Primero se construye una base corta y compartida, con `cards`, `rng`, la forma del estado y la lista de eventos. Después cinco líneas avanzan en paralelo, cada una con sus tests.
+First comes a short shared foundation, with `cards`, `rng`, the shape of the state and the list of events. Then five tracks move in parallel, each with its own tests.
 
-1. Evaluador y equity.
-2. Motor, pozos, sesión y modos.
-3. Rivales, que trabajan contra el motor con datos de prueba hasta que el motor esté listo.
-4. Entrenador, historial y estadísticas.
-5. Interfaz, que dibuja la mesa con estados de ejemplo hasta conectarse al motor.
+1. Evaluator and equity.
+2. Engine, pots, session and modes.
+3. Opponents, which work against the engine with test data until the engine is ready.
+4. Coach, history and statistics.
+5. Interface, which draws the table with sample states until it connects to the engine.
 
-Cada línea se integra apenas pasa sus tests y el simulador de bots contra bots, sin esperar a las demás. Al final se calibran los perfiles con el simulador y se prueba en el Kindle. El detalle de tareas va en `docs/plan.md`.
+Each track is merged as soon as it passes its tests and the bot-versus-bot simulator, without waiting for the others. At the end the profiles are calibrated with the simulator and the plugin is tested on the Kindle.
 
-## Decisiones del constructor
+## Builder decisions
 
-El diseño deja estas decisiones a quien construya, siempre que respete los objetivos de rendimiento y las reglas de capas.
+The design leaves these decisions to whoever builds it, as long as they respect the performance targets and the layer rules.
 
-- El algoritmo exacto del evaluador.
-- Los números de cada perfil, que se calibran con el simulador.
-- La estructura de ciegas del torneo.
-- La tipografía y las medidas exactas de la mesa.
-- Los nombres de los rivales.
+- The exact algorithm of the evaluator.
+- The numbers of each profile, which are calibrated with the simulator.
+- The blind structure of the tournament.
+- The typography and exact measurements of the table.
+- The names of the opponents.
