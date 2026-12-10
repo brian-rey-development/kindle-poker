@@ -22,6 +22,7 @@ end
 function TableApp:model_of(frame)
     return presenter.table_model(frame.session, frame.state, {
         t = self.t, coach = self.preferences.coach, amounts = self.preferences.amounts,
+        show_thinking = self.preferences.pause,
     }, frame.turn)
 end
 

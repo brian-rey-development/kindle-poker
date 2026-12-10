@@ -40,14 +40,15 @@ describe("the gateway over a real game", function()
         assert.is_nil(by_id.nobody)
     end)
 
-    it("gives the history ring back once the stats and history screens are built", function()
+    it("gives the history ring back once the stats, history and character screens are built", function()
         local released = 0
         local release = game.release_history
         game.release_history = function(self) released = released + 1; return release(self) end
         api.load("stats")
         api.load("history")
+        api.load("character", { character_id = "ch_001" })
         game.release_history = nil
-        assert.are.equal(2, released)
+        assert.are.equal(3, released)
     end)
 
     it("shows the session that just ended, with the bankroll as it is now", function()

@@ -96,7 +96,7 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] P6 Review only when the coach is on (R1)
 - [x] P7 Coach equity stops at stderr 0.01, preflop uses the table (C1)
 - [x] P8 Inline the evaluator inner calls (Q2)
-- [ ] P9 No thinking paint when pause is off (E3). Bot moves are now saved on sleep, the career doc still uses fsync
+- [x] P9 No thinking paint when pause is off (E3). Bot moves are now saved on sleep, the career doc still uses fsync
 - Later: faster RNG for sampling (Q1, changes fixtures), one append-only history log (H3), measure only visible rows (P1 audit), keep width cache across screens (C2), LRU image cache (I1)
 
 ### Property tests (lane T)
@@ -144,11 +144,11 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 ### Open for the ui lane (L3)
 
 - [x] U1 With pause off, `scheduleIn(0)` runs the bots before the repaint, so the hero move shows after the save and the bot compute. Use `tickAfterNext` (`ui/table_app.lua:78`)
-- [ ] U2 Cap refresh regions at 2 per partial with a fixed per-region cost (`ui/refresh.lua:8,50`)
-- [ ] U3 Clear the width cache only on language change, cap the image cache at 64 (`ui/screens/base.lua:80`, `ui/draw/ko_canvas.lua:46`, `ui/draw/assets.lua:43`)
-- [ ] U4 Measure only the visible page of a list (`ui/page_layout.lua:33`)
-- [ ] U5 Resolve English character data per id, not 100 merges per screen (`ui/gateway.lua:25`)
-- [ ] U6 Wire `History:release()` and the bounded stats reader from L2
+- [x] U2 Cap refresh regions at 2 per partial with a fixed per-region cost (`ui/refresh.lua:8,50`)
+- [x] U3 Clear the width cache only on language change, cap the image cache at 64 (`ui/screens/base.lua:80`, `ui/draw/ko_canvas.lua:46`, `ui/draw/assets.lua:43`)
+- [x] U4 Measure only the visible page of a list (`ui/page_layout.lua:33`)
+- [x] U5 Resolve English character data per id, not 100 merges per screen (`ui/gateway.lua:25`)
+- [x] U6 Wire `History:release()` after the stats, history and character screens. The stats keep the whole ring, so the bounded reader does not fit them
 
 A second review of the whole branch after round 1, then fixes. Each reviewer gets the diff, not our conclusions.
 

@@ -172,7 +172,7 @@ end
 
 local function status_model(ctx)
     if is_over(ctx.state) then return result_status(ctx) end
-    if ctx.state.to_act ~= ctx.hero_seat then return thinking_status(ctx) end
+    if ctx.state.to_act ~= ctx.hero_seat and ctx.settings.show_thinking ~= false then return thinking_status(ctx) end
     return nil
 end
 

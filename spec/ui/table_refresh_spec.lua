@@ -144,3 +144,49 @@ describe("the rivals move after the hero's move is on the screen", function()
         for _, entry in ipairs(log) do assert.are_not.equal("tick", entry) end
     end)
 end)
+
+describe("the thinking status of a rival", function()
+    local ko, requests
+
+    local function rival_frame(seat)
+        return { session = FACING_BET.session, turn = FACING_BET.turn,
+            state = setmetatable({ to_act = seat }, { __index = FACING_BET.state }) }
+    end
+
+    local function dirty_regions_in_a_batch(pause)
+        local frames = { rival_frame(2), rival_frame(3), FACING_BET }
+        local shown = 1
+        requests = {}
+        local source = {
+            open = function() return frames[1] end, is_over = function() return false end,
+            advance = function() shown = shown + 1 return frames[shown] end, flush = function() return true end,
+        }
+        local app = require("poker/ui/table_app").start({
+            source = source, t = translator.new("es"), on_leave = function() end,
+            game = { preferences = function() return { pause = pause } end },
+        })
+        requests = {}
+        app:advance()
+        app:advance()
+        return #requests
+    end
+
+    before_each(function()
+        ko = koreader_stub.install()
+        ko.modules["ui/uimanager"].setDirty = function(_, _, request)
+            local _, region = request()
+            requests[#requests + 1] = region
+        end
+        ko.modules["ui/uimanager"].tickAfterNext = function() end
+        ko.modules["ui/uimanager"].scheduleIn = function() end
+        for name in pairs(package.loaded) do
+            if name:find("^poker/ui/") then package.loaded[name] = nil end
+        end
+    end)
+
+    it("is painted with the pause on and left out with the pause off, which saves refreshes", function()
+        local with_pause = dirty_regions_in_a_batch(true)
+        local without_pause = dirty_regions_in_a_batch(false)
+        assert.is_true(without_pause < with_pause, without_pause .. " against " .. with_pause)
+    end)
+end)

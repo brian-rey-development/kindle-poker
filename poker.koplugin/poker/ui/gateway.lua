@@ -170,8 +170,10 @@ local function library_loaders(deps)
                 venues = deps.venues.all(lang) }
         end,
         character = function(args)
-            return { character = public_character(library.get(args.character_id, lang)),
+            local data = { character = public_character(library.get(args.character_id, lang)),
                 record = game:career().met[args.character_id], observed = game:observed(args.character_id) }
+            game:release_history()
+            return data
         end,
         training = function() return { progress = game:drill_progress() } end,
         drill = function(args) return drill_data(deps, args) end,
