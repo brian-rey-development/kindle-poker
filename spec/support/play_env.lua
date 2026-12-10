@@ -1,5 +1,6 @@
 -- Builds a whole game on the real modules with a text-file backend, a stepping clock and scripted players.
 local career = require("poker/career/career")
+local clock = require("poker/platform/clock")
 local game = require("poker/play/game")
 local memory_storage = require("support/memory_storage")
 local rng = require("poker/core/rng")
@@ -9,7 +10,6 @@ local venues = require("poker/career/venues")
 
 local play_env = {}
 
-local CLOCK_STEP_MS = 1
 local CAREER_SEED = 4242
 local TEST_BUDGETS = { bot_ms = 8, advise_ms = 10, review_ms = 10 }
 local HERO = 1
@@ -18,15 +18,7 @@ local MIXED_ROLLS = 10
 local BIG_CALL_SHARE = 0.35
 local STUBBORN_ROLL = 9
 
-function play_env.stepping_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + CLOCK_STEP_MS
-            return now
-        end,
-    }
-end
+play_env.stepping_clock = clock.stepping
 
 function play_env.deps(backend, overrides)
     local deps = {

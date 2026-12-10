@@ -1,5 +1,5 @@
 local actions = require("poker/core/engine/actions")
-local clock = require("support/clock")
+local clock = require("poker/platform/clock")
 local decide = require("poker/ai/decide")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")

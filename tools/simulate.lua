@@ -2,6 +2,7 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
+local clock = require("poker/platform/clock")
 local driver = require("poker/play/driver")
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
@@ -12,7 +13,6 @@ local DEFAULT_HANDS = 20000
 local SEATS = 6
 local SEED = 20261209
 local BUDGET_MS = 8
-local CLOCK_STEP_MS = 1
 local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
 local TABLE_HANDS = 60
@@ -69,16 +69,6 @@ local function parse_args(argv)
         i = apply_flag(options, argv, i) + 1
     end
     return options
-end
-
-local function step_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + CLOCK_STEP_MS
-            return now
-        end,
-    }
 end
 
 local function shuffled_indices(count, generator)
@@ -292,7 +282,7 @@ end
 
 local function simulate(options)
     local generator, lines, problems = rng.new(options.seed), {}, { errors = 0, fallbacks = 0 }
-    local deps, tbl = { clock = step_clock(), budget_ms = BUDGET_MS }, nil
+    local deps, tbl = { clock = clock.stepping(), budget_ms = BUDGET_MS }, nil
     for hand = 1, options.hands do
         if not tbl or tbl.left == 0 then
             tbl = new_table(ROSTERS[options.roster](generator, options), options.seed + hand)

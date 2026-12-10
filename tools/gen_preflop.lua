@@ -2,15 +2,13 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
+local platform_clock = require("poker/platform/clock")
 local rng = require("poker/core/rng")
 
 local SEED = 20261209
 local SAMPLES = tonumber(arg and arg[1]) or 400000
 local OUTPUT = arg and arg[2] or "poker.koplugin/poker/ai/data/preflop_equity.lua"
 local MAX_OPPONENTS = 5
-local MS_PER_SECOND = 1000
-
-local clock = { now_ms = function() return os.clock() * MS_PER_SECOND end }
 
 local function random_opponents(count)
     local out = {}
@@ -25,7 +23,8 @@ local function class_equity(class, opponents, generator)
     local c1, c2 = combos.cards(combos.class_combos(class)[1])
     local result = equity.estimate({
         hero = { c1, c2 }, board = {}, opponents = random_opponents(opponents),
-        budget_ms = math.huge, max_samples = SAMPLES, exact = false, rng = generator, clock = clock,
+        budget_ms = math.huge, max_samples = SAMPLES, exact = false, rng = generator,
+        clock = platform_clock.frozen(),
     })
     return result.equity
 end
