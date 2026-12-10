@@ -1,3 +1,5 @@
+local actions = require("poker/ui/presenter/actions")
+
 local interaction = {}
 
 local HOLD_STEP_MULTIPLIER = 10
@@ -14,7 +16,7 @@ local function press_button(state, model, control)
     local button = control.button
     if button.opens_sizing then return { mode = "sizing", total = model.sizing.default } end
     if button.confirm then return confirming(state, button.action, button.confirm, "actions") end
-    if button.id == "next" then return interaction.new(), { next_hand = true } end
+    if button.id == actions.NEXT_HAND then return interaction.new(), { next_hand = true } end
     return interaction.new(), { submit = button.action }
 end
 

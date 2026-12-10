@@ -132,7 +132,7 @@ describe("layer contracts", function()
         end
     end)
 
-    pending("keeps the ui models off the career rules, so the gateway is the only ui file that reads them", function()
+    it("keeps the ui models off the career rules, so the gateway is the only ui file that reads them", function()
         for _, path in ipairs(lua_files(PLUGIN .. UI_MODELS_DIR)) do
             for _, name in ipairs(requires_of(path)) do
                 assert(not name:find(CAREER_PATH), path .. " requires " .. name)

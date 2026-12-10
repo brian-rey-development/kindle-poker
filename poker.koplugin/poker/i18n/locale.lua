@@ -1,8 +1,8 @@
+local language_code = require("poker/i18n/language_code")
 local util = require("poker/core/util")
 
 local locale = {}
 
-local DEFAULT_LANGUAGE = "es"
 local CENTS_PER_UNIT = 100
 local ONE_DECIMAL = 1
 local CURRENCY = "USD"
@@ -26,18 +26,18 @@ local function en_suffix(n)
 end
 
 local LOCALES = {
-    es = {
+    [language_code.SPANISH] = {
         thousands = ".", decimal = ",", currency = CURRENCY, money = MONEY_LAYOUT, percent = PERCENT_LAYOUT,
         ordinal_suffix = es_suffix,
     },
-    en = {
+    [language_code.ENGLISH] = {
         thousands = ",", decimal = ".", currency = CURRENCY, money = MONEY_LAYOUT, percent = PERCENT_LAYOUT,
         ordinal_suffix = en_suffix,
     },
 }
 
 function locale.get(lang)
-    return LOCALES[lang] or LOCALES[DEFAULT_LANGUAGE]
+    return LOCALES[lang] or LOCALES[language_code.SPANISH]
 end
 
 local function sign_of(value)

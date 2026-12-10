@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
@@ -13,8 +14,6 @@ local GAP = build.GAP
 local HERO_SEAT = session.HUMAN_SEAT
 local EXPLAIN_LINES = 4
 local STREET_PREFIX = "street_"
-local ALL_IN_ACTIONS = { bet = true, raise = true }
-local BLIND = "blind"
 local SAVE_ID = "toggle_bookmark"
 
 function hand_model.initial()
@@ -31,7 +30,7 @@ function hand_model.press(state, data, id)
 end
 
 local function kind_of(action)
-    return action.all_in and ALL_IN_ACTIONS[action.action] and "all_in" or action.action
+    return action.all_in and action_kinds.AGGRESSIVE[action.action] and action_kinds.ALL_IN or action.action
 end
 
 local function name_of(ctx, seat)
@@ -94,7 +93,7 @@ end
 local function hero_decisions(street, hero_seat)
     local out = {}
     for _, action in ipairs(street.actions) do
-        if action.seat == hero_seat and action.action ~= BLIND then out[#out + 1] = action end
+        if action.seat == hero_seat and action.action ~= replay.BLIND_ACTION then out[#out + 1] = action end
     end
     return out
 end

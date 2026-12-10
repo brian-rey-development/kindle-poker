@@ -3,6 +3,7 @@ local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
+local seat_states = require("poker/ui/seat_states")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
 
@@ -15,16 +16,20 @@ local MARKER_DEPTH = 0.72
 local ALL_IN_BORDER = 3
 local TO_ACT_BORDER = 4
 local STYLES = {
-    active = { border = 2, edge = ink.DARK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "outline" },
-    all_in = {
+    [seat_states.ACTIVE] = {
+        border = 2, edge = ink.DARK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "outline",
+    },
+    [seat_states.ALL_IN] = {
         border = ALL_IN_BORDER, edge = ink.BLACK, text = ink.BLACK, body = ink.BLACK, badge = "solid", chip = "solid",
     },
-    to_act = {
+    [seat_states.TO_ACT] = {
         border = TO_ACT_BORDER, edge = ink.BLACK, text = ink.WHITE, body = ink.BLACK, badge = "outline",
         chip = "outline",
     },
-    folded = { border = 2, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
-    out = { border = 1, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
+    [seat_states.FOLDED] = {
+        border = 2, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim",
+    },
+    [seat_states.OUT] = { border = 1, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
 }
 local SEAT_LOOK = { header = layout.PLATE_HEADER, name = "m", stack = "m" }
 local HERO_LOOK = { header = layout.HERO_HEADER, name = "m", stack = "l" }
@@ -67,7 +72,7 @@ local function header_text(canvas, l, box, model, look, header_h, shown)
     local band = { x = box.x, y = box.y, w = box.w, h = header_h }
     local x = box.x + l.px(PAD)
     if model.position then x = draw_badge(canvas, l, band, x, model) end
-    local turn = model.state == "to_act"
+    local turn = model.state == seat_states.TO_ACT
     local right = right_limit(l, box, shown) - (turn and l.px(MARKER_SIZE) + l.px(GAP) or 0)
     local size = l.text[look.name]
     canvas:text(model.name, { x = x, w = right - x, align = "left", baseline = typeset.baseline_in(band, size),
@@ -88,20 +93,20 @@ end
 local function body_text(canvas, l, box, model, look, header_h, shown)
     local body = { x = box.x, y = box.y + header_h, w = box.w, h = box.h - header_h }
     local chip_w = 0
-    if model.state_text and model.state ~= "out" and not shown then
+    if model.state_text and model.state ~= seat_states.OUT and not shown then
         chip_w = draw_state_chip(canvas, l, box, body, model)
     end
     local x = box.x + l.px(PAD)
-    local label = model.state == "out" and model.state_text or model.stack_text
+    local label = model.state == seat_states.OUT and model.state_text or model.stack_text
     local size = l.text[look.stack]
     canvas:text(label, { x = x, w = right_limit(l, box, shown) - x - chip_w, align = "left",
-        baseline = typeset.baseline_in(body, size), size = size, bold = model.state ~= "out",
+        baseline = typeset.baseline_in(body, size), size = size, bold = model.state ~= seat_states.OUT,
         ink = STYLES[model.state].body })
 end
 
 function seats.plate(canvas, l, box, model, look, shown)
     local header_h = l.px(look.header)
-    paint_frame(canvas, l, box, STYLES[model.state], model.state == "to_act", header_h)
+    paint_frame(canvas, l, box, STYLES[model.state], model.state == seat_states.TO_ACT, header_h)
     header_text(canvas, l, box, model, look, header_h, shown)
     body_text(canvas, l, box, model, look, header_h, shown)
     if shown then cards.row(canvas, shown, l.mini_cards(box), l.cards.mini) end

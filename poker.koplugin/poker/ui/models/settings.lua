@@ -1,9 +1,11 @@
+local language_code = require("poker/i18n/language_code")
+
 local settings = {}
 
 local TOGGLES = { "coach", "pause" }
 local TOGGLE_PREFIX = "toggle:"
 local LANGUAGE_ID = "cycle:language"
-local LANGUAGES = { "auto", "es", "en" }
+local LANGUAGES = { "auto", language_code.SPANISH, language_code.ENGLISH }
 
 function settings.initial()
     return {}
