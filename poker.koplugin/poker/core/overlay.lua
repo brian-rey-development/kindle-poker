@@ -2,16 +2,7 @@ local util = require("poker/core/util")
 
 local overlay = {}
 
-local MISSING_MODULE = "not found"
-
--- A translation file that is not there leaves the base data as it is. A file that is there but broken
--- still fails, so a typo cannot pass as a missing translation.
-function overlay.optional(name)
-    local ok, loaded = pcall(require, name)
-    if ok and type(loaded) == "table" then return loaded end
-    if ok or tostring(loaded):find(MISSING_MODULE, 1, true) then return nil end
-    error(loaded, 0)
-end
+local DEFAULT_TEXTS, FALLBACK_TEXTS = "es", "en"
 
 function overlay.apply(item, patches)
     local patch = item and patches and patches[item.id]
@@ -24,6 +15,11 @@ function overlay.apply_all(list, patches)
     local out = {}
     for index, item in ipairs(list) do out[index] = overlay.apply(item, patches) end
     return out
+end
+
+-- No language means the default one. A language with no texts reads in the fallback.
+function overlay.pick(by_language, lang)
+    return by_language[lang or DEFAULT_TEXTS] or by_language[FALLBACK_TEXTS]
 end
 
 return overlay

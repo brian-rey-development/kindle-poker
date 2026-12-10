@@ -224,7 +224,7 @@ describe("the position bubbles", function()
         local built = bubble_for({ kind = "all" })
         local titles = {}
         for index, item in ipairs(built.items) do titles[index] = item.title end
-        assert.are.same({ "BTN · Botón", "SB · Ciega chica", "BB · Ciega grande", "UTG · Primero en hablar",
+        assert.are.same({ "BTN · Botón", "SB · Ciega pequeña", "BB · Ciega grande", "UTG · Primero en hablar",
             "HJ · Hijack", "CO · Cutoff" }, titles)
     end)
 

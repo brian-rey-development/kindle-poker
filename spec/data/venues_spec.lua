@@ -1,4 +1,4 @@
-local venues = require("poker/career/data/venues")
+local venues = require("poker/career/venues").all()
 local characters = require("poker/ai/data/characters")
 
 local STARTING_BANKROLL = 20000

@@ -89,7 +89,7 @@ describe("history filters", function()
         assert.are.same({
             "Todavía no jugaste ninguna mano.", "Todavía no ganaste ninguna mano.",
             "Todavía no perdiste ninguna mano grande.", "Todavía no jugaste ninguna mano.",
-            "No guardaste ninguna mano. Abrí una y tocá Guardar.",
+            "No guardaste ninguna mano. Abre una y toca Guardar.",
         }, texts)
     end)
 
@@ -187,11 +187,11 @@ describe("hand replayer", function()
         assert.are.equal(0, #hand_model.page({ street = 1 }, data, t).blocks[3].cards)
     end)
 
-    it("lists the actions of the street in order, in voseo for the hero", function()
+    it("lists the actions of the street in order, speaking to the hero", function()
         local lines = texts(hand_model.page({ street = 1 }, data, t))
-        assert.are.equal("Vos ponés la ciega de USD 0,10", lines[2])
+        assert.are.equal("Tú pones la ciega de USD 0,10", lines[2])
         assert.are.equal("Hugo pone la ciega de USD 0,20", lines[3])
-        assert.are.equal("Vos subís a USD 0,60", lines[4])
+        assert.are.equal("Tú subes a USD 0,60", lines[4])
         assert.are.equal("Elegiste subir. Buena decisión.", lines[5])
         assert.is_truthy(lines[7]:find("^Hugo paga"))
     end)
@@ -200,7 +200,7 @@ describe("hand replayer", function()
         local lines = texts(hand_model.page({ street = 2 }, data, t))
         local fold = nil
         for index, line in ipairs(lines) do
-            if line == "Vos te retirás" then fold = index end
+            if line == "Tú te retiras" then fold = index end
         end
         assert.is_truthy(fold)
         assert.are.equal("Elegiste retirarte. Fue un error.", lines[fold + 1])
@@ -217,9 +217,9 @@ describe("hand replayer", function()
         flop.review = { { street = "flop", chosen = { type = "call" }, verdict = "questionable", equity = 0.3,
             pot_odds = 0.2 } }
         local lines = texts(hand_model.page({ street = 2 }, { record = flop }, t))
-        assert.are.equal("Vos apostás USD 0,40", lines[2])
+        assert.are.equal("Tú apuestas USD 0,40", lines[2])
         assert.are.equal("Hugo sube a USD 1,20", lines[3])
-        assert.are.equal("Vos pagás USD 0,80", lines[4])
+        assert.are.equal("Tú pagas USD 0,80", lines[4])
         assert.are.equal("Elegiste pagar. Decisión dudosa.", lines[5])
     end)
 
