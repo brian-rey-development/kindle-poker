@@ -214,21 +214,15 @@ describe("i18n properties", function()
     end)
 
     it("never writes a minus sign in front of a percent that rounds to zero", function()
-        local seed = gen.failing_seed(function()
-            gen.property("negative zero percent", { cases = 200 }, function(r, ctx)
-                local ratio = -r:next_float() / gen.pick(r, { 100, 1000, 10000 })
-                local digits = gen.int(r, 0, 2)
-                ctx.case = string.format("%.17g with %d digits", ratio, digits)
-                for _, lang in ipairs(LANGUAGES) do
-                    local text = locale.percent(lang, ratio, digits)
-                    assert.is_nil(text:find("^%-0[,.]?0*%%$"), "negative zero: " .. text)
-                end
-            end)
+        gen.property("negative zero percent", { cases = 200 }, function(r, ctx)
+            local ratio = -r:next_float() / gen.pick(r, { 100, 1000, 10000 })
+            local digits = gen.int(r, 0, 2)
+            ctx.case = string.format("%.17g with %d digits", ratio, digits)
+            for _, lang in ipairs(LANGUAGES) do
+                local text = locale.percent(lang, ratio, digits)
+                assert.is_nil(text:find("^%-0[,.]?0*%%$"), "negative zero: " .. text)
+            end
         end)
-        if seed then
-            pending("BUG: locale.percent(lang, -0.0004, 1) writes -0,0% because decimal() keeps the sign of a"
-                .. " value that rounds to zero, seed=" .. seed .. " (i18n/locale.lua decimal and percent_number)")
-        end
     end)
 
     it("writes ordinals with the suffix rule of English and none in Spanish", function()
@@ -245,19 +239,13 @@ describe("i18n properties", function()
     end)
 
     it("keeps writing readable numbers beyond what a game can hold", function()
-        local seed = gen.failing_seed(function()
-            gen.property("huge amounts", { cases = 60 }, function(r, ctx)
-                local amount = gen.int(r, 1, 9) * 10 ^ gen.int(r, 14, 18)
-                ctx.case = string.format("%.17g", amount)
-                for _, lang in ipairs(LANGUAGES) do
-                    local text = locale.chips(lang, amount)
-                    assert.is_nil(text:find("e", 1, true), "exponent in " .. text)
-                end
-            end)
+        gen.property("huge amounts", { cases = 60 }, function(r, ctx)
+            local amount = gen.int(r, 1, 9) * 10 ^ gen.int(r, 14, 18)
+            ctx.case = string.format("%.17g", amount)
+            for _, lang in ipairs(LANGUAGES) do
+                local text = locale.chips(lang, amount)
+                assert.is_nil(text:find("e", 1, true), "exponent in " .. text)
+            end
         end)
-        if seed then
-            pending("BUG (low): locale.chips writes 1e+14 and above in exponent form because it groups tostring(n),"
-                .. " seed=" .. seed .. " (i18n/locale.lua chips and group_thousands; far beyond any bankroll)")
-        end
     end)
 end)

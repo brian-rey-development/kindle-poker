@@ -56,14 +56,18 @@ local function group_thousands(digits, separator)
     return out
 end
 
+local function whole_digits(count)
+    return string.format("%.0f", count)
+end
+
 function locale.chips(lang, amount)
     local rounded = round_half_up(amount)
-    return sign_of(rounded) .. group_thousands(tostring(math.abs(rounded)), locale.get(lang).thousands)
+    return sign_of(rounded) .. group_thousands(whole_digits(math.abs(rounded)), locale.get(lang).thousands)
 end
 
 function locale.decimal(lang, value, digits)
     local separator = locale.get(lang).decimal
-    local text = string.format("%." .. digits .. "f", value)
+    local text = string.format("%." .. digits .. "f", value):gsub("^%-(0%.?0*)$", "%1")
     return (text:gsub("%.", function() return separator end))
 end
 
@@ -77,7 +81,7 @@ function locale.money(lang, cents)
     local absolute = math.abs(rounded)
     local units = math.floor(absolute / CENTS_PER_UNIT)
     return string.format(
-        rules.money, sign_of(rounded), rules.currency, group_thousands(tostring(units), rules.thousands),
+        rules.money, sign_of(rounded), rules.currency, group_thousands(whole_digits(units), rules.thousands),
         rules.decimal, absolute % CENTS_PER_UNIT
     )
 end
