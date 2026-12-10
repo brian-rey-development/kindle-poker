@@ -50,9 +50,29 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [ ] C4 Split functions over 20 lines
 - [ ] C5 Navigator push and replace share one setter
 
-### Core, AI, coach, career (from the architecture audit)
+### Core, AI, coach, stats (lane K)
 
-Filled in when the audit reports.
+- [ ] K1 `core/util.lua` (copy, merge, round, clamp, fail, memo) replaces about 14 copies
+- [ ] K2 One `session.HUMAN_SEAT` instead of seven
+- [ ] K3 Combo percentile ranking shared by ai/strength and coach/pressure
+- [ ] K4 One opponents-in-hand helper
+- [ ] K5 `ai/budget` for think time, seed space and range share
+- [ ] K6 `platform/clock.stepping()` and `.frozen()` replace fake clocks
+- [ ] K7 Dead code: session.rebuy, unused rng stream, overwritten tournament structure, spec-only exports
+- [ ] K8 Same name with different meaning renamed, one unknown-profile fallback, shared AGGRESSIVE table
+- [ ] K9 Reducer errors as `{code}`, named magic numbers, long functions split
+- [ ] K10 Architecture spec covers ui, platform and main
+
+### Career and play (lane L, after lanes 1 and P)
+
+- [ ] L1 Save failures propagate from `Run:step`, `settle` and `append`
+- [ ] L2 One refund rule in career, `Game:refund` and `leave` share it
+- [ ] L3 Preferences, stamps and drills save before memory changes
+- [ ] L4 Copies of copy, merge and set_of in career and play use `core/util`
+- [ ] L5 Blind ladder is the single source for tournament structure
+- [ ] L6 `play/store` stops knowing the career schema
+- [ ] L7 Split `play/game.lua` (356 lines) into career session, settings and hand log
+- [ ] L8 Delete the v1 history migration and pass-through wrappers
 
 ### Performance (lane P)
 
