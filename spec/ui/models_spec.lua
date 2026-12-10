@@ -524,21 +524,3 @@ describe("welcome", function()
         assert.are.same({ effect = "welcome_done" }, page.footer[1].go)
     end)
 end)
-
-describe("display names", function()
-    it("keeps surname first names whole and shortens the rest", function()
-        assert.are.equal("Jung Ha-rin", format.first_name("Jung Ha-rin"))
-        assert.are.equal("Rocío", format.first_name("Rocío Ferrante"))
-    end)
-
-    it("tells apart seated players who share a first name", function()
-        local names = format.table_names({
-            { seat = 1, name = "Felipe Aranda" }, { seat = 2, name = "Felipe Arriagada" },
-            { seat = 3, name = "Rocío Ferrante" }, { seat = 4, name = "Seo Tae-gyu" },
-        })
-        assert.are.equal("Felipe Ara.", names[1])
-        assert.are.equal("Felipe Arr.", names[2])
-        assert.are.equal("Rocío", names[3])
-        assert.are.equal("Seo Tae-gyu", names[4])
-    end)
-end)

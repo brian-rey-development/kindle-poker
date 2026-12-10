@@ -123,6 +123,11 @@ local function drill_data(deps, args)
     end }
 end
 
+local function welcome_data(deps)
+    local all = deps.venues.all(deps.language)
+    return { career = deps.game:career(), minimum_buy_in = cheapest_buy_in(all), first_venue = all[1] }
+end
+
 local function career_loaders(deps)
     local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
     return {
@@ -136,10 +141,7 @@ local function career_loaders(deps)
                 characters = public_characters(library.for_venue(args.venue_id, lang)),
                 by_id = characters_by_id(library, lang) }
         end,
-        welcome = function()
-            return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all(lang)),
-                first_venue = venues.all(lang)[1] }
-        end,
+        welcome = function() return welcome_data(deps) end,
         settings = function()
             return { preferences = game:preferences(), table_open = game:resume_info() ~= nil }
         end,

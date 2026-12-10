@@ -26,12 +26,10 @@ local function current_filter(state, filters)
     return ALL
 end
 
-local function tab_items(t, filters, selected)
-    local items = {}
-    for index, name in ipairs(filters) do
-        items[index] = { id = FILTER_PREFIX .. name, label = t("ui.history.tab." .. name), selected = name == selected }
-    end
-    return items
+local function filter_tabs(t, filters, selected)
+    local entries = {}
+    for index, name in ipairs(filters) do entries[index] = { name = name, label = t("ui.history.tab." .. name) } end
+    return build.tabs(FILTER_PREFIX, entries, selected)
 end
 
 local function venue_names(data)
@@ -73,7 +71,7 @@ function history.page(state, data, t)
     local selected = current_filter(state, filters)
     local blocks = {
         { kind = "heading", text = t("ui.history.title"), sub = about_text(t, selected) },
-        { kind = "tabs", items = tab_items(t, filters, selected) },
+        filter_tabs(t, filters, selected),
     }
     local rows = hand_filters.apply(data.summaries, selected)
     if #rows == 0 then

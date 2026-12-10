@@ -245,6 +245,24 @@ describe("presenter seat states and positions", function()
         assert.are.same({ [2] = "CO", [3] = "BTN", [4] = "SB", [5] = "BB", [6] = "UTG" }, by_seat)
     end)
 
+    it("explains every position the engine can name, and in the same set the badges use", function()
+        local explained = {}
+        for _, entry in ipairs(model_of(flop_state(), { legal = FLOP_LEGAL }).labels.positions) do
+            explained[entry.label] = entry
+            assert.is_false(entry.title:find("^ui%.") ~= nil, entry.label .. " has no translation")
+        end
+        for seats = 2, 9 do
+            local state = flop_state()
+            for seat = 3, seats do
+                state.players[seat] = { seat = seat, stack = 5000, hole = state.players[2].hole, status = "active",
+                    committed = 0, total_committed = 0 }
+            end
+            local model = model_of(state, { legal = FLOP_LEGAL })
+            for _, seat in ipairs(model.seats) do assert.is_truthy(explained[seat.position]) end
+            assert.is_truthy(explained[model.hero.position])
+        end
+    end)
+
     it("uses button and big blind heads up and skips busted seats", function()
         local headsup = model_of(flop_state(), { legal = FLOP_LEGAL })
         assert.are.same({ "BTN", "BB" }, { headsup.hero.position, headsup.seats[1].position })

@@ -246,7 +246,6 @@ return {
     ["ui.history.empty.doubtful"] = "El entrenador no marcó ninguna jugada dudosa.",
     ["ui.history.empty.saved"] = "No guardaste ninguna mano. Abrí una y tocá Guardar.",
 
-    ["ui.hand.you"] = "Vos",
     ["ui.hand.line"] = "{name} · {action}",
     ["ui.hand.award"] = "Se lleva el pozo {name}, {amount}",
     ["ui.hand.decision"] = "Elegiste {action}. {verdict}.",

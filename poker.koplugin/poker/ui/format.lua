@@ -1,6 +1,7 @@
 local cards = require("poker/core/cards")
 local i18n = require("poker/i18n/init")
 local locale = require("poker/i18n/locale")
+local util = require("poker/core/util")
 
 local format = {}
 
@@ -127,23 +128,27 @@ end
 
 -- The roster with the hero's stored name replaced, because the name saved in a roster is in the language of
 -- the day it was written.
-function format.with_hero(roster, hero_seat, hero_name)
+local function with_hero(roster, hero_seat, hero_name)
     local out = {}
     for index, info in ipairs(roster) do
-        local entry = {}
-        for key, value in pairs(info) do entry[key] = value end
-        if info.seat == hero_seat then entry.name = hero_name end
-        out[index] = entry
+        out[index] = info.seat == hero_seat and util.merge(info, { name = hero_name }) or info
     end
     return out
 end
 
--- The short name of each seated player, unique at the table. roster is a list of { seat, name }.
-function format.table_names(roster)
+local function table_names(roster)
     local out = {}
     for short, group in pairs(group_by_short(roster)) do
         if #group == 1 then out[group[1].seat] = short else disambiguate(group, out) end
     end
+    return out
+end
+
+-- The short name of each seated player, unique at the table, with the hero always shown as hero_name.
+-- roster is a list of { seat, name }.
+function format.seat_names(roster, hero_seat, hero_name)
+    local out = table_names(with_hero(roster, hero_seat, hero_name))
+    out[hero_seat] = hero_name
     return out
 end
 

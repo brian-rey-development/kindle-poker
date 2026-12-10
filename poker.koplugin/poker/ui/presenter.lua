@@ -1,17 +1,24 @@
+local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local replay = require("poker/stats/replay")
+local session_engine = require("poker/core/engine/session")
+local util = require("poker/core/util")
 local view = require("poker/core/engine/view")
 
 local presenter = {}
 
-local HERO_SEAT = 1
+local HERO_SEAT = session_engine.HUMAN_SEAT
 local MIN_SEATED_FOR_POSITIONS = 2
-local POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
+-- The engine names a position id, the label is what the badge shows, and the help id is the translation key.
+local POSITIONS = {
+    { id = "btn", help = "btn", label = "BTN" }, { id = "sb", help = "sb", label = "SB" },
+    { id = "bb", help = "bb", label = "BB" }, { id = "utg", help = "utg", label = "UTG" },
+    { id = "mp", help = "hj", label = "HJ" }, { id = "co", help = "co", label = "CO" },
+}
 local STATE_TEXT_KEYS = { folded = "ui.table.folded", all_in = "ui.action.all_in", out = "ui.seat.out" }
 local BET_VERBS = { call = true, bet = true, raise = true, all_in = true }
 local SLOT_OF = { fold = 1, check = 2, call = 2, next = 2, bet = 3, raise = 3, all_in = 3 }
 local SLOT_COUNT = 3
-local POSITION_HELP = { { "btn", "BTN" }, { "sb", "SB" }, { "bb", "BB" }, { "utg", "UTG" }, { "hj", "HJ" },
-    { "co", "CO" } }
 local SIZE_PRESETS = {
     { id = "half", numerator = 1, denominator = 2, key = "ui.size.half" },
     { id = "two_thirds", numerator = 2, denominator = 3, key = "ui.size.two_thirds" },
@@ -20,6 +27,13 @@ local SIZE_PRESETS = {
 local DEFAULT_PRESET = "two_thirds"
 local MIN_GRANULARITY = 1
 
+local function label_of(position_id)
+    for _, position in ipairs(POSITIONS) do
+        if position.id == position_id then return position.label end
+    end
+    return nil
+end
+
 local function position_labels(state)
     local button, seated = state.players[state.button], 0
     for _, player in ipairs(state.players) do
@@ -27,20 +41,17 @@ local function position_labels(state)
     end
     if not button or button.status == "out" or seated < MIN_SEATED_FOR_POSITIONS then return {} end
     local out = {}
-    for seat, id in pairs(view.positions(state)) do out[seat] = POSITION_LABELS[id] end
+    for seat, id in pairs(view.positions(state)) do out[seat] = label_of(id) end
     return out
 end
 
 local function context(session, state, settings, turn)
     local hero_seat = settings.hero_seat or HERO_SEAT
-    local shown = format.with_hero(session.roster or {}, hero_seat, settings.t("ui.hero.name"))
-    local roster = {}
-    for _, info in ipairs(shown) do roster[info.seat] = info end
     local money = settings.amounts ~= "chips" and session.level == nil
     return {
         t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
-        settings = settings, turn = turn or {}, roster = roster, hero_seat = hero_seat,
-        names = format.table_names(shown), positions = position_labels(state),
+        settings = settings, turn = turn or {}, hero_seat = hero_seat, positions = position_labels(state),
+        names = format.seat_names(session.roster or {}, hero_seat, settings.t("ui.hero.name")),
     }
 end
 
@@ -108,23 +119,28 @@ local function state_text(ctx, state)
     return key and ctx.t(key) or nil
 end
 
-local function seat_model(ctx, player, by_seat, shown, fresh)
+local function base_seat(ctx, player, by_seat, fresh)
     local to_act = ctx.state.to_act == player.seat
     local state = seat_state(player, to_act)
     return {
         seat = player.seat,
-        name = ctx.names[player.seat] or ctx.t("ui.seat.unknown"),
         position = ctx.positions[player.seat],
         stack = player.stack,
         stack_text = ctx.fmt(player.stack),
-        status = player.status,
         state = state,
         state_text = state_text(ctx, state),
-        cards = shown[player.seat],
         is_button = ctx.state.button == player.seat,
         to_act = to_act,
         bet = bet_model(ctx, player, by_seat[player.seat], fresh),
     }
+end
+
+local function seat_model(ctx, player, by_seat, shown, fresh)
+    return util.merge(base_seat(ctx, player, by_seat, fresh), {
+        name = ctx.names[player.seat] or ctx.t("ui.seat.unknown"),
+        status = player.status,
+        cards = shown[player.seat],
+    })
 end
 
 local function opponent_models(ctx, by_seat, shown, fresh)
@@ -155,27 +171,14 @@ local function awarded_total(log)
     return found and total or nil
 end
 
-local function result_net(ctx)
-    local first, last
-    for _, event in ipairs(ctx.state.log or {}) do
-        if event.type == "hand_started" then first = event end
-        if event.type == "hand_ended" then last = event end
-    end
-    if not (first and last) then return nil end
-    return last.stacks[ctx.hero_seat] - first.stacks[ctx.hero_seat]
-end
-
 local function result_status(ctx)
-    local net = result_net(ctx)
+    local net = replay.net(ctx.state.log or {}, ctx.hero_seat)
     if net == nil then return nil end
-    if net == 0 then return { kind = "result", text = ctx.t("ui.result.even") } end
-    local key = net > 0 and "ui.result.won" or "ui.result.lost"
-    return { kind = "result", text = ctx.t(key, { amount = ctx.fmt(math.abs(net)) }) }
+    return { kind = "result", text = common.net_text(ctx.t, net, ctx.fmt) }
 end
 
 local function thinking_status(ctx)
-    local info = ctx.roster[ctx.state.to_act] or {}
-    local name = ctx.names[ctx.state.to_act] or info.name or ctx.t("ui.seat.unknown")
+    local name = ctx.names[ctx.state.to_act] or ctx.t("ui.seat.unknown")
     return { kind = "thinking", text = ctx.t("ui.status.thinking", { name = name }) }
 end
 
@@ -199,23 +202,12 @@ end
 
 local function hero_model(ctx, by_seat, fresh)
     local player = find_player(ctx.state, ctx.hero_seat)
-    local to_act = ctx.state.to_act == ctx.hero_seat
-    local state = seat_state(player, to_act)
-    return {
-        seat = ctx.hero_seat,
+    return util.merge(base_seat(ctx, player, by_seat, fresh), {
         name = ctx.t("ui.hero.name"),
-        position = ctx.positions[ctx.hero_seat],
         cards = player.hole or {},
-        stack = player.stack,
-        stack_text = ctx.fmt(player.stack),
         committed = player.committed or 0,
-        state = state,
-        state_text = state_text(ctx, state),
-        bet = bet_model(ctx, player, by_seat[ctx.hero_seat], fresh),
-        is_button = ctx.state.button == ctx.hero_seat,
-        to_act = to_act,
         coach = coach_model(ctx),
-    }
+    })
 end
 
 local function all_in_confirm(ctx, amount)
@@ -316,10 +308,6 @@ local function granularity(state)
     return math.max((state.config and state.config.small_blind) or MIN_GRANULARITY, MIN_GRANULARITY)
 end
 
-local function clamp(value, low, high)
-    return math.max(low, math.min(high, value))
-end
-
 local function snap(value, unit)
     return math.floor(value / unit + 0.5) * unit
 end
@@ -328,7 +316,7 @@ local function preset_total(ctx, preset, range, hero)
     local legal = ctx.turn.legal
     local to_call = legal.call and chips_to_add(legal, hero) or 0
     local raw = ctx.state.current_bet + (total_pot(ctx.state) + to_call) * preset.numerator / preset.denominator
-    return clamp(snap(raw, granularity(ctx.state)), range.min, range.max)
+    return util.clamp(snap(raw, granularity(ctx.state)), range.min, range.max)
 end
 
 local function sizing_options(ctx, range, hero)
@@ -355,7 +343,7 @@ end
 
 local function describe_total(ctx, kind, range, all_in)
     return function(total)
-        local value = clamp(total, range.min, range.max)
+        local value = util.clamp(total, range.min, range.max)
         if value >= all_in then
             return { total = all_in, all_in = true, action = { type = "all_in" },
                 label = ctx.t("ui.sizing.all_in"), detail = ctx.fmt(all_in), confirm = all_in_confirm(ctx, all_in) }
@@ -414,9 +402,9 @@ end
 
 local function positions_help(ctx)
     local out = {}
-    for index, entry in ipairs(POSITION_HELP) do
-        local prefix = "ui.table.position." .. entry[1]
-        out[index] = { label = entry[2], title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
+    for index, position in ipairs(POSITIONS) do
+        local prefix = "ui.table.position." .. position.help
+        out[index] = { label = position.label, title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
     end
     return out
 end
@@ -435,18 +423,10 @@ function presenter.table_model(session, state, settings, turn)
     local hero = hero_model(ctx, by_seat, fresh)
     local pot, pot_text = pot_model(ctx)
     return {
-        header = header_model(ctx),
-        seats = opponent_models(ctx, by_seat, shown, fresh),
-        board = state.board,
-        pot = pot,
-        pot_text = pot_text,
-        hero = hero,
-        actions = action_buttons(ctx, hero),
-        sizing = sizing_model(ctx, hero),
-        status = status_model(ctx),
-        hand_over = is_over(state),
-        labels = labels_model(ctx),
-        pending_events = ctx.turn.pending_events or {},
+        header = header_model(ctx), seats = opponent_models(ctx, by_seat, shown, fresh), board = state.board,
+        pot = pot, pot_text = pot_text, hero = hero, actions = action_buttons(ctx, hero),
+        sizing = sizing_model(ctx, hero), status = status_model(ctx), hand_over = is_over(state),
+        labels = labels_model(ctx), pending_events = ctx.turn.pending_events or {},
     }
 end
 

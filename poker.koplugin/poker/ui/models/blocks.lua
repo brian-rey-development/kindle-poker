@@ -27,4 +27,14 @@ function blocks.subhead(text, before)
     return { kind = "text", size = "m", bold = true, text = text, before = before, keep_next = true }
 end
 
+-- entries is a list of { name, label, disabled }. The id of a tab is the prefix followed by its name.
+function blocks.tabs(prefix, entries, selected)
+    local items = {}
+    for index, entry in ipairs(entries) do
+        items[index] = { id = prefix .. entry.name, label = entry.label, selected = entry.name == selected,
+            disabled = entry.disabled }
+    end
+    return { kind = "tabs", items = items }
+end
+
 return blocks
