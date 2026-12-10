@@ -236,8 +236,9 @@ function Game:close_table(run)
     local result = run:close()
     local left = career.leave(self.doc.career, run.venue.id, result.chips, result.hands)
     local last = {
-        venue_id = run.venue.id, bought_in = run.bought_in, hands = result.hands, placement = result.placement,
-        players = result.players, backer_share = result.backer_share, backer = result.backer,
+        venue_id = run.venue.id, run_id = run.run_id, bought_in = run.bought_in,
+        hands = result.hands, placement = result.placement, players = result.players,
+        backer_share = result.backer_share, backer = result.backer,
         chips = run.venue.kind == "tournament" and result.prize or result.chips,
         forfeited = run.venue.kind == "tournament" and result.placement == nil,
         reputation_gain = left.reputation - (run.reputation_at_sit or left.reputation),

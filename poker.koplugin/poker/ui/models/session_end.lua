@@ -7,7 +7,7 @@ local session_end = {}
 
 local RESULT_GAP = 0
 local FACTS_GAP = 0
-local ACTION_GAP = 4
+local REVIEW_WEIGHT = 1.5
 
 function session_end.initial()
     return {}
@@ -85,6 +85,9 @@ end
 local function facts_of(t, data)
     local facts = common.is_tournament(data.venue) and tournament_facts(t, data) or cash_facts(t, data)
     if not has_backer(data) then facts[#facts + 1] = hands_fact(t, data) end
+    if data.reputation_gain and data.reputation_gain > 0 then
+        facts[#facts + 1] = fact(t("ui.session.reputation"), "+" .. data.reputation_gain)
+    end
     facts[#facts + 1] = fact(t("ui.session.bankroll"), common.money(data.bankroll))
     facts[1].before = FACTS_GAP
     return facts
@@ -117,16 +120,10 @@ local function extreme(hands, better)
     return pick
 end
 
-local function hand_subtitle(t, hand)
-    local texts = {}
-    for index, card in ipairs(hand.hero or {}) do texts[index] = format.card_text(card) end
-    local cards = table.concat(texts, " ")
-    if not hand.hero_hand then return cards ~= "" and cards or t("ui.history.hand", { n = hand.hand_number }) end
-    return t("ui.session.hand_line", { cards = cards, name = t("ui.hand_name." .. hand.hero_hand) })
-end
-
 local function highlight(t, label_key, hand)
-    return { kind = "chevron_row", title = t(label_key), subtitle = hand_subtitle(t, hand),
+    local name = hand.hero_hand and t("ui.hand_name." .. hand.hero_hand)
+    return { kind = "chevron_row", title = t(label_key), cards = hand.hero,
+        subtitle = name or t("ui.history.hand", { n = hand.hand_number }),
         value = common.signed_money(hand.net), go = common.go("hand", { id = hand.id }) }
 end
 
@@ -145,10 +142,6 @@ local function blocks_of(t, data)
     if #hands > 0 then blocks[#blocks + 1] = chart_block(t, hands) end
     for _, block in ipairs(facts_of(t, data)) do blocks[#blocks + 1] = block end
     for _, block in ipairs(highlights_of(t, hands)) do blocks[#blocks + 1] = block end
-    if #hands > 0 then
-        blocks[#blocks + 1] = { kind = "button", label = t("ui.session.review"), style = "outline",
-            go = common.go("history"), before = ACTION_GAP }
-    end
     return blocks
 end
 
@@ -157,14 +150,17 @@ local function next_screen(data)
     return data.stake_offered and "stake" or "home"
 end
 
-function session_end.page(_, data, t)
+local function footer_of(t, data)
     local see_offer = data.stake_offered and not data.over
-    return {
-        id = "session_end",
-        blocks = blocks_of(t, data),
-        footer = { { label = t(see_offer and "ui.session.see_offer" or "ui.session.continue"), style = "filled",
-            go = { reset = next_screen(data) } } },
-    }
+    local main = { label = t(see_offer and "ui.session.see_offer" or "ui.session.continue"), style = "filled",
+        go = { reset = next_screen(data) } }
+    if #hands_of(data) == 0 then return { main } end
+    return { { label = t("ui.session.review"), style = "outline", weight = REVIEW_WEIGHT,
+        go = common.go("history") }, main }
+end
+
+function session_end.page(_, data, t)
+    return { id = "session_end", blocks = blocks_of(t, data), footer = footer_of(t, data) }
 end
 
 return session_end
