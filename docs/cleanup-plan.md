@@ -186,3 +186,13 @@ A second review of the whole branch after round 1, then fixes. Each reviewer get
 - [x] Z3 A first launch no longer fails when the settings file cannot be written.
 - [x] Z4 `Game:new_career` saves the career before it wipes the history.
 - [x] Z5 When the save that closes a table fails, the app stays at the table with a warning and no old result.
+
+## Final review
+
+- [x] 1 A power cut cannot reset the career. Every fsynced career save also leaves `career_synced`, and `load_career` restores it when the main file is missing, empty or broken. Hero actions stay unsynced.
+- [x] 2 A recovered paid tournament passes the day like a normal close, so the entry cannot be bought twice in one day.
+- [x] 3 A failed settle save sets `unsaved`, so the next suspend flush writes it again.
+- [x] 4 The rivals timer keeps the handle of `tickAfterNext`, unschedules both, and does nothing on a closed table or a second run.
+- [x] 5 `game.new` fails fast with a clear error when `deps.clock` is missing.
+- [x] 6 A failed save on leave shows the table again, so no button is dead.
+- [x] 7 `spec/ui/table_refresh_spec.lua` checks that every changed zone lies inside a dirty region, over all zone subsets and random rectangles, and keeps the 2-region cap.
