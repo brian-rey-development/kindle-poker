@@ -211,6 +211,18 @@ The EV of calling is `equity × (pot + bet) − (1 − equity) × bet`. The EV o
 
 The history is a ring buffer with the last 500 hands as compact event lists. You can see each hand as a summary or replay it step by step.
 
+The History screen groups the hands by game, so you can see how each visit to a table went without adding up single hands. It lists the latest 40 games with their venue, day, number of hands and money won or lost. A tournament shows the word "Tournament" instead of an amount, because its hands win chips and their sum is not what you take home.
+
+`ui/gateway/summaries.lua` builds the games from the saved hand rows, so nothing extra is stored. Consecutive hands with the same `run_id` and venue form one game, and older hands without a `run_id` also split by day.
+
+| Entry point | Hands listed |
+|---|---|
+| A game on the History screen | All the hands of that game, so they match its total |
+| "All recorded hands" on the History screen | The newest 60 that pass the selected filter |
+| "Hands at this table" in the table menu | All the hands of the current game |
+
+The table menu opens the list over the table and the opponents wait until you close it, so you miss no action. Before the first hand ends, the list says that no hands have finished yet.
+
 The statistics come from the history.
 
 - Hands played.

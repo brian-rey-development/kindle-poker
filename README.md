@@ -22,7 +22,7 @@ You start with $200 at a chess club table. From there you work your way through 
     <td align="center">Hand review</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/history.png" alt="Hand history"></td>
+    <td><img src="docs/screenshots/history.png" alt="History by game"></td>
     <td><img src="docs/screenshots/player.png" alt="Opponent profile"></td>
     <td><img src="docs/screenshots/venue.png" alt="Poker venue"></td>
   </tr>
@@ -56,7 +56,9 @@ An optional coach explains the math behind your decisions without playing the ha
 | Expected value | Whether a decision is likely to make money |
 | Hand review | How good your decisions were, after the hand ends |
 
-Every hand is recorded and you can replay it street by street. You can filter your history by wins, big losses, questionable decisions or bookmarked hands.
+Every hand is recorded and you can replay it street by street. The History screen groups your hands by game and shows the money you won or lost in each cash game. You can filter your history by wins, big losses, questionable decisions or bookmarked hands.
+
+While you play, the table menu lists the hands of your current table, so you can review one without leaving your seat.
 
 ## Poker Academy
 
