@@ -352,7 +352,7 @@ run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_revi
 
 `play/game.lua` is the facade and splits the work between these modules. `play/settings.lua` saves preferences and drills, `play/hand_history.lua` the history and the bookmarks, `play/hall.lua` the hall of fame and `play/academy_record.lua` the academy progress. `play/store.lua` reads and writes the files and `play/documents.lua` validates them. `career/state.valid` validates the shape of the career. Methods that save return `true` or `nil, err`.
 
-Files have `version = 1`, except `career` with `version = 2`. The game ignores an unknown version or a damaged file and continues with default values. A career that cannot be read is copied to `career_bad` and replaced with `career_synced`, the copy from the last save with fsync. If that copy does not work either, a new career starts.
+Files have `version = 1`, except `career` with `version = 2`. The game ignores an unknown version or a damaged file and continues with default values. A career that cannot be read is copied to `career_bad` and replaced with `career_synced`, the copy from the last save with fsync. The save that ends a hand makes that copy after the result is on the screen (`game:pay_copy()`), and always before a save without fsync replaces the file. If that copy does not work either, a new career starts.
 
 | File | Contents |
 |---|---|

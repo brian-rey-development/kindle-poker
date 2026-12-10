@@ -167,6 +167,8 @@ function History:find(id)
             return record
         end
     end
+    -- A row may still list the hand its file lost, so the rows are built again from what the file holds.
+    history_index.forget(self.backend, index, index)
 end
 
 function History:reset()
