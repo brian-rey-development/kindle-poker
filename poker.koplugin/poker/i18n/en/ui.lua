@@ -173,7 +173,7 @@ return {
     ["ui.observed.pfr"] = "Raises preflop (PFR)",
     ["ui.observed.af"] = "Aggression",
     ["ui.observed.wtsd"] = "Reaches showdown (WTSD)",
-    ["ui.observed.none"] = "You have not played a hand against this player yet.",
+    ["ui.observed.none"] = "You have not played a hand against this opponent yet.",
     ["ui.observed.small"] = "Few hands to go on. Take it as a hint.",
     ["ui.character.record"] = "Your record against this player",
     ["ui.character.hands"] = "Hands played",

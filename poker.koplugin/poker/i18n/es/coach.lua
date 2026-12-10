@@ -80,9 +80,9 @@ return {
         .. "mano al azar?",
     ["coach.drill.equity_guess.explain"] = "Con {hand} ganás el {equity}% de las veces contra una mano al azar.",
 
-    ["coach.drill.bucket.b1"] = "Menos de 25%",
-    ["coach.drill.bucket.b2"] = "Entre 25% y 40%",
-    ["coach.drill.bucket.b3"] = "Entre 40% y 55%",
-    ["coach.drill.bucket.b4"] = "Entre 55% y 70%",
-    ["coach.drill.bucket.b5"] = "Más de 70%",
+    ["coach.drill.bucket.b1"] = "Menos del 25%",
+    ["coach.drill.bucket.b2"] = "Entre el 25% y el 40%",
+    ["coach.drill.bucket.b3"] = "Entre el 40% y el 55%",
+    ["coach.drill.bucket.b4"] = "Entre el 55% y el 70%",
+    ["coach.drill.bucket.b5"] = "Más del 70%",
 }
