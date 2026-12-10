@@ -54,6 +54,21 @@ local function measure_all(canvas, l, page)
     return items
 end
 
+-- Measuring wraps every text of the page, and turning a page or repainting changes none of it. A page
+-- model is rebuilt whenever its data or state changes, so the model itself is the cache key.
+local measured = setmetatable({}, { __mode = "k" })
+
+local function measurements(canvas, l, page)
+    local cached = measured[page]
+    if cached and cached.layout == l then return cached end
+    cached = {
+        layout = l, items = measure_all(canvas, l, page),
+        dock_h = page.dock and blocks.dock.measure(canvas, l, page.dock, l.content_width) or 0,
+    }
+    measured[page] = cached
+    return cached
+end
+
 local function stacked_height(items, from)
     local total = 0
     for index = from, #items do total = total + items[index].h + items[index].before end
@@ -160,9 +175,8 @@ local function chrome_of(l, page, zone, labels, index, count)
 end
 
 function page_layout.arrange(canvas, l, page, index, labels)
-    local items = measure_all(canvas, l, page)
-    local dock_h = page.dock and blocks.dock.measure(canvas, l, page.dock, l.content_width) or 0
-    local pages, zone = split_pages(l, items, page, dock_h)
+    local measure = measurements(canvas, l, page)
+    local pages, zone = split_pages(l, measure.items, page, measure.dock_h)
     local current = math.max(FIRST_PAGE, math.min(index or FIRST_PAGE, #pages))
     local placed = place(pages[current], zone.body, #pages == 1)
     if zone.dock then placed[#placed + 1] = { block = page.dock, handler = blocks.dock, rect = zone.dock } end

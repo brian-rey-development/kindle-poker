@@ -53,6 +53,22 @@ describe("navigator", function()
         assert.are.equal(last.pages - 1, arrange(nav).index)
     end)
 
+    it("measures a page once while only the page index changes, and again when the state changes", function()
+        local nav = open("library")
+        local l, canvas, measures = page_layout.compute(SCREEN), svg_canvas.new(SCREEN.width, SCREEN.height), 0
+        local measure = canvas.measure
+        canvas.measure = function(...) measures = measures + 1 return measure(...) end
+        nav:arrange(canvas, l)
+        local first = measures
+        assert.is_true(first > 0)
+        nav:tap({ id = "page_next" })
+        nav:arrange(canvas, l)
+        assert.are.equal(first, measures)
+        nav:set_state(nav:frame().state)
+        nav:arrange(canvas, l)
+        assert.is_true(measures > first)
+    end)
+
     it("changes the buy-in in place and sits down by leaving with the choice", function()
         local nav = open("venue", { venue_id = "central_club" })
         local before = nav:frame().state.amount

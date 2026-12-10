@@ -13,6 +13,7 @@ local REGULAR_FONT = "noto/NotoSans-Regular.ttf"
 local SUIT_FALLBACK_LETTERS = { [0] = "C", [1] = "D", [2] = "H", [3] = "S" }
 local SIZE_PROBE = 1000
 local MAX_CACHED_WIDGETS = 400
+local MAX_CACHED_WIDTHS = 4000
 local MEASURE_INK = 0
 
 local Canvas = {}
@@ -21,6 +22,8 @@ Canvas.__index = Canvas
 local colors = {}
 local widgets = {}
 local widget_count = 0
+local widths = { [true] = {}, [false] = {} }
+local width_count = 0
 
 local function color_of(ink)
     if not colors[ink] then colors[ink] = Blitbuffer.Color8(ink) end
@@ -32,16 +35,21 @@ local function face_of(bold, size)
     return Font:getFace(name, size * SIZE_PROBE / Device.screen:scaleBySize(SIZE_PROBE))
 end
 
-function ko_canvas.clear_cache()
+local function free_widgets()
     for _, widget in pairs(widgets) do widget:free() end
     widgets, widget_count = {}, 0
+end
+
+function ko_canvas.clear_cache()
+    free_widgets()
+    widths, width_count = { [true] = {}, [false] = {} }, 0
 end
 
 local function widget_of(text, size, bold, shade, max_width)
     local key = table.concat({ text, size, tostring(bold), shade, max_width or 0 }, "|")
     local cached = widgets[key]
     if cached then return cached end
-    if widget_count >= MAX_CACHED_WIDGETS then ko_canvas.clear_cache() end
+    if widget_count >= MAX_CACHED_WIDGETS then free_widgets() end
     local widget = TextWidget:new{
         text = text, face = face_of(bold, size), fgcolor = color_of(shade), max_width = max_width, padding = 0,
     }
@@ -49,8 +57,33 @@ local function widget_of(text, size, bold, shade, max_width)
     return widget
 end
 
+local function measured_width(text, size, bold)
+    local widget = TextWidget:new{
+        text = text, face = face_of(bold, size), fgcolor = color_of(MEASURE_INK), padding = 0,
+    }
+    local width = widget:getWidth()
+    widget:free()
+    return width
+end
+
+-- Text is measured far more often than it is drawn, so widths are kept as plain numbers and never keep a
+-- widget alive. Paint widgets stay cached untouched when this cache is reset.
 function Canvas.measure(_, text, size, bold)
-    return widget_of(text, size, bold, MEASURE_INK):getWidth()
+    local style = bold and true or false
+    local by_size = widths[style][size]
+    if not by_size then
+        by_size = {}
+        widths[style][size] = by_size
+    end
+    local width = by_size[text]
+    if width then return width end
+    if width_count >= MAX_CACHED_WIDTHS then
+        widths, width_count = { [true] = {}, [false] = {} }, 0
+        return Canvas.measure(nil, text, size, bold)
+    end
+    width = measured_width(text, size, bold)
+    by_size[text], width_count = width, width_count + 1
+    return width
 end
 
 function Canvas:fill(box, ink)
