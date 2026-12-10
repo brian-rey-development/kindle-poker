@@ -19,21 +19,24 @@ local function select_item(_, item)
     return true
 end
 
-function list_screen.show(options)
-    local menu = Menu:new{
+local function build_menu(options)
+    return Menu:new{
         title = options.title,
         item_table = rows_of(options.items, options.empty_text),
         covers_fullscreen = true,
         is_borderless = true,
         is_popout = false,
         title_bar_fm_style = true,
-        items_per_page = options.items_per_page or ITEMS_PER_PAGE,
+        items_per_page = ITEMS_PER_PAGE,
         onMenuSelect = select_item,
         close_callback = options.on_close,
     }
+end
+
+function list_screen.show(options)
+    local menu = build_menu(options)
     UIManager:show(menu)
     return {
-        menu = menu,
         set_items = function(items)
             menu:switchItemTable(nil, rows_of(items, options.empty_text))
         end,

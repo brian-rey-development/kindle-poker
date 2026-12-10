@@ -254,28 +254,29 @@ function layout.mini_cards(box, scale)
     end))
 end
 
+local function frame_fields(options, frame, touch_min)
+    return {
+        width = options.width, height = options.height, scale = frame.scale, left = frame.left,
+        content_width = frame.width, touch_min = touch_min, gap = scaled(BUTTON_GAP, frame.scale),
+        text = layout.text_metrics(TEXT_SIZES, frame.scale), cards = card_metrics(frame.scale), px = frame.px,
+        mini_cards = function(box) return layout.mini_cards(box, frame.scale) end,
+    }
+end
+
 function layout.compute(options)
     local count = options.opponents
     assert(count >= 1 and count <= MAX_OPPONENTS, "opponents must be 1..5")
     local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
     local sizes = flow_heights(frame.scale, options.height)
     local ys = flow_positions(sizes)
-    local bottom = bottom_block(frame, ys, sizes)
     local touch_min = layout.min_touch_px(options.dpi)
-    local header, menu, help = header_block(options.width, sizes, frame.scale, touch_min)
-    local seats, seat_parts_list = seat_layout(frame, ys, sizes, count, touch_min)
-    return {
-        width = options.width, height = options.height, scale = frame.scale,
-        left = frame.left, content_width = frame.width, touch_min = touch_min,
-        header = header, menu = menu, help = help, seats = seats, seat_parts = seat_parts_list,
-        board = board_cards(frame, ys.board),
-        pot = rect(frame.left, ys.pot, frame.width, sizes.pot), hero = hero_block(frame, ys, sizes, touch_min),
-        status = bottom.status, bar = bottom.bar, zone = bottom.zone,
-        sizing_quick = bottom.sizing_quick, sizing_controls = bottom.sizing_controls,
-        gap = scaled(BUTTON_GAP, frame.scale), text = layout.text_metrics(TEXT_SIZES, frame.scale),
-        cards = card_metrics(frame.scale), px = frame.px,
-        mini_cards = function(box) return layout.mini_cards(box, frame.scale) end,
-    }
+    local out = util.merge(frame_fields(options, frame, touch_min), bottom_block(frame, ys, sizes))
+    out.header, out.menu, out.help = header_block(options.width, sizes, frame.scale, touch_min)
+    out.seats, out.seat_parts = seat_layout(frame, ys, sizes, count, touch_min)
+    out.board = board_cards(frame, ys.board)
+    out.pot = rect(frame.left, ys.pot, frame.width, sizes.pot)
+    out.hero = hero_block(frame, ys, sizes, touch_min)
+    return out
 end
 
 return layout

@@ -153,13 +153,17 @@ local function collect_controls(l, placed, extra)
     return out
 end
 
+local function back_control(l, page)
+    local label = type(page.back) == "string" and page.back or nil
+    local rect = { x = l.left - l.px(metrics.BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
+    if page.header then rect.x = l.left + l.content_width - rect.w + l.px(metrics.BACK_OVERHANG) end
+    return { id = "back", go = { back = true }, label = label, rect = rect }
+end
+
 local function chrome_of(l, page, zone, labels, index, count)
     local chrome, extra = { labels = labels }, {}
     if page.back then
-        local label = type(page.back) == "string" and page.back or nil
-        local rect = { x = l.left - l.px(metrics.BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
-        if page.header then rect.x = l.left + l.content_width - rect.w + l.px(metrics.BACK_OVERHANG) end
-        chrome.back = { id = "back", go = { back = true }, label = label, rect = rect }
+        chrome.back = back_control(l, page)
         chrome.title = page.header and page.header.title
         extra[#extra + 1] = chrome.back
     end
