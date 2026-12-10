@@ -119,7 +119,7 @@ function career.rest(current)
     return career.pass_day(current)
 end
 
-local function cheapest_buy_in(current)
+function career.cheapest_buy_in(current)
     local cheapest
     for _, venue in ipairs(venues.all()) do
         local is_open = current.unlocked_venues[venue.id]
@@ -162,7 +162,7 @@ function career.check_over(current)
     if current.over then
         return current, true, {}
     end
-    if current.seated or current.stake or current.bankroll >= cheapest_buy_in(current) then
+    if current.seated or current.stake or current.bankroll >= career.cheapest_buy_in(current) then
         return current, false, {}
     end
     local offer = staking.offer(current)
