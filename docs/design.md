@@ -273,7 +273,7 @@ The interface has to look designed for this Kindle, never mass-produced. You can
 - **What just happened is always in view.** The last action of each opponent stays written next to their seat until the next street, so nobody misses a raise because the screen changed.
 - **Nothing is lost to one tap.** Folding when you can check for free asks for confirmation, and so does going all-in. No other action asks for it.
 - **The secondary screens are calm.** The history and the statistics use plain KOReader lists with readable text, without charts that e-ink shows badly. The only exception is a line of cumulative winnings in the statistics.
-- **It is tested on the device.** Each screen is reviewed with screenshots from the real Kindle before it counts as done.
+- **It is tested on the device.** The goal is to review each screen on a real Kindle before it counts as done. The academy screens have only been checked in SVG previews and specs so far.
 
 ## Quality
 

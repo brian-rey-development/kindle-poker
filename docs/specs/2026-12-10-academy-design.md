@@ -294,15 +294,3 @@ The `first_hand` family follows one hand street by street, so it appears only in
 The plugin also generates `pot_odds`, `preflop_open` and `equity_guess` on the Kindle, because `poker/academy/live.lua` turns those coach drills into exercises with the same shape as the dataset. They have no fixed `id`, so a missed one never enters the review queue.
 
 The data is ready when tests confirm that every answer matches the evaluator or the engine, every card named is in the scene and every key exists in both languages. `spec/academy/data_spec.lua` and `data_numbers_spec.lua` recompute the answers of every dataset family except `deck`, `ranking` and `first_hand`.
-
-## Work split
-
-Two branches build the academy in parallel, and neither one edits the files of the other.
-
-| | Data (branch `feat/academy-data`) | Core (branch `feat/poker-academy`) |
-|---|---|---|
-| First | Generator and 300 exercises | Dataset reader and puzzle screen |
-| Then | The 8 lessons of module 01 | Progress, rating, mistake review, lessons |
-| Own files | `tools/academy/`, `poker/academy/data/`, `poker/i18n/{es,en}/ex.lua` and `lesson.lua`, the `PREFIXES` line in `i18n/init.lua`, `spec/academy/data_spec.lua` | `poker/academy/*.lua`, `poker/ui/`, `poker/i18n/{es,en}/ui.lua`, the rest of `spec/` |
-
-Core tests with a few sample exercises in `spec/support/` until the dataset arrives. Core also adds the `academy` layer to `spec/architecture_spec.lua`.

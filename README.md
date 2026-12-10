@@ -8,7 +8,7 @@ Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
 ![Kindle Poker](docs/cover.png)
 
-**100 opponents · 20 venues · 6 career stages · 29 poker lessons · English and Spanish · Offline play**
+**100 opponents · 20 venues · 6 career stages · 29 poker lessons · 1,400 exercises · English and Spanish · Offline play**
 
 ## Screenshots
 
