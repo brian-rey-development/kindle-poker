@@ -34,9 +34,16 @@ function TableApp:guarded(step)
     return ok
 end
 
+-- tickAfterNext returns a wrapper that is queued before the timer itself, so both have to be unscheduled.
+function TableApp:unschedule_timer()
+    UIManager:unschedule(self.timer)
+    if self.timer_handle then UIManager:unschedule(self.timer_handle) end
+    self.timer_handle = nil
+end
+
 function TableApp:cancel_timer()
     if not self.timer then return end
-    UIManager:unschedule(self.timer)
+    self:unschedule_timer()
     self.timer, self.timer_waiting = nil, false
 end
 
@@ -68,18 +75,21 @@ end
 
 function TableApp:schedule_rivals(frame)
     if not rivals_to_move(frame) then return end
-    self.timer = function()
-        self.timer = nil
+    local timer
+    timer = function()
+        if not self.alive or self.timer ~= timer then return end
+        self.timer, self.timer_handle = nil, nil
         self:guarded(function() self:advance() end)
     end
+    self.timer = timer
     if self.screen.asleep then
         self.timer_waiting = true
         return
     end
     if self.preferences.pause then
-        UIManager:scheduleIn(PAUSE_SECONDS, self.timer)
+        UIManager:scheduleIn(PAUSE_SECONDS, timer)
     else
-        UIManager:tickAfterNext(self.timer)
+        self.timer_handle = UIManager:tickAfterNext(timer)
     end
 end
 
@@ -146,7 +156,7 @@ end
 function TableApp:suspend_timer()
     self:guarded(function() self.source:flush() end)
     if not self.timer then return end
-    UIManager:unschedule(self.timer)
+    self:unschedule_timer()
     self.timer_waiting = true
 end
 
