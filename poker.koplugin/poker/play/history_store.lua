@@ -77,20 +77,23 @@ function History:remove_shard(index)
     end
 end
 
-function History:save_meta()
-    return guarded_save(self.backend, META_NAME,
-        { version = VERSION, first = self.first, last = self.last, size = self.size })
+function History:save_meta(first, last)
+    return guarded_save(self.backend, META_NAME, { version = VERSION, first = first, last = last, size = self.size })
 end
 
+-- Memory and old files change only after the index is on disk.
 function History:open_shard(index)
-    self.tail, self.last = {}, index
-    self.first = self.first or index
-    while self.last - self.first >= self:max_shards() do
-        self:remove_shard(self.first)
-        self.first = self.first + 1
+    local first = self.first or index
+    local kept = math.max(first, index - self:max_shards() + 1)
+    local saved, err = self:save_meta(kept, index)
+    if not saved then
+        return nil, err
     end
-    self.all = nil
-    return self:save_meta()
+    for dropped = first, kept - 1 do
+        self:remove_shard(dropped)
+    end
+    self.first, self.last, self.tail, self.all = kept, index, {}, nil
+    return true
 end
 
 function History:append(record)
@@ -100,7 +103,10 @@ function History:append(record)
     end
     local index = self:shard_of(record.id)
     if index ~= self.last then
-        self:open_shard(index)
+        local opened, err = self:open_shard(index)
+        if not opened then
+            return nil, err
+        end
     end
     self.tail[#self.tail + 1] = record
     if self.all then

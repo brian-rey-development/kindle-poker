@@ -134,6 +134,20 @@ describe("the history ring", function()
         assert.is_nil(store:find(900))
     end)
 
+    it("stays as it was when the index of a new shard cannot be written", function()
+        local backend = memory_storage.new()
+        local store = filled(backend, SHARD_SIZE)
+        local save = backend.save
+        backend.save = function(name, ...)
+            if name == "history" then return nil, { code = "write_failed" } end
+            return save(name, ...)
+        end
+        local saved, err = store:append(record(SHARD_SIZE + 1))
+        assert.is_nil(saved)
+        assert.are.equal("write_failed", err.code)
+        assert.are.equal(SHARD_SIZE, #store:records())
+    end)
+
     it("starts empty after a reset and removes every file", function()
         local backend = memory_storage.new()
         local store = filled(backend, 25)
