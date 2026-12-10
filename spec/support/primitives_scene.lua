@@ -17,12 +17,6 @@ local function ratio_bars()
     }
 end
 
-local function split_bar()
-    return { kind = "split_bar", before = 8,
-        left = { label = "Para vos", amount_text = "USD 700,00", value = 700 },
-        right = { label = "Para Rocío", amount_text = "USD 300,00", value = 300 } }
-end
-
 local function tabs()
     return {
         { kind = "tabs", before = 8, items = {
@@ -45,17 +39,9 @@ local function chevron_rows()
     }
 end
 
-local function badge_row()
-    return { kind = "badges", before = 8, items = {
-        { text = "BTN", tone = "solid" }, { text = "SB", tone = "solid" }, { text = "BB", tone = "solid" },
-        { text = "UTG", tone = "solid" }, { text = "HJ", tone = "solid" }, { text = "CO", tone = "solid" } } },
-        { kind = "badges", items = {
-            { text = "All-in", tone = "outline" }, { text = "Retirado", tone = "dim" } } }
-end
-
 local function blocks()
-    local out = { { kind = "heading", text = "Primitivas", sub = "Gráfico, barras, pestañas, filas y chips" }, chart() }
-    local groups = { ratio_bars(), { split_bar() }, tabs(), chevron_rows(), { badge_row() } }
+    local out = { { kind = "heading", text = "Primitivas", sub = "Gráfico, barras, pestañas y filas" }, chart() }
+    local groups = { ratio_bars(), tabs(), chevron_rows() }
     for _, group in ipairs(groups) do
         for _, block in ipairs(group) do out[#out + 1] = block end
     end

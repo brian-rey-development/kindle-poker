@@ -1,7 +1,5 @@
-local cards = require("poker/ui/draw/cards")
 local glyphs = require("poker/ui/draw/glyphs")
 local ink = require("poker/ui/draw/ink")
-local layout = require("poker/ui/layout")
 local util = require("poker/ui/draw/blocks/util")
 
 local list = {}
@@ -16,14 +14,6 @@ local LOCK_SIZE = 24
 local LOCK_GAP = 12
 local THUMB_SIZE = 56
 local THUMB_GAP = 14
-local HAND_ROW = 84
-local CARD_GAP = 14
-local MINI_GAP = 4
-local DOCK_ROW = 64
-local DOCK_COLUMNS = 3
-local DOCK_LINES = 2
-local DOCK_PAD = 8
-local RULE_HEIGHT = 16
 
 local function control_of(_, block, rect)
     if block.disabled or not (block.go or block.id) then return nil end
@@ -97,119 +87,6 @@ end
 
 row.controls = control_of
 
-local hand_row = {}
-
-function hand_row.measure(_, l)
-    return util.min_height(l, HAND_ROW)
-end
-
-local function card_boxes(l, count, x, y)
-    local m = l.cards.mini
-    local out = {}
-    for index = 1, count do
-        out[index] = { x = x + (index - 1) * (m.w + l.px(MINI_GAP)), y = y, w = m.w, h = m.h }
-    end
-    return out
-end
-
-local function paint_hand(canvas, l, block, rect)
-    local m = l.cards.mini
-    local y = rect.y + math.floor((rect.h - m.h) / 2)
-    local hero_w = #block.hero * (m.w + l.px(MINI_GAP)) - l.px(MINI_GAP)
-    local slots = block.slots or #block.board
-    cards.row(canvas, block.hero, card_boxes(l, #block.hero, rect.x, y), m)
-    cards.row(canvas, block.board, card_boxes(l, slots, rect.x + hero_w + l.px(CARD_GAP), y), m)
-end
-
-function hand_row.paint(canvas, l, block, rect)
-    paint_hand(canvas, l, block, rect)
-    local half = math.floor(rect.h / 2)
-    util.put(canvas, block.net_text, { x = rect.x + math.floor(rect.w / 2), w = math.floor(rect.w / 2), align = "right",
-        size = l.text.m, bold = true, baseline = util.baseline(rect.y + l.px(6), half, l.text.m) })
-    util.put(canvas, block.detail, { x = rect.x + math.floor(rect.w / 2), w = math.floor(rect.w / 2),
-        align = "right", size = l.text.s, ink = "dark", baseline = util.baseline(rect.y + half - l.px(2), half,
-            l.text.s) })
-    util.hairline(canvas, l, rect.x, rect.y + rect.h - 1, rect.w)
-end
-
-hand_row.controls = control_of
-
-local hand_cards = {}
-
-function hand_cards.measure(_, l)
-    return l.cards.mini.h + l.px(CARD_GAP)
-end
-
-function hand_cards.paint(canvas, l, block, rect)
-    paint_hand(canvas, l, block, rect)
-end
-
-local dock = {}
-
-local function dock_rows(block)
-    return math.ceil(#block.items / (block.columns or DOCK_COLUMNS))
-end
-
-function dock.measure(_, l, block)
-    return dock_rows(block) * util.min_height(l, DOCK_ROW)
-end
-
-local function dock_cells(l, block, rect)
-    local columns = block.columns or DOCK_COLUMNS
-    local cell_h = util.min_height(l, DOCK_ROW)
-    local widths = layout.row({ x = rect.x, y = 0, w = rect.w, h = cell_h }, block.weights or { 1, 1, 1 }, 0)
-    local out = {}
-    for index, item in ipairs(block.items) do
-        local col, line = (index - 1) % columns, math.floor((index - 1) / columns)
-        out[index] = { item = item, rect = { x = widths[col + 1].x, y = rect.y + line * cell_h, w = widths[col + 1].w,
-            h = cell_h } }
-    end
-    return out
-end
-
-function dock.paint(canvas, l, block, rect)
-    util.hairline(canvas, l, rect.x, rect.y, rect.w)
-    local size, pad = l.text.m, l.px(DOCK_PAD)
-    local line_h = util.line_height(size)
-    for _, cell in ipairs(dock_cells(l, block, rect)) do
-        local box = { x = cell.rect.x + pad, w = cell.rect.w - 2 * pad }
-        local lines = util.wrap(canvas, cell.item.label, size, false, box.w, DOCK_LINES)
-        box.y = cell.rect.y + math.floor((cell.rect.h - #lines * line_h) / 2)
-        util.paint_lines(canvas, lines, box, { line_h = line_h, size = size, align = "center" })
-    end
-end
-
-function dock.controls(l, block, rect)
-    local out = {}
-    for _, cell in ipairs(dock_cells(l, block, rect)) do
-        out[#out + 1] = { id = cell.item.id, go = cell.item.go, rect = cell.rect }
-    end
-    return out
-end
-
-local gap = {}
-
-function gap.measure(_, l, block)
-    return l.px(block.h)
-end
-
-function gap.paint() end
-
-local rule = {}
-
-function rule.measure(_, l)
-    return l.px(RULE_HEIGHT)
-end
-
-function rule.paint(canvas, l, _, rect)
-    util.hairline(canvas, l, rect.x, rect.y + math.floor(rect.h / 2), rect.w)
-end
-
 list.row = row
-list.hand_row = hand_row
-list.hand_cards = hand_cards
-list.dock = dock
-list.gap = gap
-list.rule = rule
 
 return list

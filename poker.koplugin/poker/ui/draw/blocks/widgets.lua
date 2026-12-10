@@ -12,11 +12,6 @@ local TRACK_BORDER = 2
 local BAR_GAP = 6
 local BAR_PAD = 12
 local MIN_FILL = 0.02
-local SPLIT_TRACK = 24
-local SPLIT_GAP = 8
-local SPLIT_SEAM = 3
-local SPLIT_MIN_SHARE = 0.12
-local EVEN_SHARE = 0.5
 local TAB_HEIGHT = 56
 local TAB_BORDER = 3
 local TAB_RADIUS = 10
@@ -30,7 +25,6 @@ local CHEVRON_GAP = 14
 local SUB_LINES = 2
 local TITLE_LINES = 2
 local BADGE_GAP = 8
-local BADGE_PAD = 8
 local ROW_CARD_GAP = 4
 local ROW_CARDS_TRAIL = 12
 
@@ -72,45 +66,6 @@ function bar.paint(canvas, l, block, rect)
     local note_top = top + l.px(TRACK_HEIGHT) + l.px(BAR_GAP)
     util.put(canvas, block.note, { x = rect.x, w = rect.w, size = l.text.s, ink = "dark",
         baseline = util.baseline(note_top, util.line_height(l.text.s), l.text.s) })
-end
-
-local split_bar = {}
-
-function split_bar.measure(_, l)
-    return l.px(SPLIT_TRACK) + l.px(SPLIT_GAP) + util.line_height(l.text.s) + util.line_height(l.text.m)
-        + l.px(BAR_PAD)
-end
-
-local function left_share(block)
-    local left, right = block.left.value or 0, block.right.value or 0
-    if left + right <= 0 then return EVEN_SHARE end
-    return math.max(SPLIT_MIN_SHARE, math.min(left / (left + right), 1 - SPLIT_MIN_SHARE))
-end
-
-local function paint_split_track(canvas, l, block, rect)
-    local cut = math.floor(rect.w * left_share(block))
-    local radius = math.floor(rect.h / 2)
-    canvas:round_fill(rect, radius, ink.MID)
-    canvas:round_fill({ x = rect.x, y = rect.y, w = cut, h = rect.h }, radius, ink.BLACK)
-    local seam = l.px(SPLIT_SEAM)
-    canvas:fill({ x = rect.x + cut - math.floor(seam / 2), y = rect.y, w = seam, h = rect.h }, ink.WHITE)
-end
-
-local function paint_half(canvas, l, half, box, align, top)
-    local line_s, line_m = util.line_height(l.text.s), util.line_height(l.text.m)
-    util.put(canvas, half.label, { x = box.x, w = box.w, align = align, size = l.text.s, ink = "dark",
-        baseline = util.baseline(top, line_s, l.text.s) })
-    util.put(canvas, half.amount_text, { x = box.x, w = box.w, align = align, size = l.text.m, bold = true,
-        baseline = util.baseline(top + line_s, line_m, l.text.m) })
-end
-
-function split_bar.paint(canvas, l, block, rect)
-    local track = { x = rect.x, y = rect.y, w = rect.w, h = l.px(SPLIT_TRACK) }
-    paint_split_track(canvas, l, block, track)
-    local top = rect.y + track.h + l.px(SPLIT_GAP)
-    local half_w = math.floor(rect.w / 2)
-    paint_half(canvas, l, block.left, { x = rect.x, w = half_w }, "left", top)
-    paint_half(canvas, l, block.right, { x = rect.x + half_w, w = rect.w - half_w }, "right", top)
 end
 
 local tabs = {}
@@ -245,25 +200,8 @@ function chevron_row.controls(_, block, rect)
     return { { id = block.id, go = block.go, rect = rect } }
 end
 
-local badge_row = {}
-
-function badge_row.measure(canvas, l, block)
-    local _, h = badges.size(canvas, l, block.items[1].text)
-    return h + l.px(BADGE_PAD)
-end
-
-function badge_row.paint(canvas, l, block, rect)
-    local x = rect.x
-    for _, item in ipairs(block.items) do
-        local w = badges.draw(canvas, l, x, rect.y, item.text, item.tone)
-        x = x + w + l.px(BADGE_GAP)
-    end
-end
-
 widgets.bar = bar
-widgets.split_bar = split_bar
 widgets.tabs = tabs
 widgets.chevron_row = chevron_row
-widgets.badges = badge_row
 
 return widgets

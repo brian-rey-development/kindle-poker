@@ -9,8 +9,8 @@ local blocks = {}
 
 local MODULES = { text, list, input, media, widgets, dashboard }
 local KINDS = {
-    "heading", "text", "hero", "fact", "stat", "row", "hand_row", "hand_cards", "dock", "gap", "rule",
-    "button", "button_row", "stepper", "cards", "chart", "picture", "bar", "split_bar", "tabs", "chevron_row", "badges",
+    "heading", "text", "hero", "fact", "stat", "row",
+    "button", "button_row", "stepper", "cards", "chart", "picture", "bar", "tabs", "chevron_row",
     "pair", "amount", "line", "columns", "segments", "session", "tab_bar",
 }
 
