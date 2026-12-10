@@ -109,6 +109,12 @@ function TableScreen:show_model(model, kind)
     self:request_refresh(kind or "batch", changed)
 end
 
+function TableScreen:show_advice(model)
+    self.model = model
+    self.controls = controls.build(self.layout, self.model, self.interaction)
+    self:request_refresh("batch", { "bottom" })
+end
+
 function TableScreen:unlock()
     self.locked = false
 end

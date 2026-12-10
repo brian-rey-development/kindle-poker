@@ -213,4 +213,35 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(seated.buy_in, reopened.game:career().seated.buy_in)
         assert.is_true(reopened.game:resume_info().hand_number >= hand)
     end)
+
+    local function coached_table()
+        while ko.driver.top() do ko.driver.top():onClose() end
+        local storage = memory_storage.new()
+        assert(play_env.new_game(storage):set_preference("coach", true))
+        local live = open_app(storage)
+        sit_at_home()
+        return live, storage, ko.driver.top()
+    end
+
+    it("paints the hero's turn before the coach advice and fills the coach zone afterwards", function()
+        local _, _, window = coached_table()
+        local guard = 30
+        while not window.model.hero.to_act and guard > 0 do
+            guard = guard - 1
+            table.remove(ko.tasks, 1)()
+        end
+        assert.is_true(window.model.hero.to_act)
+        assert.is_nil(window.model.hero.coach)
+        local painted = ko.repaints
+        table.remove(ko.tasks, 1)()
+        assert.is_table(window.model.hero.coach)
+        assert.are.equal(painted + 1, ko.repaints)
+    end)
+
+    it("saves the table when the Kindle goes to sleep", function()
+        local _, storage, window = coached_table()
+        local saves = storage.saves
+        window:onSuspend()
+        assert.are.equal(saves + 1, storage.saves)
+    end)
 end)
