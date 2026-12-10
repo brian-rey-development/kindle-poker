@@ -1,3 +1,4 @@
+local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
 local typeset = require("poker/ui/draw/typeset")
@@ -5,79 +6,125 @@ local typeset = require("poker/ui/draw/typeset")
 local seats = {}
 
 local PAD = 10
-local BASELINES = { name = 25, stack = 53, action = 75 }
-local DEALER_SIZE = 26
-local DEALER_LETTER = "D"
-local NAME_GAP = 8
-local TURN_BORDER = 2
-local TURN_RADIUS = 8
+local GAP = 8
+local RADIUS = 8
+local MARKER_SIZE = 14
+local MARKER_DEPTH = 0.72
+local STYLES = {
+    active = { border = 2, edge = ink.DARK, text = ink.BLACK },
+    all_in = { border = 3, edge = ink.BLACK, text = ink.BLACK },
+    to_act = { border = 4, edge = ink.BLACK, text = ink.WHITE },
+    folded = { border = 2, edge = ink.LIGHT, text = ink.MID },
+    out = { border = 1, edge = ink.LIGHT, text = ink.MID },
+}
+local BODY_INK = { folded = ink.MID, out = ink.MID }
+local TONES = { to_act = "outline", folded = "dim", active = "solid", all_in = "solid", out = "dim" }
+local CHIP_TONES = { all_in = "solid", folded = "dim", out = "dim" }
+local SEAT_LOOK = { header = 32, name = "m", stack = "m" }
+local HERO_LOOK = { header = 36, name = "m", stack = "l" }
 
-function seats.draw_dealer(canvas, l, x, y)
-    local size = l.px(DEALER_SIZE)
-    local box = { x = x, y = y, w = size, h = size }
-    canvas:round_fill(box, math.floor(size / 2), ink.BLACK)
-    canvas:text(DEALER_LETTER, { x = x, w = size, align = "center", baseline = typeset.baseline_in(box, l.text.s),
-        size = l.text.s, bold = true, ink = ink.WHITE })
+seats.SEAT_LOOK, seats.HERO_LOOK = SEAT_LOOK, HERO_LOOK
+
+local function paint_frame(canvas, l, box, look, inverted, header_h)
+    local border, radius = l.px(look.border), l.px(RADIUS)
+    canvas:round_fill(box, radius, look.edge)
+    canvas:round_fill({ x = box.x + border, y = box.y + border, w = box.w - 2 * border, h = box.h - 2 * border },
+        math.max(radius - border, 0), ink.WHITE)
+    if not inverted then return end
+    canvas:round_fill({ x = box.x, y = box.y, w = box.w, h = 2 * radius }, radius, ink.BLACK)
+    canvas:fill({ x = box.x, y = box.y + radius, w = box.w, h = header_h - radius }, ink.BLACK)
 end
 
-local function text_ink(seat)
-    return seat.status == "folded" and ink.MID or ink.BLACK
-end
-
-local function draw_dealer_marker(canvas, l, box, seat, from_x, baseline)
-    if not seat.is_button then return end
-    local size = l.px(DEALER_SIZE)
-    local x = math.min(from_x + l.px(NAME_GAP), box.x + box.w - l.px(PAD) - size)
-    seats.draw_dealer(canvas, l, x, baseline - math.floor((typeset.cap(l.text.m) + size) / 2))
-end
-
-local function draw_name_row(canvas, l, box, seat)
-    local pad = l.px(PAD)
-    local baseline = box.y + l.px(BASELINES.name)
-    local reserved = seat.is_button and l.px(DEALER_SIZE) + l.px(NAME_GAP) or 0
-    local used = canvas:text(seat.name, { x = box.x + pad, w = box.w - 2 * pad - reserved, align = "left",
-        baseline = baseline, size = l.text.m, bold = true, ink = text_ink(seat) })
-    draw_dealer_marker(canvas, l, box, seat, box.x + pad + used, baseline)
-end
-
-local function text_width(l, box, seat)
-    local shown = seat.cards and l.mini_cards(box)[1] or nil
-    local limit = shown and shown.x - l.px(NAME_GAP) or box.x + box.w - l.px(PAD)
-    return limit - (box.x + l.px(PAD))
-end
-
-local function draw_stack_row(canvas, l, box, seat)
-    local label = seat.out_text or seat.stack_text
-    canvas:text(label, { x = box.x + l.px(PAD), w = text_width(l, box, seat), align = "left",
-        baseline = box.y + l.px(BASELINES.stack), size = l.text.m, bold = false, ink = text_ink(seat) })
-end
-
-local function action_ink(seat, action)
-    if seat.status == "folded" then return ink.MID end
-    return action.fresh and ink.BLACK or ink.DARK
-end
-
-local function draw_action_row(canvas, l, box, seat)
-    local action = seat.last_action
-    if not action then return end
-    canvas:text(action.text, { x = box.x + l.px(PAD), w = text_width(l, box, seat), align = "left",
-        baseline = box.y + l.px(BASELINES.action), size = l.text.s, bold = action.fresh,
-        ink = action_ink(seat, action) })
-end
-
-local function draw_showdown_cards(canvas, l, box, seat)
-    if not seat.cards then return end
-    cards.row(canvas, seat.cards, l.mini_cards(box), l.cards.mini)
-end
-
-function seats.draw(canvas, l, box, seat)
-    draw_name_row(canvas, l, box, seat)
-    draw_stack_row(canvas, l, box, seat)
-    draw_action_row(canvas, l, box, seat)
-    draw_showdown_cards(canvas, l, box, seat)
-    if seat.to_act then
-        canvas:frame(box, l.px(TURN_BORDER), l.px(TURN_RADIUS), ink.BLACK)
+local function draw_marker(canvas, l, x, cy)
+    local size = l.px(MARKER_SIZE)
+    local depth = math.floor(size * MARKER_DEPTH)
+    for row = 0, size - 1 do
+        local offset = math.abs(row - (size - 1) / 2) / (size / 2)
+        canvas:fill({ x = x, y = cy - math.floor(size / 2) + row, w = math.max(1, math.floor(depth * (1 - offset))),
+            h = 1 }, ink.WHITE)
     end
+    return size
+end
+
+local function right_limit(l, box, shown)
+    local limit = box.x + box.w - l.px(PAD)
+    if shown then limit = math.min(limit, l.mini_cards(box)[1].x - l.px(GAP)) end
+    return limit
+end
+
+local function draw_badge(canvas, l, band, x, model)
+    local tone = TONES[model.state]
+    local _, height = badges.size(canvas, l, model.position)
+    local used = badges.draw(canvas, l, x, band.y + math.floor((band.h - height) / 2), model.position, tone)
+    return x + used + l.px(GAP)
+end
+
+local function header_text(canvas, l, box, model, look, header_h, shown)
+    local band = { x = box.x, y = box.y, w = box.w, h = header_h }
+    local x = box.x + l.px(PAD)
+    if model.position then x = draw_badge(canvas, l, band, x, model) end
+    local turn = model.state == "to_act"
+    local right = right_limit(l, box, shown) - (turn and l.px(MARKER_SIZE) + l.px(GAP) or 0)
+    local size = l.text[look.name]
+    canvas:text(model.name, { x = x, w = right - x, align = "left", baseline = typeset.baseline_in(band, size),
+        size = size, bold = true, ink = STYLES[model.state].text })
+    if turn then
+        draw_marker(canvas, l, box.x + box.w - l.px(PAD) - l.px(MARKER_SIZE), band.y + math.floor(band.h / 2))
+    end
+end
+
+local function draw_state_chip(canvas, l, box, body, model)
+    local width, height = badges.size(canvas, l, model.state_text)
+    local x = box.x + box.w - l.px(PAD) - width
+    badges.chip(canvas, l, x, body.y + math.floor((body.h - height) / 2), model.state_text, CHIP_TONES[model.state])
+    return width + l.px(GAP)
+end
+
+local function body_text(canvas, l, box, model, look, header_h, shown)
+    local body = { x = box.x, y = box.y + header_h, w = box.w, h = box.h - header_h }
+    local chip_w = 0
+    if model.state_text and model.state ~= "out" and not shown then
+        chip_w = draw_state_chip(canvas, l, box, body, model)
+    end
+    local x = box.x + l.px(PAD)
+    local label = model.state == "out" and model.state_text or model.stack_text
+    local size = l.text[look.stack]
+    canvas:text(label, { x = x, w = right_limit(l, box, shown) - x - chip_w, align = "left",
+        baseline = typeset.baseline_in(body, size), size = size, bold = model.state ~= "out",
+        ink = BODY_INK[model.state] or ink.BLACK })
+end
+
+function seats.plate(canvas, l, box, model, look, shown)
+    local header_h = l.px(look.header)
+    paint_frame(canvas, l, box, STYLES[model.state], model.state == "to_act", header_h)
+    header_text(canvas, l, box, model, look, header_h, shown)
+    body_text(canvas, l, box, model, look, header_h, shown)
+    if shown then cards.row(canvas, shown, l.mini_cards(box), l.cards.mini) end
+end
+
+local function chip_tone(bet)
+    if bet.check or bet.folded then return "dim" end
+    return bet.fresh and "solid" or "outline"
+end
+
+local function chip_x(rect, width, toward)
+    if toward == "right" then return rect.x + rect.w - width end
+    if toward == "left" then return rect.x end
+    return rect.x + math.floor((rect.w - width) / 2)
+end
+
+function seats.bet_chip(canvas, l, rect, toward, bet)
+    if not bet then return end
+    local text = bet.text
+    if badges.size(canvas, l, text) > rect.w and bet.amount_text then text = bet.amount_text end
+    local width = badges.size(canvas, l, text)
+    badges.chip(canvas, l, chip_x(rect, width, toward), rect.y, text, chip_tone(bet))
+end
+
+function seats.draw(canvas, l, index, model)
+    local parts = l.seat_parts[index]
+    seats.plate(canvas, l, parts.box, model, SEAT_LOOK, model.cards)
+    seats.bet_chip(canvas, l, parts.bet, parts.toward, model.bet)
 end
 
 return seats

@@ -9,15 +9,20 @@ local TEXT_PAD = 8
 local LINE_GAP = 8
 local GLYPH_BAR = 4
 local GLYPH_RATIO = 0.36
+local DISABLED_TEXT = ink.MID
 
 local function edge_ink(control)
     return control.disabled and ink.LIGHT or ink.BLACK
 end
 
+local function is_filled(control)
+    return control.style == "filled" and not control.disabled
+end
+
 local function paint_body(canvas, l, control)
     local rect, radius, border = control.rect, l.px(RADIUS), l.px(BORDER)
     canvas:round_fill(rect, radius, edge_ink(control))
-    if control.style == "filled" then return end
+    if is_filled(control) then return end
     canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
         math.max(radius - border, 0), ink.WHITE)
 end
@@ -38,10 +43,17 @@ local function label_sizes(l, control)
     return l.text.l, l.text.m
 end
 
+local function fitted(canvas, text, size, smaller, width, bold)
+    if canvas:measure(text, size, bold) > width then return smaller end
+    return size
+end
+
 local function draw_label(canvas, l, control, shade)
     local rect, pad = control.rect, l.px(TEXT_PAD)
     local label_size, detail_size = label_sizes(l, control)
     local spec = { x = rect.x + pad, w = rect.w - 2 * pad, align = "center", ink = shade }
+    label_size = fitted(canvas, control.label, label_size, l.text.m, spec.w, true)
+    if control.detail then detail_size = fitted(canvas, control.detail, detail_size, l.text.s, spec.w, false) end
     if not control.detail then
         canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
             baseline = typeset.baseline_in(rect, label_size), size = label_size, bold = true })
@@ -56,7 +68,8 @@ local function draw_label(canvas, l, control, shade)
 end
 
 function buttons.draw(canvas, l, control)
-    local shade = control.style == "filled" and ink.WHITE or edge_ink(control)
+    local shade = DISABLED_TEXT
+    if not control.disabled then shade = is_filled(control) and ink.WHITE or ink.BLACK end
     paint_body(canvas, l, control)
     if control.glyph then
         draw_glyph(canvas, l, control, shade)

@@ -4,6 +4,7 @@ local controls = {}
 
 local PRIMARY_WEIGHT = 1.4
 local SECONDARY_WEIGHT = 1
+local ACTION_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT, SECONDARY_WEIGHT }
 local SIZING_WEIGHTS = { 1.3, 0.8, 2.7, 0.8 }
 local CONFIRM_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT }
 
@@ -12,15 +13,11 @@ local function style_of(primary)
 end
 
 local function action_controls(l, model)
-    local weights = {}
-    for index, button in ipairs(model.actions) do
-        weights[index] = button.primary and PRIMARY_WEIGHT or SECONDARY_WEIGHT
-    end
-    local cells = layout.row(l.bar, weights, l.gap)
+    local cells = layout.row(l.bar, ACTION_WEIGHTS, l.gap)
     local out = {}
     for index, button in ipairs(model.actions) do
         out[index] = { id = button.id, rect = cells[index], label = button.label, detail = button.detail,
-            style = style_of(button.primary), button = button }
+            style = style_of(button.primary), disabled = button.disabled, button = button }
     end
     return out
 end
@@ -73,7 +70,7 @@ end
 
 function controls.at(list, x, y)
     for _, control in ipairs(list) do
-        if layout.contains(control.rect, x, y) then return control end
+        if not control.disabled and layout.contains(control.rect, x, y) then return control end
     end
     return nil
 end

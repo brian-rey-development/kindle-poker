@@ -6,13 +6,15 @@ local MIN_TOUCH_MM = 9
 local MAX_OPPONENTS = 5
 local BOARD_SIZE = 5
 local HERO_HAND_SIZE = 2
+local LONE_SEATS = 2
 
 local MARGIN = 16
-local SEAT = { w = 272, h = 84 }
+local SEAT = { w = 272, h = 94, bet_h = 27, tab = 3 }
+local HERO_BOX_H = 98
 local CARD_GAP = 8
 local CARD_SIZES = {
-    hero = { w = 88, h = 124, rank = 58, suit = 54, pad = 9, gap = 10 },
-    board = { w = 76, h = 104, rank = 48, suit = 44, pad = 8, gap = CARD_GAP },
+    hero = { w = 92, h = 126, rank = 58, suit = 62, pad = 9, gap = 10 },
+    board = { w = 80, h = 108, rank = 46, suit = 54, pad = 8, gap = CARD_GAP },
     mini = { w = 38, h = 52, rank = 22, suit = 20, pad = 4, gap = 4 },
 }
 local TEXT_SIZES = { l = 26, m = 20, s = 16 }
@@ -28,9 +30,9 @@ local MIN_BORDER = 2
 local CARD_RADIUS_RATIO = 0.1
 
 local FLOW = {
-    { "header", 48 }, { "gap_top", 8 }, { "row_a", SEAT.h }, { "gap_rows", 8 }, { "row_b", SEAT.h },
-    { "gap_board", 10 }, { "board", CARD_SIZES.board.h }, { "gap_pot", 6 }, { "pot", 32 },
-    { "gap_seat", 8 }, { "seat_b", SEAT.h }, { "gap_hero", 8 }, { "hero", 152 },
+    { "header", 48 }, { "gap_top", 6 }, { "row_a", SEAT.h }, { "gap_rows", 4 }, { "row_b", SEAT.h },
+    { "gap_board", 6 }, { "board", CARD_SIZES.board.h }, { "gap_pot", 4 }, { "pot", 32 },
+    { "gap_seat", 4 }, { "seat_b", SEAT.h }, { "gap_hero", 6 }, { "hero", 152 },
     { "bottom", STATUS_H + BUTTON_ROW + BOTTOM_PAD },
 }
 local SLACK_GAPS = { "gap_top", "gap_rows", "gap_board", "gap_pot", "gap_seat", "gap_hero" }
@@ -106,6 +108,8 @@ local function flow_positions(sizes)
     return ys
 end
 
+local TOWARD = { TL = "right", ML = "right", TR = "left", MR = "left", TC = "center", B = "center" }
+
 local function seat_slots(frame, ys, sizes)
     local w, h = scaled(SEAT.w, frame.scale), sizes.row_a
     local left, right = frame.left, frame.left + frame.width - w
@@ -114,6 +118,20 @@ local function seat_slots(frame, ys, sizes)
         TL = rect(left, ys.row_a, w, h), TR = rect(right, ys.row_a, w, h), TC = rect(center, ys.row_a, w, h),
         ML = rect(left, ys.row_b, w, h), MR = rect(right, ys.row_b, w, h), B = rect(center, ys.seat_b, w, h),
     }
+end
+
+local function seat_parts(frame, slot, name)
+    local bet_h, tab = scaled(SEAT.bet_h, frame.scale), scaled(SEAT.tab, frame.scale)
+    local box_h = slot.h - bet_h + tab
+    local box, bet
+    if name == "B" then
+        bet = rect(slot.x, slot.y, slot.w, bet_h)
+        box = rect(slot.x, slot.y + bet_h - tab, slot.w, box_h)
+    else
+        box = rect(slot.x, slot.y, slot.w, box_h)
+        bet = rect(slot.x, slot.y + box_h - tab, slot.w, bet_h)
+    end
+    return { slot = slot, box = box, bet = bet, toward = TOWARD[name] }
 end
 
 local function card_rects(frame, kind, count, y)
@@ -133,8 +151,12 @@ local function hero_block(frame, ys, sizes)
     local y = box.y + math.floor((box.h - h) / 2)
     local cards = { rect(frame.left, y, w, h), rect(frame.left + w + gap, y, w, h) }
     local info_x = frame.left + HERO_HAND_SIZE * w + gap + scaled(MARGIN, frame.scale)
-    local info = rect(info_x, y, frame.left + frame.width - info_x, h)
-    return { rect = box, cards = cards, info = info }
+    local info_w = frame.left + frame.width - info_x
+    local info_h = scaled(HERO_BOX_H, frame.scale)
+    local info = rect(info_x, y + h - info_h, info_w, info_h)
+    local bet_h = scaled(SEAT.bet_h, frame.scale)
+    local bet = rect(info_x, info.y - bet_h + scaled(SEAT.tab, frame.scale), info_w, bet_h)
+    return { rect = box, cards = cards, info = info, bet = bet, toward = "left" }
 end
 
 local function bottom_block(frame, ys, sizes)
@@ -182,16 +204,25 @@ local function new_frame(width, height)
     }
 end
 
-local function seat_rects(frame, ys, sizes, count)
-    local slots = seat_slots(frame, ys, sizes)
-    local seats = {}
-    for index, slot in ipairs(SLOTS_BY_COUNT[count]) do seats[index] = slots[slot] end
-    return seats
+local function centered_rows(slot, ys, sizes)
+    local span = ys.row_b + sizes.row_b - ys.row_a
+    return rect(slot.x, ys.row_a + math.floor((span - slot.h) / 2), slot.w, slot.h)
 end
 
-local function header_block(width, sizes, scale)
+local function seat_layout(frame, ys, sizes, count)
+    local slots = seat_slots(frame, ys, sizes)
+    local seats, parts = {}, {}
+    for index, name in ipairs(SLOTS_BY_COUNT[count]) do
+        local slot = count <= LONE_SEATS and centered_rows(slots[name], ys, sizes) or slots[name]
+        seats[index] = slot
+        parts[index] = seat_parts(frame, slot, name)
+    end
+    return seats, parts
+end
+
+local function header_block(width, sizes, scale, touch_min)
     local menu_w = scaled(MENU_W, scale)
-    return rect(0, 0, width, sizes.header), rect(width - menu_w, 0, menu_w, sizes.header)
+    return rect(0, 0, width, sizes.header), rect(width - menu_w, 0, menu_w, math.max(sizes.header, touch_min))
 end
 
 function layout.mini_cards(box, scale)
@@ -209,11 +240,12 @@ function layout.compute(options)
     local sizes = flow_heights(frame.scale, options.height)
     local ys = flow_positions(sizes)
     local bottom = bottom_block(frame, ys, sizes)
-    local header, menu = header_block(options.width, sizes, frame.scale)
+    local header, menu = header_block(options.width, sizes, frame.scale, layout.min_touch_px(options.dpi))
+    local seats, seat_parts_list = seat_layout(frame, ys, sizes, count)
     return {
         width = options.width, height = options.height, scale = frame.scale,
         left = frame.left, content_width = frame.width, touch_min = layout.min_touch_px(options.dpi),
-        header = header, menu = menu, seats = seat_rects(frame, ys, sizes, count),
+        header = header, menu = menu, seats = seats, seat_parts = seat_parts_list,
         board = card_rects(frame, "board", BOARD_SIZE, ys.board),
         pot = rect(frame.left, ys.pot, frame.width, sizes.pot), hero = hero_block(frame, ys, sizes),
         status = bottom.status, bar = bottom.bar, zone = bottom.zone,

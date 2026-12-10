@@ -34,7 +34,7 @@ end
 
 local function draw_menu(canvas, l, control)
     canvas:text(control.label, { x = control.rect.x, w = control.rect.w - l.px(HEADER_PAD), align = "right",
-        baseline = typeset.baseline_in(control.rect, l.text.m), size = l.text.m, bold = true, ink = ink.BLACK })
+        baseline = typeset.baseline_in(l.header, l.text.m), size = l.text.m, bold = true, ink = ink.BLACK })
 end
 
 local function intersects(a, b)
@@ -75,7 +75,7 @@ end
 local function zone_painters(l, model, state)
     local list = { { "header", function(canvas) draw_header(canvas, l, model) end } }
     for index, seat in ipairs(model.seats) do
-        list[#list + 1] = { "seat:" .. index, function(canvas) seats.draw(canvas, l, l.seats[index], seat) end }
+        list[#list + 1] = { "seat:" .. index, function(canvas) seats.draw(canvas, l, index, seat) end }
     end
     list[#list + 1] = { "board", function(canvas) cards.row(canvas, model.board, l.board, l.cards.board) end }
     list[#list + 1] = { "pot", function(canvas) pot.draw(canvas, l, model) end }

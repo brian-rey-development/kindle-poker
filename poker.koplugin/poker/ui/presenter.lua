@@ -1,8 +1,15 @@
 local format = require("poker/ui/format")
+local view = require("poker/core/engine/view")
 
 local presenter = {}
 
 local HERO_SEAT = 1
+local MIN_SEATED_FOR_POSITIONS = 2
+local POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
+local STATE_TEXT_KEYS = { folded = "ui.table.folded", all_in = "ui.action.all_in", out = "ui.seat.out" }
+local BET_VERBS = { call = true, bet = true, raise = true, all_in = true }
+local SLOT_OF = { fold = 1, check = 2, call = 2, next = 2, bet = 3, raise = 3, all_in = 3 }
+local SLOT_COUNT = 3
 local SIZE_PRESETS = {
     { id = "half", numerator = 1, denominator = 2, key = "ui.size.half" },
     { id = "two_thirds", numerator = 2, denominator = 3, key = "ui.size.two_thirds" },
@@ -11,6 +18,17 @@ local SIZE_PRESETS = {
 local DEFAULT_PRESET = "two_thirds"
 local MIN_GRANULARITY = 1
 
+local function position_labels(state)
+    local button, seated = state.players[state.button], 0
+    for _, player in ipairs(state.players) do
+        if player.status ~= "out" then seated = seated + 1 end
+    end
+    if not button or button.status == "out" or seated < MIN_SEATED_FOR_POSITIONS then return {} end
+    local out = {}
+    for seat, id in pairs(view.positions(state)) do out[seat] = POSITION_LABELS[id] end
+    return out
+end
+
 local function context(session, state, settings, turn)
     local roster = {}
     for _, info in ipairs(session.roster or {}) do roster[info.seat] = info end
@@ -18,7 +36,7 @@ local function context(session, state, settings, turn)
     return {
         t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
         settings = settings, turn = turn or {}, roster = roster, hero_seat = settings.hero_seat or HERO_SEAT,
-        names = format.table_names(session.roster or {}),
+        names = format.table_names(session.roster or {}), positions = position_labels(state),
     }
 end
 
@@ -55,42 +73,57 @@ local function fresh_seats(pending)
     return set
 end
 
-local function last_action_text(ctx, event)
-    if event.type == "blind_posted" then
-        return ctx.t("ui.last.blind", { amount = ctx.fmt(event.amount) })
-    end
-    local amount = event.action == "call" and event.added or event.to
-    return ctx.t("ui.last." .. event.action, { amount = ctx.fmt(amount) })
+local function bet_verb(event)
+    if not event then return nil end
+    if event.type == "blind_posted" then return "blind" end
+    return BET_VERBS[event.action] and event.action or nil
 end
 
-local function last_action(ctx, player, event, fresh)
-    if event then
-        return { text = last_action_text(ctx, event), fresh = fresh[player.seat] == true }
+local function bet_model(ctx, player, event, fresh)
+    if is_over(ctx.state) then return nil end
+    local committed = player.committed or 0
+    if committed <= 0 then
+        if not (event and event.action == "check") then return nil end
+        return { text = ctx.t("ui.last.check"), check = true }
     end
-    if player.status == "folded" then
-        return { text = ctx.t("ui.last.fold"), fresh = false }
-    end
-    return nil
-end
-
-local function seat_model(ctx, player, by_seat, shown, fresh)
+    local verb, amount = bet_verb(event), ctx.fmt(committed)
     return {
-        seat = player.seat,
-        name = ctx.names[player.seat] or ctx.t("ui.seat.unknown"),
-        stack = player.stack,
-        stack_text = ctx.fmt(player.stack),
-        status = player.status,
-        out_text = player.status == "out" and ctx.t("ui.seat.out") or nil,
-        cards = shown[player.seat],
-        is_button = ctx.state.button == player.seat,
-        to_act = ctx.state.to_act == player.seat,
-        last_action = last_action(ctx, player, by_seat[player.seat], fresh),
+        text = verb and ctx.t("ui.last." .. verb, { amount = amount }) or amount, amount_text = amount,
+        fresh = fresh[player.seat] == true, folded = player.status == "folded",
     }
 end
 
-local function opponent_models(ctx)
-    local by_seat, shown = street_events(ctx.state.log or {})
-    local fresh = fresh_seats(ctx.turn.pending_events)
+local function seat_state(player, to_act)
+    if player.status == "out" or player.status == "folded" then return player.status end
+    if to_act then return "to_act" end
+    return player.status == "all_in" and "all_in" or "active"
+end
+
+local function state_text(ctx, state)
+    local key = STATE_TEXT_KEYS[state]
+    return key and ctx.t(key) or nil
+end
+
+local function seat_model(ctx, player, by_seat, shown, fresh)
+    local to_act = ctx.state.to_act == player.seat
+    local state = seat_state(player, to_act)
+    return {
+        seat = player.seat,
+        name = ctx.names[player.seat] or ctx.t("ui.seat.unknown"),
+        position = ctx.positions[player.seat],
+        stack = player.stack,
+        stack_text = ctx.fmt(player.stack),
+        status = player.status,
+        state = state,
+        state_text = state_text(ctx, state),
+        cards = shown[player.seat],
+        is_button = ctx.state.button == player.seat,
+        to_act = to_act,
+        bet = bet_model(ctx, player, by_seat[player.seat], fresh),
+    }
+end
+
+local function opponent_models(ctx, by_seat, shown, fresh)
     local out = {}
     for _, player in ipairs(ctx.state.players) do
         if player.seat ~= ctx.hero_seat then
@@ -160,25 +193,24 @@ local function coach_model(ctx)
     return { numbers = numbers, text = text, equity = advice.equity, pot_odds = advice.pot_odds }
 end
 
-local function committed_text(ctx, player)
-    local committed = player.committed or 0
-    if committed <= 0 then return nil end
-    return ctx.t("ui.hero.committed", { amount = ctx.fmt(committed) })
-end
-
-local function hero_model(ctx)
+local function hero_model(ctx, by_seat, fresh)
     local player = find_player(ctx.state, ctx.hero_seat)
     local info = ctx.roster[ctx.hero_seat] or {}
+    local to_act = ctx.state.to_act == ctx.hero_seat
+    local state = seat_state(player, to_act)
     return {
         seat = ctx.hero_seat,
         name = info.name or ctx.t("ui.hero.name"),
+        position = ctx.positions[ctx.hero_seat],
         cards = player.hole or {},
         stack = player.stack,
         stack_text = ctx.fmt(player.stack),
         committed = player.committed or 0,
-        committed_text = committed_text(ctx, player),
+        state = state,
+        state_text = state_text(ctx, state),
+        bet = bet_model(ctx, player, by_seat[ctx.hero_seat], fresh),
         is_button = ctx.state.button == ctx.hero_seat,
-        to_act = ctx.state.to_act == ctx.hero_seat,
+        to_act = to_act,
         coach = coach_model(ctx),
     }
 end
@@ -238,7 +270,7 @@ local function covers_call_all_in(legal, hero)
     return legal.call ~= nil and chips_to_add(legal, hero) >= hero.stack
 end
 
-local function action_buttons(ctx, hero)
+local function legal_buttons(ctx, hero)
     local legal = ctx.turn.legal
     if is_over(ctx.state) then
         local key = ctx.turn.session_over and "ui.action.finish" or "ui.action.next_hand"
@@ -251,6 +283,28 @@ local function action_buttons(ctx, hero)
         out[#out + 1] = sizing_button(ctx, legal)
     elseif legal.all_in and not covers_call_all_in(legal, hero) then
         out[#out + 1] = all_in_button(ctx, legal)
+    end
+    return out
+end
+
+local function idle_key(ctx, hero, slot)
+    local current_bet = ctx.state.current_bet or 0
+    if slot == 1 then return "ui.action.fold" end
+    if slot == 2 then return current_bet > hero.committed and "ui.action.call" or "ui.action.check" end
+    return current_bet > 0 and "ui.action.raise" or "ui.action.bet"
+end
+
+local function idle_button(ctx, hero, slot)
+    return { id = "idle", slot = slot, label = ctx.t(idle_key(ctx, hero, slot)), primary = slot == 2, disabled = true }
+end
+
+local function action_buttons(ctx, hero)
+    local filled = {}
+    for _, button in ipairs(legal_buttons(ctx, hero)) do filled[SLOT_OF[button.id]] = button end
+    local out = {}
+    for slot = 1, SLOT_COUNT do
+        out[slot] = filled[slot] or idle_button(ctx, hero, slot)
+        out[slot].slot = slot
     end
     return out
 end
@@ -364,11 +418,13 @@ end
 
 function presenter.table_model(session, state, settings, turn)
     local ctx = context(session, state, settings, turn)
-    local hero = hero_model(ctx)
+    local by_seat, shown = street_events(state.log or {})
+    local fresh = fresh_seats(ctx.turn.pending_events)
+    local hero = hero_model(ctx, by_seat, fresh)
     local pot, pot_text = pot_model(ctx)
     return {
         header = header_model(ctx),
-        seats = opponent_models(ctx),
+        seats = opponent_models(ctx, by_seat, shown, fresh),
         board = state.board,
         pot = pot,
         pot_text = pot_text,
