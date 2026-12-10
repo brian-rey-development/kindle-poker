@@ -152,7 +152,12 @@ function Run:next_hand()
         return nil, hand
     end
     self.session, self.hand = started, hand
-    save(self, nil, store.UNSYNCED)
+    -- Blinds can put a player all in, so a hand may be over as soon as it is dealt.
+    if self:hand_finished() then
+        settle_hand(self)
+    else
+        save(self, nil, store.UNSYNCED)
+    end
     return events
 end
 

@@ -85,8 +85,11 @@ end
 function TableApp:next_hand()
     self:guarded(function()
         if self.source:is_over() then return self:leave() end
-        local frame = self.source:next_hand()
-        if not frame then return self:leave() end
+        local frame, err = self.source:next_hand()
+        if not frame then
+            logger.warn("Poker: no next hand", err and err.code)
+            return self:recover()
+        end
         self:show(frame, "hand_start")
     end)
 end
