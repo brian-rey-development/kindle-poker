@@ -1,30 +1,16 @@
 local demo_career = require("support/demo/career")
 local demo_gateway = require("support/demo/gateway")
 local gallery = require("support/gallery")
+local png = require("support/png")
 local render = require("support/render")
 local svg_canvas = require("support/svg_canvas")
 local translator = require("support/demo/translator")
 local venue_model = require("poker/ui/models/venue")
 
 local VENUE_DIR = "poker.koplugin/poker/assets/venues/"
-local PNG_SIGNATURE = "\137PNG\r\n\26\n"
 local WIDTH = 544
 local BUDGET_BYTES = 60 * 1024
 local KINDLE = render.SCREENS[1]
-
-local function read(path)
-    local file = io.open(path, "rb")
-    if not file then return nil end
-    local data = file:read("*a")
-    file:close()
-    return data
-end
-
-local function big_endian(bytes)
-    local value = 0
-    for _, byte in ipairs(bytes) do value = value * 256 + byte end
-    return value
-end
 
 local function page_of(venue_id)
     local data = demo_gateway.new().load("venue", { venue_id = venue_id })
@@ -41,13 +27,14 @@ end
 describe("venue illustrations", function()
     it("ships a small 8-bit grayscale file of the same width for every venue", function()
         for _, venue in ipairs(demo_career.venues()) do
-            local png = read(VENUE_DIR .. venue.id .. ".png")
-            assert.is_truthy(png, venue.id)
-            assert.are.equal(PNG_SIGNATURE, png:sub(1, 8))
-            assert.are.equal(WIDTH, big_endian({ png:byte(17, 20) }), venue.id)
-            assert.are.equal(8, png:byte(25), venue.id)
-            assert.are.equal(0, png:byte(26), venue.id)
-            assert.is_true(#png < BUDGET_BYTES, venue.id)
+            local data = png.read(VENUE_DIR .. venue.id .. ".png")
+            assert.is_truthy(data, venue.id)
+            local header = png.header(data)
+            assert.is_true(header.signed, venue.id)
+            assert.are.equal(WIDTH, header.width, venue.id)
+            assert.are.equal(8, header.depth, venue.id)
+            assert.are.equal(0, header.color, venue.id)
+            assert.is_true(#data < BUDGET_BYTES, venue.id)
         end
     end)
 

@@ -1,33 +1,15 @@
 local demo_gateway = require("support/demo/gateway")
 local gallery = require("support/gallery")
 local library = require("poker/ai/library")
+local png = require("support/png")
 local render = require("support/render")
 local svg_canvas = require("support/svg_canvas")
 local translator = require("support/demo/translator")
 
 local PORTRAIT_DIR = "poker.koplugin/poker/assets/portraits/"
-local PNG_SIGNATURE = "\137PNG\r\n\26\n"
 local SIDE = 160
 local BUDGET_BYTES = 2 * 1024 * 1024
 local KINDLE = render.SCREENS[1]
-
-local function read(path)
-    local file = io.open(path, "rb")
-    if not file then return nil end
-    local data = file:read("*a")
-    file:close()
-    return data
-end
-
-local function big_endian(bytes)
-    local value = 0
-    for _, byte in ipairs(bytes) do value = value * 256 + byte end
-    return value
-end
-
-local function dimensions(png)
-    return big_endian({ png:byte(17, 20) }), big_endian({ png:byte(21, 24) })
-end
 
 describe("character portraits", function()
     it("ships small 8-bit grayscale square files named after existing characters", function()
@@ -37,14 +19,14 @@ describe("character portraits", function()
         for name in listing:lines() do
             local id = name:match("^(ch_%d+)%.png$")
             assert.is_truthy(known[id], name)
-            local png = read(PORTRAIT_DIR .. name)
-            total, count = total + #png, count + 1
-            assert.are.equal(PNG_SIGNATURE, png:sub(1, 8))
-            local width, height = dimensions(png)
-            assert.are.equal(SIDE, width, name)
-            assert.are.equal(SIDE, height, name)
-            assert.are.equal(8, png:byte(25), name)
-            assert.are.equal(0, png:byte(26), name)
+            local data = png.read(PORTRAIT_DIR .. name)
+            local header = png.header(data)
+            total, count = total + #data, count + 1
+            assert.is_true(header.signed, name)
+            assert.are.equal(SIDE, header.width, name)
+            assert.are.equal(SIDE, header.height, name)
+            assert.are.equal(8, header.depth, name)
+            assert.are.equal(0, header.color, name)
         end
         listing:close()
         assert.is_true(count > 0)
