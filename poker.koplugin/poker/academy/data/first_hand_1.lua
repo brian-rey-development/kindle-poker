@@ -2,15 +2,23 @@
 return {
     {
         id = "first_hand.1.001",
-        scene = {
-            hero = "As Kd",
-            table = {
-                hero = "btn",
-                blinds = { 5, 10 },
-                stack = 1000,
-                actions = { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } },
+        scene = { hero = "As Kd" },
+        steps = {
+            {
+                kind = "choice",
+                ask = { key = "ex.first_hand.preflop.ask" },
+                options = {
+                    { id = "a", label = { key = "ex.action.raise" } },
+                    { id = "b", label = { key = "ex.action.fold" }, mistake = "applying" },
+                },
+                answer = "a",
+                explain = { key = "ex.first_hand.preflop.explain.a" },
             },
         },
+    },
+    {
+        id = "first_hand.1.002",
+        scene = { hero = "Qs Qh" },
         steps = {
             {
                 kind = "choice",
@@ -20,54 +28,22 @@ return {
                     { id = "b", label = { key = "ex.action.raise" } },
                 },
                 answer = "b",
-                explain = { key = "ex.first_hand.preflop.explain.a" },
-            },
-        },
-    },
-    {
-        id = "first_hand.1.002",
-        scene = {
-            hero = "Qs Qh",
-            table = {
-                hero = "btn",
-                blinds = { 5, 10 },
-                stack = 1000,
-                actions = { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } },
-            },
-        },
-        steps = {
-            {
-                kind = "choice",
-                ask = { key = "ex.first_hand.preflop.ask" },
-                options = {
-                    { id = "a", label = { key = "ex.action.raise" } },
-                    { id = "b", label = { key = "ex.action.fold" }, mistake = "applying" },
-                },
-                answer = "a",
                 explain = { key = "ex.first_hand.preflop.explain.b" },
             },
         },
     },
     {
         id = "first_hand.1.003",
-        scene = {
-            hero = "Ks Js",
-            table = {
-                hero = "btn",
-                blinds = { 5, 10 },
-                stack = 1000,
-                actions = { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } },
-            },
-        },
+        scene = { hero = "Ks Js" },
         steps = {
             {
                 kind = "choice",
                 ask = { key = "ex.first_hand.preflop.ask" },
                 options = {
-                    { id = "a", label = { key = "ex.action.raise" } },
-                    { id = "b", label = { key = "ex.action.fold" }, mistake = "applying" },
+                    { id = "a", label = { key = "ex.action.fold" }, mistake = "applying" },
+                    { id = "b", label = { key = "ex.action.raise" } },
                 },
-                answer = "a",
+                answer = "b",
                 explain = { key = "ex.first_hand.preflop.explain.c" },
             },
         },

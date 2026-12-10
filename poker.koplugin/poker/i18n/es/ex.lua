@@ -35,33 +35,26 @@ return {
     ["ex.ranking.next.full_house"] = "¿Qué mano está justo por encima de un full?",
     ["ex.ranking.next.quads"] = "¿Qué mano está justo por encima de un póker?",
     ["ex.ranking.explain.high_card"] =
-        "En carta alta, los cinco valores son distintos, no van seguidos y las cartas no son todas del "
-        .. "mismo palo. Aquí tienes un as, un rey, un nueve, un seis y un tres. Tu carta más alta es un as. "
-        .. "Carta alta está justo por debajo del par.",
+        "Aunque tu carta más alta sea un as, carta alta es la mano más débil.",
     ["ex.ranking.explain.pair"] =
-        "Un par son dos cartas del mismo valor, como dos sietes. Está justo por encima de carta alta y "
-        .. "justo por debajo del doble par.",
+        "Dos sietes forman un par, el primer paso por encima de carta alta.",
     ["ex.ranking.explain.two_pair"] =
-        "Un doble par son dos pares de distinto valor, como dos damas y dos ochos. Está justo por encima "
-        .. "del par y justo por debajo del trío.",
+        "Pon dos damas junto a dos ochos."
+        .. " Esos dos pares te dejan un paso por encima del par.",
     ["ex.ranking.explain.trips"] =
-        "Un trío son tres cartas del mismo valor, como tres nueves. Está justo por encima del doble par y "
-        .. "justo por debajo de la escalera.",
+        "Tres cartas del mismo valor forman un trío, que supera al doble par aunque este ocupe cuatro cartas.",
     ["ex.ranking.explain.straight"] =
-        "Una escalera tiene cinco valores seguidos, como del cinco al nueve aquí. Las cartas no son todas "
-        .. "del mismo palo. La escalera está justo por encima del trío y justo por debajo del color.",
+        "Imagina cinco peldaños del cinco al nueve, uno por valor."
+        .. " La escalera queda por encima del trío.",
     ["ex.ranking.explain.flush"] =
-        "Un color tiene cinco cartas del mismo palo, como el as, el rey, el nueve, el seis y el tres de "
-        .. "corazones. Está justo por encima de la escalera y justo por debajo del full.",
+        "El color pide cinco del mismo palo, así que mezclar corazones y diamantes no sirve."
+        .. " El color está por encima de la escalera.",
     ["ex.ranking.explain.full_house"] =
-        "Un full tiene tres cartas de un valor y dos de otro, como tres dieces y dos seises. Está justo "
-        .. "por encima del color y justo por debajo del póker.",
+        "El full reúne un trío y un par de otro valor en una mano que supera al color.",
     ["ex.ranking.explain.quads"] =
-        "Un póker son cuatro cartas del mismo valor, como cuatro reyes. Está justo por encima del full y "
-        .. "justo por debajo de la escalera de color.",
+        "Si tienes cuatro reyes, tienes póker. Solo te gana una escalera de color.",
     ["ex.ranking.explain.straight_flush"] =
-        "Una escalera de color tiene cinco valores seguidos del mismo palo. Del cinco al nueve de "
-        .. "corazones es un ejemplo. Está en lo más alto, justo por encima del póker.",
+        "En lo más alto está la escalera de color, con cinco cartas seguidas del mismo palo.",
 
     ["ex.first_hand.preflop.ask"] = "Todos antes de ti se retiraron. Estas son tus dos cartas. ¿Qué haces?",
     ["ex.first_hand.preflop.explain.a"] =

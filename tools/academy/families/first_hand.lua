@@ -3,7 +3,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
 local kit = require("academy/kit")
-local table_spot = require("academy/table_spot")
 
 local family = { id = "first_hand", counts = { 3, 3, 3, 3, 3 } }
 
@@ -29,12 +28,9 @@ local function option(key, mistake, params)
 end
 
 local function preflop(rng, hand)
-    local spot = table_spot.new(rng, "btn")
-    spot.blinds, spot.stack = { 5, 10 }, 1000
-    table_spot.until_hero(spot, false, {})
     local options, answer = kit.options(rng, option("ex.action.raise"), { option("ex.action.fold", "applying") })
     local explain = kit.text("ex.first_hand.preflop.explain." .. hand.id)
-    return built({ hero = hand.hero, table = spot }, "ex.first_hand.preflop.ask", options, answer, explain)
+    return built({ hero = hand.hero }, "ex.first_hand.preflop.ask", options, answer, explain)
 end
 
 local function flop(rng, hand)
