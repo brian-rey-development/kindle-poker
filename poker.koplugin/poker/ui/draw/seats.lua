@@ -10,7 +10,6 @@ local seats = {}
 
 local PAD = 10
 local GAP = 8
-local RADIUS = 8
 local MARKER_SIZE = 14
 local MARKER_DEPTH = 0.72
 local ALL_IN_BORDER = 3
@@ -33,7 +32,7 @@ local HERO_LOOK = { header = layout.HERO_HEADER, name = "m", stack = "l" }
 seats.SEAT_LOOK, seats.HERO_LOOK = SEAT_LOOK, HERO_LOOK
 
 local function paint_frame(canvas, l, box, look, inverted, header_h)
-    local border, radius = l.px(look.border), l.px(RADIUS)
+    local border, radius = l.px(look.border), l.px(metrics.RADIUS)
     util.bordered(canvas, box, radius, border, look.edge, ink.WHITE)
     if not inverted then return end
     canvas:round_fill({ x = box.x, y = box.y, w = box.w, h = 2 * radius }, radius, ink.BLACK)

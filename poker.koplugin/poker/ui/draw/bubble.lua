@@ -1,13 +1,12 @@
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
 local core_util = require("poker/core/util")
 
 local bubble = {}
 
-local BORDER = 2
-local RADIUS = 8
 local PAD = 12
 local ENTRY_GAP = 10
 local POINTER_H = 12
@@ -94,7 +93,7 @@ local function triangle(canvas, pointer, rows, half_at, shade)
 end
 
 local function draw_pointer(canvas, l, built)
-    local pointer, rows, border = built.pointer, l.px(POINTER_H), l.px(BORDER)
+    local pointer, rows, border = built.pointer, l.px(POINTER_H), l.px(metrics.BORDER)
     local half = l.px(POINTER_HALF)
     local skin = math.floor(border * POINTER_SKIN)
     triangle(canvas, pointer, rows, function(row) return math.floor(half * (row + 1) / rows) end, ink.BLACK)
@@ -122,7 +121,7 @@ local function draw_items(canvas, l, built)
 end
 
 function bubble.draw(canvas, l, built)
-    local rect, border, radius = built.rect, l.px(BORDER), l.px(RADIUS)
+    local rect, border, radius = built.rect, l.px(metrics.BORDER), l.px(metrics.RADIUS)
     util.bordered(canvas, rect, radius, border, ink.BLACK, ink.WHITE)
     draw_pointer(canvas, l, built)
     draw_items(canvas, l, built)

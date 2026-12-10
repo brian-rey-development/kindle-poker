@@ -14,7 +14,7 @@ local DIVIDER = 2
 local CARD_BORDER = 2
 local CARD_RADIUS = 4
 local CARD_PAD = 12
-local CARD_GAP = 8
+local CARD_TITLE_GAP = 8
 
 local line = {}
 
@@ -67,7 +67,7 @@ end
 function session.measure(canvas, l, block, width)
     local rows = stacked(canvas, l, block, width) and 2 or 1
     local h = util.line_height(l.text.l) + rows * util.line_height(l.text.m) + button_height(l)
-    return h + 2 * l.px(CARD_PAD) + 2 * l.px(CARD_GAP) + 2 * l.px(CARD_BORDER), { stacked = rows == 2 }
+    return h + 2 * l.px(CARD_PAD) + 2 * l.px(CARD_TITLE_GAP) + 2 * l.px(CARD_BORDER), { stacked = rows == 2 }
 end
 
 local function inner_of(l, rect)
@@ -86,7 +86,7 @@ local function paint_text_rows(canvas, l, block, prep, inner)
     local title_h, line_h = util.line_height(l.text.l), util.line_height(l.text.m)
     util.put(canvas, block.title, { x = inner.x, w = inner.w, size = l.text.l, bold = true,
         baseline = util.baseline(inner.y, title_h, l.text.l) })
-    local top = inner.y + title_h + l.px(CARD_GAP)
+    local top = inner.y + title_h + l.px(CARD_TITLE_GAP)
     util.put(canvas, block.left, { x = inner.x, w = inner.w, size = l.text.m,
         baseline = util.baseline(top, line_h, l.text.m) })
     if not block.right then return end
