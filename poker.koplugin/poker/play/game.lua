@@ -10,7 +10,6 @@ local venues = require("poker/career/venues")
 
 local game = {}
 
-local SECONDS_PER_DAY = 86400
 local SEED_MIX = 31
 local RUN_STEP = 7919
 local CLEAR = {}
@@ -27,7 +26,7 @@ local function copy_map(map)
 end
 
 local function fresh_doc(deps)
-    return { career = career.new(deps.seed()), started_at = deps.now(), runs = 0 }
+    return { career = career.new(deps.seed()), runs = 0 }
 end
 
 function game.new(deps)
@@ -63,15 +62,14 @@ function Game:career()
     return self.doc.career
 end
 
-function Game:days()
-    local elapsed = math.max(0, self.deps.now() - self.doc.started_at)
-    return math.floor(elapsed / SECONDS_PER_DAY) + 1
+function Game:day()
+    return self.doc.career.day
 end
 
 function Game:summary()
     local current = self.doc.career
     local out = career.summary(current)
-    out.busted_by, out.days = copy_map(current.busted_by), self:days()
+    out.busted_by, out.days = copy_map(current.busted_by), current.day
     return out
 end
 
@@ -187,22 +185,38 @@ function Game:resume()
     return run
 end
 
-local function returned_chips(run, result)
-    if run.venue.kind == "tournament" then
-        return venues.payout(run.venue, result.placement)
-    end
-    return result.chips
-end
-
 function Game:close_table(run)
     local result = run:close()
-    local left = career.leave(self.doc.career, run.venue.id, result.chips)
+    local left = career.leave(self.doc.career, run.venue.id, result.chips, result.hands)
     local last = {
-        venue_id = run.venue.id, bought_in = run.bought_in, chips = returned_chips(run, result),
-        hands = result.hands, placement = result.placement, players = result.players,
+        venue_id = run.venue.id, bought_in = run.bought_in, hands = result.hands, placement = result.placement,
+        players = result.players, backer_share = result.backer_share, backer = result.backer,
+        chips = run.venue.kind == "tournament" and result.prize or result.chips,
+        forfeited = run.venue.kind == "tournament" and result.placement == nil,
+        reputation_gain = left.reputation - self.doc.career.reputation,
     }
-    settle_over(self, left, last)
+    settle_over(self, (career.pass_day(left)), last)
     return last
+end
+
+function Game:rest()
+    self:update({ career = career.rest(self.doc.career) })
+end
+
+function Game:stake()
+    return self.doc.career.stake
+end
+
+function Game:accept_stake()
+    self:update({ career = career.accept_stake(self.doc.career) })
+end
+
+function Game:decline_stake()
+    local ended, over = career.decline_stake(self.doc.career)
+    self:update({ career = ended })
+    if over then
+        self:archive()
+    end
 end
 
 function Game:last_session()
