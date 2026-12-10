@@ -1,164 +1,62 @@
-local access = require("poker/career/access")
 local common = require("poker/ui/models/common")
-local home_rows = require("poker/ui/models/home_rows")
+local home_more = require("poker/ui/models/home_more")
+local home_stage = require("poker/ui/models/home_stage")
 local home_venues = require("poker/ui/models/home_venues")
 local lines = require("poker/ui/models/lines")
 local opportunity = require("poker/ui/models/home_opportunity")
 local stages = require("poker/career/stages")
 local staking = require("poker/career/staking")
-local state = require("poker/career/state")
 
 local home = {}
 
-local MENU = {
-    { key = "library", to = "library" },
-    { key = "training", to = "training" },
-    { key = "stats", to = "stats" },
-    { key = "history", to = "history" },
-    { key = "hall", to = "hall" },
-    { key = "settings", to = "settings" },
-}
+local VENUES_VIEW, MORE_VIEW = "venues", "more"
+local COLUMNS_GAP = 2
+local BAR_GAP = 4
+local CAPTION_GAP = 6
+local ACTIONS_GAP = 10
 
-local DOCK_WEIGHTS = { 1, 1.3, 1 }
-local ACTION_GAP = 4
-local ALL_VIEW = "venues"
-
-local function text_line(text, extra)
-    local block = { kind = "text", size = "s", ink = "dark", text = text }
-    for key, value in pairs(extra or {}) do block[key] = value end
-    return block
+local function capital(text)
+    return (text:gsub("^%l", string.upper))
 end
 
-local function gate_venue(venues, stage_id)
-    local gate
-    for _, venue in ipairs(venues) do
-        if venue.stage == stage_id and (not gate or venue.unlock_bankroll < gate.unlock_bankroll) then gate = venue end
-    end
-    return gate
-end
-
-local function binding_blocker(career, venue)
-    local binding
-    for _, blocker in ipairs(access.blockers(career, venue, state.worth(career))) do
-        local ratio = blocker.have and blocker.have / blocker.need
-        if ratio and (not binding or ratio < binding.ratio) then
-            binding = { kind = blocker.kind, need = blocker.need, have = blocker.have, ratio = ratio }
-        end
-    end
-    return binding
-end
-
-local function gap_text(t, blocker, stage)
-    if blocker.kind == "reputation" then
-        return t("ui.home.gap_reputation", { points = blocker.need - blocker.have, stage = stage })
-    end
-    return t("ui.home.gap_bankroll", { amount = common.money(blocker.need - blocker.have), stage = stage })
-end
-
-local BAR_GAP = 6
-local HERO_GAP = 14
-local NEXT_GAP = 10
-
-local function stage_bar(t, data)
+local function status_blocks(t, data)
     local career = data.career
-    local following = stages.next(career.peak_bankroll)
-    local gate = following and gate_venue(data.venues, following.id)
-    local blocker = gate and binding_blocker(career, gate)
-    if not blocker then return { kind = "bar", ratio = 1, note = t("ui.home.top_stage"), before = BAR_GAP } end
-    return { kind = "bar", ratio = blocker.ratio, before = BAR_GAP,
-        note = gap_text(t, blocker, t("ui.stage." .. following.id)) }
-end
-
-local function session_line(t, last)
-    if not last or (last.backer_share or 0) > 0 or last.forfeited then return nil end
-    local net = last.chips - last.bought_in
-    if net == 0 then return nil end
-    return t("ui.home.last_session", { amount = common.signed_money(net) })
-end
-
-local function career_blocks(t, data)
-    local career = data.career
-    local sub = t("ui.home.career_line", {
-        day = career.day, weekday = lines.weekday_of(t, career.day), points = career.reputation,
-    })
     return {
-        text_line(t("ui.stage." .. stages.of(career.peak_bankroll)), { size = "m", bold = true, ink = "black" }),
-        text_line(sub),
-        stage_bar(t, data),
+        { kind = "pair", left = t("ui.home.day_label", { day = career.day }),
+            right = capital(lines.weekday_of(t, career.day)) },
+        { kind = "amount", label = t("ui.home.total_label"), value = common.money(career.bankroll) },
+        { kind = "line", before = 0 },
+        { kind = "columns", before = COLUMNS_GAP,
+            left = { label = t("ui.home.category_label"), value = t("ui.stage." .. stages.of(career.peak_bankroll)) },
+            right = { label = t("ui.home.reputation_label"), value = tostring(career.reputation) } },
+        { kind = "line", thick = 1 },
     }
 end
 
-local function bankroll_blocks(t, data)
-    return { { kind = "hero", label = t("ui.home.bankroll"), value = common.money(data.career.bankroll),
-        sub = session_line(t, data.last_session), before = HERO_GAP } }
+local function rest_card(t)
+    return { kind = "session", caption = "next", title = t("ui.home.rest"), left = t("ui.home.card.rest"),
+        action = t("ui.home.act.rest"), go = { effect = "rest" } }
 end
 
-local function rest_row(t, career)
-    return { kind = "chevron_row", title = t("ui.home.rest"),
-        value = t("ui.home.rest_detail", { weekday = lines.weekday_of(t, career.day + 1) }), go = { effect = "rest" } }
+local function caption_block(t, card)
+    return { kind = "text", size = "s", ink = "black", bold = true, before = CAPTION_GAP, keep_next = true,
+        text = t("ui.home.caption." .. card.caption) }
 end
 
-local function rest_card(t, career)
-    return { kind = "button", style = "filled", label = t("ui.home.rest"),
-        detail = t("ui.home.rest_detail", { weekday = lines.weekday_of(t, career.day + 1) }),
-        go = { effect = "rest" }, before = ACTION_GAP }
-end
-
-local function stake_row(t)
-    return { kind = "chevron_row", title = t("ui.home.stake_offer"), subtitle = t("ui.home.stake_offer_detail"),
-        go = common.go("stake") }
-end
-
-local function is_card_venue(data, card, venue)
-    if not card then return false end
-    if card.go.effect == "resume" then return data.resume.venue_name == venue.name end
-    return card.go.args ~= nil and card.go.args.venue_id == venue.id
-end
-
-local function distinct_row(t, data, venue, card)
-    if not venue or is_card_venue(data, card, venue) then return nil end
-    return home_rows.venue(t, data.career, venue)
-end
-
-local function play_row(t, data, card)
-    local today = opportunity.todays_tournament(data)
-    local candidates = { today, opportunity.best_table(data), opportunity.next_tournament(data) }
-    for index = 1, #candidates do
-        local row = distinct_row(t, data, candidates[index], card)
-        if row then return row end
-    end
-    return nil
-end
-
-local function shortcuts(t, data, card, kind)
-    local out, offered = {}, staking.is_offered(data.career)
-    if offered and kind ~= "stake" then out[#out + 1] = stake_row(t) end
-    out[#out + 1] = play_row(t, data, card)
-    if card and not offered then out[#out + 1] = rest_row(t, data.career) end
-    return out
+local function action_pair(t, data)
+    local offered = staking.is_offered(data.career)
+    local weekday = lines.weekday_of(t, data.career.day + 1)
+    return { kind = "button_row", before = ACTIONS_GAP, buttons = {
+        { label = t("ui.home.explore"), go = common.go("home", { view = VENUES_VIEW }) },
+        { label = t("ui.home.rest_short"), detail = t("ui.home.rest_sub", { weekday = weekday }),
+            go = { effect = "rest" }, disabled = offered },
+    } }
 end
 
 local function next_blocks(t, data)
-    local out = { text_line(t("ui.home.section.next"), { bold = true, before = NEXT_GAP }) }
-    local card, kind = opportunity.pick(t, data)
-    local resting = card == nil and not staking.is_offered(data.career)
-    local main = card or (resting and rest_card(t, data.career))
-    if main then
-        main.before = ACTION_GAP
-        out[#out + 1] = main
-    end
-    for _, row in ipairs(shortcuts(t, data, card, kind)) do out[#out + 1] = row end
-    local all = { kind = "chevron_row", title = t("ui.home.all_tables"), go = common.go("home", { view = ALL_VIEW }) }
-    out[#out + 1] = all
-    return out
-end
-
-local function dock_items(t)
-    local items = {}
-    for index, entry in ipairs(MENU) do
-        items[index] = { label = t("ui.home.menu." .. entry.key), go = common.go(entry.to) }
-    end
-    return items
+    local card = opportunity.pick(t, data) or rest_card(t)
+    card.before = CAPTION_GAP
+    return { caption_block(t, card), card, action_pair(t, data) }
 end
 
 local function append_all(blocks, extra)
@@ -169,14 +67,22 @@ function home.initial(args)
     return { view = args and args.view }
 end
 
-function home.page(page_state, data, t)
-    if page_state and page_state.view == ALL_VIEW then return home_venues.page(data, t) end
+local function dashboard(t, data)
     local blocks = {}
-    append_all(blocks, career_blocks(t, data))
-    append_all(blocks, bankroll_blocks(t, data))
+    append_all(blocks, status_blocks(t, data))
+    local bar = home_stage.bar(t, data)
+    bar.before = BAR_GAP
+    blocks[#blocks + 1] = bar
     append_all(blocks, next_blocks(t, data))
-    local dock = { kind = "dock", items = dock_items(t), weights = DOCK_WEIGHTS }
-    return { id = "home", back = t("ui.home.exit"), blocks = blocks, dock = dock }
+    return { id = "home", back = t("ui.home.exit"), header = { title = t("ui.home.title") }, blocks = blocks,
+        dock = home_more.tabs(t, "career") }
+end
+
+function home.page(page_state, data, t)
+    local view = page_state and page_state.view
+    if view == VENUES_VIEW then return home_venues.page(data, t) end
+    if view == MORE_VIEW then return home_more.page(t) end
+    return dashboard(t, data)
 end
 
 return home
