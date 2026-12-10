@@ -1,10 +1,10 @@
 return {
 
-    ["coach.advise.fold"] = "Necesitás ganar el {need}% para pagar y ganás el {equity}%. "
+    ["coach.advise.fold"] = "Necesitas ganar el {need}% para pagar y ganas el {equity}%. "
         .. "Pagar rinde {evCall} fichas, así que conviene retirarse.",
-    ["coach.advise.call"] = "Necesitás ganar el {need}% para pagar y ganás el {equity}%. "
+    ["coach.advise.call"] = "Necesitas ganar el {need}% para pagar y ganas el {equity}%. "
         .. "Pagar {toCall} rinde {evCall} fichas de promedio.",
-    ["coach.advise.check"] = "Pasar es gratis y ganás el {equity}% de las veces. "
+    ["coach.advise.check"] = "Pasar es gratis y ganas el {equity}% de las veces. "
         .. "Pasar rinde {evCall} fichas y apostar no mejora eso.",
     ["coach.advise.bet"] = "Apostar {amount} rinde {evRaise} fichas contra {evCall} de pasar, "
         .. "porque el rival se retira el {foldPct}% de las veces.",
@@ -53,23 +53,23 @@ return {
     ["coach.drill.option.hand_b"] = "Gana la mano B",
 
     ["coach.drill.pot_odds.prompt"] = "El pozo tiene {pot} y el rival apuesta {bet}. "
-        .. "¿Qué porcentaje de las veces necesitás ganar para que pagar convenga?",
+        .. "¿Qué porcentaje de las veces necesitas ganar para que pagar convenga?",
     ["coach.drill.pot_odds.explain"] = "El pozo final es {total}, entre el pozo, la apuesta y tu pago. "
-        .. "Pagar {bet} exige ganar {bet} de cada {total}, o sea el {need}% de las veces.",
-    ["coach.drill.preflop_open.prompt"] = "Estás en {position} en una mesa de 6 y nadie entró al pozo. Tenés "
-        .. "{hand}. ¿Abrís?",
+        .. "Pagar {bet} exige ganar {bet} de cada {total}, es decir, el {need}% de las veces.",
+    ["coach.drill.preflop_open.prompt"] = "Estás en {position} en una mesa de 6 y nadie entró al pozo. Tienes "
+        .. "{hand}. ¿Abres?",
     ["coach.drill.preflop_open.explain_open"] = "{hand} tiene una equity del {equity}% contra {behind} manos al "
         .. "azar y está entre el {top}% mejor de las manos. Desde {position} se abre el {share}% de las manos, "
         .. "así que abrir es correcto.",
     ["coach.drill.preflop_open.explain_fold"] = "{hand} tiene una equity del {equity}% contra {behind} manos al "
-        .. "azar y recién aparece en el {top}% de las manos. Desde {position} se abre solo el {share}%, "
+        .. "azar y solo aparece en el {top}% de las manos. Desde {position} se abre solo el {share}%, "
         .. "así que conviene retirarse.",
     ["coach.drill.best_hand.prompt"] = "El board es {board}. La mano A es {handA} y la mano B es {handB}. ¿Cuál "
         .. "gana?",
     ["coach.drill.best_hand.explain"] = "Gana la mano {winner}. {winnerHand} le gana a {loserHand}.",
-    ["coach.drill.equity_guess.prompt"] = "Tenés {hand} en un board de {board}. ¿Cuánta equity tenés contra una "
+    ["coach.drill.equity_guess.prompt"] = "Tienes {hand} en un board de {board}. ¿Cuánta equity tienes contra una "
         .. "mano al azar?",
-    ["coach.drill.equity_guess.explain"] = "Con {hand} ganás el {equity}% de las veces contra una mano al azar.",
+    ["coach.drill.equity_guess.explain"] = "Con {hand} ganas el {equity}% de las veces contra una mano al azar.",
 
     ["coach.drill.bucket.b1"] = "Menos del 25%",
     ["coach.drill.bucket.b2"] = "Entre el 25% y el 40%",

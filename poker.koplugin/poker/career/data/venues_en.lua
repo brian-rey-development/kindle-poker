@@ -1,8 +1,8 @@
 local venues_en = {
     home_game = {
-        name = "Marta's Kitchen",
-        intro = "A folding table between the fridge and the window, in an apartment in Villa Crespo.\n"
-            .. "Marta serves lemon cake on a plate for each player and keeps the chips in a cookie tin.",
+        name = "Northgate Chess Club",
+        intro = "In the evenings, the back room swaps its chessboards for a card table.\n"
+            .. "The blinds are low and every result goes into a notebook.",
     },
     westbury_arms = {
         name = "The Westbury Arms",

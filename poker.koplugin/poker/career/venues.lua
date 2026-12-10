@@ -3,18 +3,18 @@ local overlay = require("poker/core/overlay")
 
 local venues = {}
 
-local TRANSLATIONS = { en = overlay.optional("poker/career/data/venues_en") }
+local LOCALIZED = {
+    es = overlay.apply_all(data, require("poker/career/data/venues_es")),
+    en = overlay.apply_all(data, require("poker/career/data/venues_en")),
+}
 
--- lang picks the text a screen shows. A language with no translation file gets the base data.
 function venues.all(lang)
-    return overlay.apply_all(data, TRANSLATIONS[lang])
+    return overlay.pick(LOCALIZED, lang)
 end
 
 function venues.get(id, lang)
-    for _, venue in ipairs(data) do
-        if venue.id == id then
-            return overlay.apply(venue, TRANSLATIONS[lang])
-        end
+    for _, venue in ipairs(venues.all(lang)) do
+        if venue.id == id then return venue end
     end
 end
 

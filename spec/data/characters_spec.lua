@@ -1,4 +1,4 @@
-local characters = require("poker/ai/data/characters")
+local characters = require("poker/ai/library").all()
 local profiles = require("poker/ai/profiles")
 local profile_set = require("support/profile_set")
 local venues = require("poker/career/data/venues")
