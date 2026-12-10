@@ -247,7 +247,8 @@ function home.page(_, data, t)
     append_all(blocks, venue_blocks(t, data, "tournaments", common.is_tournament, LOCKED_TOURNAMENTS_SHOWN))
     blocks[#blocks + 1] = hidden_note(t, data, count_rows(blocks))
     append_all(blocks, career_blocks(t, data))
-    return { id = "home", blocks = blocks, dock = { kind = "dock", items = dock_items(t), weights = DOCK_WEIGHTS } }
+    local dock = { kind = "dock", items = dock_items(t), weights = DOCK_WEIGHTS }
+    return { id = "home", back = t("ui.home.exit"), blocks = blocks, dock = dock }
 end
 
 return home

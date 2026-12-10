@@ -7,7 +7,7 @@ local CAREER, HALL, SETTINGS = "career", "hall", "settings"
 local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1 }
 local DAMAGED_NAME = "career_bad"
 local STAKE_PHASES = { offered = true, active = true }
-local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money" }
+local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false }
 local AMOUNT_MODES = { money = true, chips = true }
 local MAX_HALL = 50
 

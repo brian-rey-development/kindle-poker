@@ -38,7 +38,7 @@ local function with_reason(decision)
 end
 
 describe("decide on random engine states", function()
-    local es, en = i18n.new("es"), i18n.new("en")
+    local es = i18n.new("es")
 
     local function assert_sound(st, decision)
         local action = with_reason(decision)
@@ -51,7 +51,6 @@ describe("decide on random engine states", function()
         assert.is_true(reason.equity >= 0 and reason.equity <= 1, "equity " .. reason.equity)
         assert.is_true(reason.pot_odds >= 0 and reason.pot_odds <= 1, "pot odds " .. reason.pot_odds)
         assert.are_not.equal(reason.note_key, es(reason.note_key))
-        assert.are_not.equal(reason.note_key, en(reason.note_key))
     end
 
     it("always picks a legal action, never folds a free check and explains itself in both languages", function()

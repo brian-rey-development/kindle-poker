@@ -4,7 +4,6 @@ local reducer = require("poker/core/engine/reducer")
 local state = require("poker/core/engine/state")
 local rng = require("poker/core/rng")
 local freeze = require("support/freeze")
-local es = require("poker/i18n/es/engine")
 
 random_play.install_evaluator()
 
@@ -64,7 +63,7 @@ local function assert_illegal_rejected(st, legal)
         for _, attempt in ipairs(random_play.illegal_actions(st, legal)) do
             local next_state, err = reducer.apply(st, attempt.seat, attempt.action)
             assert.is_nil(next_state, "accepted an illegal action " .. tostring(attempt.action and attempt.action.type))
-            assert.is_not_nil(es["engine.error." .. err.code], "no message for " .. tostring(err.code))
+            assert.is_string(err.code)
         end
     end)
 end

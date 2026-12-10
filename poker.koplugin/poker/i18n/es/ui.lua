@@ -83,6 +83,7 @@ return {
     ["ui.home.resume_detail"] = "Mano {hand} · {chips} en fichas",
     ["ui.home.buy_in"] = "Buy-in {low} a {high}",
     ["ui.home.short"] = "Te faltan {amount} para el buy-in",
+    ["ui.home.exit"] = "Salir",
     ["ui.home.menu.library"] = "Biblioteca",
     ["ui.home.menu.training"] = "Entrenamiento",
     ["ui.home.menu.stats"] = "Estadísticas",
