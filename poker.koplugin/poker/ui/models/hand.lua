@@ -1,5 +1,6 @@
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local lines = require("poker/ui/models/lines")
 local replay = require("poker/ui/models/replay")
 
 local hand_model = {}
@@ -9,7 +10,6 @@ local EXPLAIN_LINES = 4
 local BOARD_SLOTS = 5
 local STREET_PREFIX = "street_"
 local STREET_NAMES = { "preflop", "flop", "turn", "river" }
-local PART_SEPARATOR = " · "
 local ALL_IN_ACTIONS = { bet = true, raise = true }
 local BLIND = "blind"
 local SAVE_ID = "toggle_bookmark"
@@ -45,24 +45,19 @@ end
 local function action_line(t, record, hero_seat, action)
     local you = action.seat == hero_seat
     return t(action_key(action, you), {
-        name = name_of(t, record, action.seat, hero_seat), amount = common.money(action.amount),
+        name = name_of(t, record, action.seat, hero_seat), amount = format.money(action.amount),
     })
 end
 
 local function award_lines(t, record, hero_seat, run)
-    local lines = {}
+    local out = {}
     for _, award in ipairs(run.awards) do
-        lines[#lines + 1] = t("ui.hand.award", {
+        out[#out + 1] = t("ui.hand.award", {
             name = name_of(t, record, award.winners[1], hero_seat),
-            amount = common.money(award.amount),
+            amount = format.money(award.amount),
         })
     end
-    return lines
-end
-
-local function net_line(t, net)
-    if net == 0 then return t("ui.result.even") end
-    return t(net > 0 and "ui.result.won" or "ui.result.lost", { amount = common.money(math.abs(net)) })
+    return out
 end
 
 local function review_blocks(t, review)
@@ -74,7 +69,7 @@ local function review_blocks(t, review)
         out[#out + 1] = { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = 4, text = explain }
     end
     out[#out + 1] = { kind = "text", size = "s", ink = "dark", before = 4, text = t("ui.hand.numbers", {
-        equity = common.percent(review.equity), odds = common.percent(review.pot_odds) }) }
+        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }) }
     return out
 end
 
@@ -132,12 +127,12 @@ local function street_blocks(t, data, hero_seat, street)
 end
 
 local function result_blocks(t, data, hero_seat, run)
-    local lines = award_lines(t, data.record, hero_seat, run)
+    local awards = award_lines(t, data.record, hero_seat, run)
     local out = {}
-    if #lines > 0 then
-        out[1] = { kind = "text", before = 12, text = table.concat(lines, "\n") }
+    if #awards > 0 then
+        out[1] = { kind = "text", before = 12, text = table.concat(awards, "\n") }
     end
-    out[#out + 1] = { kind = "text", bold = true, before = 8, text = net_line(t, run.net) }
+    out[#out + 1] = { kind = "text", bold = true, before = 8, text = common.net_text(t, run.net, format.money) }
     return out
 end
 
@@ -151,11 +146,13 @@ local function tab_items(t, run, selected)
 end
 
 local function context_line(t, data, street)
-    local record, parts = data.record, { t("ui.replay.pot_at", { amount = common.money(street.pot) }) }
-    if data.venue then parts[#parts + 1] = data.venue.name end
-    if record.day then parts[#parts + 1] = t("ui.history.day", { n = record.day }) end
-    if record.position then parts[#parts + 1] = record.position end
-    return #parts > 0 and table.concat(parts, PART_SEPARATOR) or nil
+    local record = data.record
+    return format.join(
+        t("ui.replay.pot_at", { amount = format.money(street.pot) }),
+        data.venue and data.venue.name,
+        record.day and lines.day(t, record.day),
+        record.position
+    )
 end
 
 local function footer_of(t, data)

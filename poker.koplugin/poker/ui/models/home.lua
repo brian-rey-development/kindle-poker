@@ -1,4 +1,5 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 local home_more = require("poker/ui/models/home_more")
 local home_stage = require("poker/ui/models/home_stage")
 local home_venues = require("poker/ui/models/home_venues")
@@ -15,20 +16,16 @@ local BAR_GAP = 4
 local CAPTION_GAP = 6
 local ACTIONS_GAP = 10
 
-local function capital(text)
-    return (text:gsub("^%l", string.upper))
-end
-
 local function status_blocks(t, data)
     local career = data.career
     return {
         { kind = "pair", left = t("ui.home.day_label", { day = career.day }),
-            right = capital(lines.weekday_of(t, career.day)) },
-        { kind = "amount", label = t("ui.home.total_label"), value = common.money(career.bankroll) },
+            right = format.capital(lines.weekday_of(t, career.day)) },
+        { kind = "amount", label = t("ui.home.total_label"), value = format.money(career.bankroll) },
         { kind = "line", before = 0 },
         { kind = "columns", before = COLUMNS_GAP,
             left = { label = t("ui.home.category_label"), value = t("ui.stage." .. stages.of(career.peak_bankroll)) },
-            right = { label = t("ui.home.reputation_label"), value = tostring(career.reputation) } },
+            right = { label = t("ui.home.reputation_label"), value = format.chips(career.reputation) } },
         { kind = "line", thick = 1 },
     }
 end

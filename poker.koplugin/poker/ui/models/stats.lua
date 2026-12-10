@@ -1,9 +1,9 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local stats = {}
 
 local MAX_POINTS = 240
-local MISSING = "-"
 local PER_HUNDRED = 100
 local AGGRESSION_SCALE = 4
 local SECTION_GAP = 18
@@ -12,14 +12,6 @@ local CHART_GAP = 6
 function stats.initial()
     return {}
 end
-
-local FORMATTERS = {
-    vpip = common.percent,
-    pfr = common.percent,
-    wtsd = common.percent,
-    coach_accuracy = common.percent,
-    af = function(value) return common.decimal(value, 1) end,
-}
 
 function stats.thin(series)
     if #series <= MAX_POINTS then return series end
@@ -44,8 +36,7 @@ local function has_hands(metrics)
 end
 
 local function value_text(metrics, key)
-    if not has_hands(metrics) then return MISSING end
-    return FORMATTERS[key](metrics[key])
+    return format.metric(key, has_hands(metrics) and metrics[key] or nil)
 end
 
 local function ratio_of(metrics, key)
@@ -66,18 +57,18 @@ local function chart_block(t, series)
     local last = series[#series] or 0
     local block = {
         kind = "chart", series = stats.thin(series), caption = t("ui.stats.chart"),
-        last_text = common.signed_money(last), empty_text = t("ui.stats.chart_empty"), before = CHART_GAP,
+        last_text = format.signed_money(last), empty_text = t("ui.stats.chart_empty"), before = CHART_GAP,
     }
     if #series >= 2 then
-        block.max_text, block.min_text = common.signed_money(math.max(unpack(series))),
-            common.signed_money(math.min(unpack(series)))
+        block.max_text, block.min_text = format.signed_money(math.max(unpack(series))),
+            format.signed_money(math.min(unpack(series)))
     end
     return block
 end
 
 local function per_100_text(series, metrics)
-    if not has_hands(metrics) or #series == 0 then return MISSING end
-    return common.signed_money(series[#series] * PER_HUNDRED / metrics.hands)
+    if not has_hands(metrics) or #series == 0 then return format.MISSING end
+    return format.signed_money(series[#series] * PER_HUNDRED / metrics.hands)
 end
 
 local function per_100_block(t, data)

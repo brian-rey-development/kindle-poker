@@ -1,4 +1,3 @@
-local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local staking = require("poker/career/staking")
@@ -45,7 +44,7 @@ local function venue_blocks(t, venue)
     return {
         { kind = "text", size = "m", bold = true, before = SECTION_BEFORE, text = venue.name },
         small(t("ui.stake.field", {
-            weekday = lines.weekday(t, venue.weekday), players = common.players(venue.field),
+            weekday = lines.weekday(t, venue.weekday), players = format.chips(venue.field),
         }), FACT_BEFORE),
     }
 end
@@ -57,9 +56,9 @@ end
 local function terms_blocks(t, offer, first_name)
     return {
         section(t("ui.stake.terms_title"), SECTION_BEFORE),
-        fact(t("ui.stake.entry", { name = first_name }), common.money(offer.entry)),
-        fact(t("ui.stake.own_stake"), common.money(OWN_STAKE)),
-        fact(t("ui.stake.own_share"), common.percent(1 - staking.BACKER_SHARE)),
+        fact(t("ui.stake.entry", { name = first_name }), format.money(offer.entry)),
+        fact(t("ui.stake.own_stake"), format.money(OWN_STAKE)),
+        fact(t("ui.stake.own_share"), format.percent(1 - staking.BACKER_SHARE)),
     }
 end
 
@@ -67,7 +66,7 @@ local function example_blocks(t, offer, first_name)
     local prize = offer.entry * EXAMPLE_MULTIPLE
     local mine, backer = staking.split(prize)
     local text = t("ui.stake.example", {
-        prize = common.money(prize), mine = common.money(mine), name = first_name, backer = common.money(backer),
+        prize = format.money(prize), mine = format.money(mine), name = first_name, backer = format.money(backer),
     })
     return { { kind = "text", size = "m", before = SECTION_BEFORE, max_lines = 2, text = text } }
 end

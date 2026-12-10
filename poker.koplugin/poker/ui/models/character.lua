@@ -1,4 +1,5 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local character_model = {}
 
@@ -9,10 +10,10 @@ local function section(text)
     return { kind = "text", size = "s", bold = true, ink = "dark", text = text, before = SECTION_BEFORE }
 end
 local OBSERVED = {
-    { key = "vpip", label = "ui.observed.vpip", format = common.percent },
-    { key = "pfr", label = "ui.observed.pfr", format = common.percent },
-    { key = "af", label = "ui.observed.af", format = function(value) return common.decimal(value, 1) end },
-    { key = "wtsd", label = "ui.observed.wtsd", format = common.percent },
+    { key = "vpip", label = "ui.observed.vpip" },
+    { key = "pfr", label = "ui.observed.pfr" },
+    { key = "af", label = "ui.observed.af" },
+    { key = "wtsd", label = "ui.observed.wtsd" },
 }
 
 function character_model.initial()
@@ -20,7 +21,7 @@ function character_model.initial()
 end
 
 local function record_blocks(t, record)
-    local result = record.net == 0 and t("ui.character.even") or common.signed_money(record.net)
+    local result = common.net_value(t, record.net, "ui.character.even")
     return {
         { kind = "fact", label = t("ui.character.hands"), value = common.count(t, "ui.count.hands", record.hands),
             before = 4 },
@@ -31,14 +32,15 @@ end
 local function observed_blocks(t, observed)
     local blocks = {
         section(t("ui.character.observed")),
-        { kind = "fact", label = t("ui.observed.hands"), value = tostring(observed.hands), before = 4 },
+        { kind = "fact", label = t("ui.observed.hands"), value = format.chips(observed.hands), before = 4 },
     }
     if observed.hands == 0 then
         blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.none"), size = "s", before = 4 }
         return blocks
     end
     for _, field in ipairs(OBSERVED) do
-        blocks[#blocks + 1] = { kind = "fact", label = t(field.label), value = field.format(observed[field.key]) }
+        local value = format.metric(field.key, observed[field.key])
+        blocks[#blocks + 1] = { kind = "fact", label = t(field.label), value = value }
     end
     if observed.hands < SMALL_SAMPLE then
         blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.small"), size = "s", before = 4, max_lines = 2 }

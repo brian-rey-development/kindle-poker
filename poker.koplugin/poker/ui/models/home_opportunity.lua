@@ -1,5 +1,6 @@
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local news = require("poker/career/news")
 local staking = require("poker/career/staking")
@@ -30,7 +31,7 @@ local function resume_card(t, data)
     local resume = data.resume
     if not resume then return nil end
     return card("current", resume.venue_name, t("ui.home.hand_line", { hand = resume.hand_number }),
-        t("ui.home.chips_line", { chips = common.money(resume.chips) }), t("ui.home.act.continue"),
+        t("ui.home.chips_line", { chips = format.money(resume.chips) }), t("ui.home.act.continue"),
         { effect = "resume" })
 end
 
@@ -55,7 +56,7 @@ end
 
 local function entry_amount(t, career, venue)
     if staking.covers(career, venue) then return t("ui.venue.free_entry") end
-    return common.money(venue.buy_in.min)
+    return format.money(venue.buy_in.min)
 end
 
 local function better_tournament(career, candidate, best)
@@ -79,7 +80,7 @@ end
 local function tournament_card(t, data)
     local venue = opportunity.todays_tournament(data)
     if not venue then return nil end
-    return card("next", venue.name, t("ui.home.card.today", { players = common.players(venue.field) }),
+    return card("next", venue.name, t("ui.home.card.today", { players = format.chips(venue.field) }),
         t("ui.home.card.entry", { amount = entry_amount(t, data.career, venue) }), t("ui.home.act.enter"),
         venue_go(venue))
 end
@@ -106,7 +107,7 @@ local function table_card(t, data)
     local venue = opportunity.best_table(data)
     if not venue then return nil end
     return card("next", venue.name, t("ui.home.card.stakes", { stakes = common.stakes(venue) }),
-        t("ui.home.card.buy_in", { low = common.money(venue.buy_in.min) }), t("ui.home.act.play"), venue_go(venue))
+        t("ui.home.card.buy_in", { low = format.money(venue.buy_in.min) }), t("ui.home.act.play"), venue_go(venue))
 end
 
 local PICKERS = {

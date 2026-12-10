@@ -6,6 +6,10 @@ local format = {}
 
 local RANK_LABELS = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" }
 local MAX_INITIAL_LETTERS = 6
+local SEPARATOR = " · "
+local DECIMAL_METRICS = { af = 1 }
+
+format.MISSING = "-"
 
 local language = i18n.GAME_LANGUAGE
 
@@ -21,12 +25,38 @@ function format.money(cents)
     return locale.money(language, cents)
 end
 
+function format.signed_money(cents)
+    local text = format.money(cents)
+    return cents > 0 and "+" .. text or text
+end
+
 function format.percent(ratio, decimals)
+    if ratio == nil then return format.MISSING end
     return locale.percent(language, ratio, decimals)
 end
 
 function format.decimal(value, digits)
+    if value == nil then return format.MISSING end
     return locale.decimal(language, value, digits)
+end
+
+function format.metric(key, value)
+    local digits = DECIMAL_METRICS[key]
+    if digits then return format.decimal(value, digits) end
+    return format.percent(value)
+end
+
+function format.capital(text)
+    return (text:gsub("^%l", string.upper))
+end
+
+function format.join(...)
+    local parts = {}
+    for index = 1, select("#", ...) do
+        local part = select(index, ...)
+        if part then parts[#parts + 1] = part end
+    end
+    return #parts > 0 and table.concat(parts, SEPARATOR) or nil
 end
 
 function format.ordinal(n)

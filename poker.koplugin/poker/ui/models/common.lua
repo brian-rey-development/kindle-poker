@@ -1,27 +1,10 @@
 local format = require("poker/ui/format")
+local util = require("poker/core/util")
 
 local common = {}
 
 local LADDER_STEP_BLINDS = 10
 local DEFAULT_STACK_BLINDS = 100
-local NO_VALUE = "-"
-
-function common.players(value)
-    return format.chips(value)
-end
-
-function common.ordinal(n)
-    return { ord = n }
-end
-
-function common.money(cents)
-    return format.money(cents)
-end
-
-function common.signed_money(cents)
-    if cents > 0 then return "+" .. format.money(cents) end
-    return format.money(cents)
-end
 
 function common.stakes(venue)
     return format.blinds(venue.small_blind, venue.big_blind, true)
@@ -41,14 +24,21 @@ function common.optional_text(t, key, params)
     return text ~= key and text or nil
 end
 
-function common.decimal(value, digits)
-    if value == nil then return NO_VALUE end
-    return format.decimal(value, digits)
+function common.net_text(t, net, fmt)
+    if net == 0 then return t("ui.result.even") end
+    return t(net > 0 and "ui.result.won" or "ui.result.lost", { amount = fmt(math.abs(net)) })
 end
 
-function common.percent(ratio)
-    if ratio == nil then return NO_VALUE end
-    return format.percent(ratio)
+function common.net_value(t, net, even_key)
+    if net == 0 then return t(even_key) end
+    return format.signed_money(net)
+end
+
+function common.append(list, ...)
+    for _, extra in ipairs({ ... }) do
+        for _, item in ipairs(extra) do list[#list + 1] = item end
+    end
+    return list
 end
 
 function common.buy_in_step(venue)
@@ -67,8 +57,7 @@ function common.index_by(list, key)
 end
 
 function common.sorted_copy(list, less)
-    local out = {}
-    for index, item in ipairs(list) do out[index] = item end
+    local out = util.copy(list)
     table.sort(out, less)
     return out
 end

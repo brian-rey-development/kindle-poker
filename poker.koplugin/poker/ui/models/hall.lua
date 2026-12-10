@@ -1,5 +1,6 @@
 local career_over = require("poker/ui/models/career_over")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local hall = {}
 
@@ -8,16 +9,17 @@ local function by_peak(a, b)
 end
 
 local function detail_of(t, data, summary)
-    local parts = { common.count(t, "ui.count.hands", summary.hands) }
-    if summary.days then parts[#parts + 1] = common.count(t, "ui.count.days", summary.days) end
     local character = data.characters[career_over.top_buster(summary.busted_by) or ""]
-    if character then parts[#parts + 1] = t("ui.hall.busted_by", { name = character.name }) end
-    return table.concat(parts, " · ")
+    return format.join(
+        common.count(t, "ui.count.hands", summary.hands),
+        summary.days and common.count(t, "ui.count.days", summary.days),
+        character and t("ui.hall.busted_by", { name = character.name })
+    )
 end
 
 local function row_of(t, data, summary, rank)
     return {
-        kind = "row", title = common.money(summary.peak_bankroll), detail = detail_of(t, data, summary),
+        kind = "row", title = format.money(summary.peak_bankroll), detail = detail_of(t, data, summary),
         trail = rank == 1 and t("ui.hall.best") or nil,
     }
 end

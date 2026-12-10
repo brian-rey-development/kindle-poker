@@ -1,4 +1,4 @@
-local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local welcome = {}
 
@@ -24,10 +24,10 @@ end
 function welcome.page(_, data, t)
     local blocks = {
         { kind = "text", size = "m", bold = true, align = "center", text = t("ui.welcome.title") },
-        { kind = "hero", label = t("ui.welcome.bankroll"), value = common.money(data.career.bankroll),
+        { kind = "hero", label = t("ui.welcome.bankroll"), value = format.money(data.career.bankroll),
             sub = t("ui.welcome.bankroll_sub"), before = 12 },
     }
-    append_all(blocks, section(t, "rule", { minimum = common.money(data.minimum_buy_in) }))
+    append_all(blocks, section(t, "rule", { minimum = format.money(data.minimum_buy_in) }))
     append_all(blocks, section(t, "table", { venue = data.first_venue.name }))
     append_all(blocks, section(t, "training"))
     return {

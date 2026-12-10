@@ -1,4 +1,5 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local library = {}
 
@@ -42,7 +43,7 @@ end
 
 local function met_row(t, character, record)
     return {
-        kind = "row", title = character.name, portrait = character.id, trail = common.signed_money(record.net),
+        kind = "row", title = character.name, portrait = character.id, trail = format.signed_money(record.net),
         detail = common.count(t, "ui.count.hands", record.hands),
         go = common.go("character", { character_id = character.id }),
     }

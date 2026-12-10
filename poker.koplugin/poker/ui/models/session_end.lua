@@ -30,12 +30,12 @@ local function title_of(t, data)
     if common.is_tournament(data.venue) then
         if data.forfeited or not data.placement then return t("ui.session.title_forfeit", { venue = venue }) end
         return t("ui.session.title_place", {
-            place = common.ordinal(data.placement), players = format.chips(data.players), venue = venue })
+            place = format.ordinal(data.placement), players = format.chips(data.players), venue = venue })
     end
     local net = session_end.net(data)
     if net == 0 then return t("ui.session.title_even", { venue = venue }) end
     return t(net > 0 and "ui.session.title_won" or "ui.session.title_lost",
-        { amount = common.money(math.abs(net)), venue = venue })
+        { amount = format.money(math.abs(net)), venue = venue })
 end
 
 local function sub_of(t, data)
@@ -51,18 +51,18 @@ local function pair_value(first, second)
 end
 
 local function tournament_facts(t, data)
-    local entry = common.money(data.venue.buy_in.min)
+    local entry = format.money(data.venue.buy_in.min)
     if data.forfeited then return { fact(t("ui.venue.entry"), entry) } end
     if not has_backer(data) then
-        return { fact(t("ui.session.entry_and_prize"), pair_value(entry, common.money(data.chips))) }
+        return { fact(t("ui.session.entry_and_prize"), pair_value(entry, format.money(data.chips))) }
     end
     local name = lines.full_name(data.by_id, data.backer)
-    return { fact(t("ui.session.prize_total"), common.money(data.chips + data.backer_share)),
-        fact(t("ui.session.backer_share", { name = name }), common.money(data.backer_share)) }
+    return { fact(t("ui.session.prize_total"), format.money(data.chips + data.backer_share)),
+        fact(t("ui.session.backer_share", { name = name }), format.money(data.backer_share)) }
 end
 
 local function cash_facts(t, data)
-    return { fact(t("ui.session.bought_and_out"), pair_value(common.money(data.bought_in), common.money(data.chips))) }
+    return { fact(t("ui.session.bought_and_out"), pair_value(format.money(data.bought_in), format.money(data.chips))) }
 end
 
 local function won_count(hands)
@@ -86,9 +86,9 @@ local function facts_of(t, data)
     local facts = common.is_tournament(data.venue) and tournament_facts(t, data) or cash_facts(t, data)
     if not has_backer(data) then facts[#facts + 1] = hands_fact(t, data) end
     if data.reputation_gain and data.reputation_gain > 0 then
-        facts[#facts + 1] = fact(t("ui.session.reputation"), "+" .. data.reputation_gain)
+        facts[#facts + 1] = fact(t("ui.session.reputation"), "+" .. format.chips(data.reputation_gain))
     end
-    facts[#facts + 1] = fact(t("ui.session.bankroll"), common.money(data.bankroll))
+    facts[#facts + 1] = fact(t("ui.session.bankroll"), format.money(data.bankroll))
     facts[1].before = FACTS_GAP
     return facts
 end
@@ -106,9 +106,9 @@ local function chart_block(t, hands)
     local series = running_result(hands)
     return {
         kind = "chart", series = stats.thin(series), caption = t("ui.session.chart"),
-        last_text = common.signed_money(series[#series]), empty_text = "", before = RESULT_GAP,
-        max_text = common.signed_money(math.max(unpack(series))),
-        min_text = common.signed_money(math.min(unpack(series))),
+        last_text = format.signed_money(series[#series]), empty_text = "", before = RESULT_GAP,
+        max_text = format.signed_money(math.max(unpack(series))),
+        min_text = format.signed_money(math.min(unpack(series))),
     }
 end
 
@@ -124,7 +124,7 @@ local function highlight(t, label_key, hand)
     local name = hand.hero_hand and t("ui.hand_name." .. hand.hero_hand)
     return { kind = "chevron_row", title = t(label_key), cards = hand.hero,
         subtitle = name or t("ui.history.hand", { n = hand.hand_number }),
-        value = common.signed_money(hand.net), go = common.go("hand", { id = hand.id }) }
+        value = format.signed_money(hand.net), go = common.go("hand", { id = hand.id }) }
 end
 
 local function highlights_of(t, hands)

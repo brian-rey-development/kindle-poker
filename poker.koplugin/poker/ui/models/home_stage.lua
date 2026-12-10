@@ -1,5 +1,5 @@
 local access = require("poker/career/access")
-local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 local stages = require("poker/career/stages")
 local state = require("poker/career/state")
 
@@ -25,8 +25,10 @@ local function binding_blocker(career, venue)
 end
 
 local function requirement(t, blocker)
-    if blocker.kind == "reputation" then return t("ui.home.required_reputation", { points = blocker.need }) end
-    return t("ui.home.required_bankroll", { amount = common.money(blocker.need) })
+    if blocker.kind == "reputation" then
+        return t("ui.home.required_reputation", { points = format.chips(blocker.need) })
+    end
+    return t("ui.home.required_bankroll", { amount = format.money(blocker.need) })
 end
 
 function stage.bar(t, data)
@@ -35,9 +37,9 @@ function stage.bar(t, data)
     local gate = following and gate_venue(data.venues, following.id)
     local blocker = gate and binding_blocker(career, gate)
     if not blocker then
-        return { kind = "segments", label = t("ui.home.top_stage"), value_text = common.percent(1), ratio = 1 }
+        return { kind = "segments", label = t("ui.home.top_stage"), value_text = format.percent(1), ratio = 1 }
     end
-    return { kind = "segments", ratio = blocker.ratio, value_text = common.percent(blocker.ratio),
+    return { kind = "segments", ratio = blocker.ratio, value_text = format.percent(blocker.ratio),
         label = t("ui.home.next_category", { stage = t("ui.stage." .. following.id) }),
         note = requirement(t, blocker) }
 end

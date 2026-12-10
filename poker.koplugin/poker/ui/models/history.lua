@@ -1,4 +1,6 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
+local lines = require("poker/ui/models/lines")
 
 local history = {}
 
@@ -6,7 +8,6 @@ local ALL = "all"
 local BIG_LOSS_BLINDS = 20
 local ROW_LIMIT = 60
 local FILTER_PREFIX = "filter_"
-local PART_SEPARATOR = " · "
 local FILTER_ORDER = { ALL, "won", "big_loss", "doubtful", "saved" }
 
 local MATCHES = {
@@ -66,22 +67,19 @@ local function venue_names(data)
 end
 
 local function subtitle_of(t, summary, names)
-    local parts = {}
-    local function add(part)
-        if part then parts[#parts + 1] = part end
-    end
-    add(names[summary.venue_id])
-    add(summary.day and t("ui.history.day", { n = summary.day }))
-    add(summary.position)
-    add(common.optional_text(t, summary.hero_hand and "ui.hand_name." .. summary.hero_hand))
-    return #parts > 0 and table.concat(parts, PART_SEPARATOR) or nil
+    return format.join(
+        names[summary.venue_id],
+        summary.day and lines.day(t, summary.day),
+        summary.position,
+        common.optional_text(t, summary.hero_hand and "ui.hand_name." .. summary.hero_hand)
+    )
 end
 
 local function row_of(t, summary, names)
     local net = summary.net
     return {
         kind = "chevron_row", cards = summary.hero, title = t("ui.history.hand", { n = summary.hand_number }),
-        value = net == 0 and t("ui.history.even") or common.signed_money(net),
+        value = common.net_value(t, net, "ui.history.even"),
         subtitle = subtitle_of(t, summary, names),
         badge = summary.bookmarked and t("ui.history.saved") or nil,
         go = common.go("hand", { id = summary.id }),

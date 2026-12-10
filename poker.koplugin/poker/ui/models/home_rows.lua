@@ -1,6 +1,7 @@
 local access = require("poker/career/access")
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local opportunity = require("poker/ui/models/home_opportunity")
 local staking = require("poker/career/staking")
@@ -10,18 +11,14 @@ local rows = {}
 
 local OPEN_RANK, WAITING_RANK, LOCKED_RANK = 1, 2, 3
 
-local function capital(text)
-    return (text:gsub("^%l", string.upper))
-end
-
 local function detail_of(t, career, venue)
     if not common.is_tournament(venue) then
-        return t("ui.home.row.cash", { stakes = common.stakes(venue), low = common.money(venue.buy_in.min) })
+        return t("ui.home.row.cash", { stakes = common.stakes(venue), low = format.money(venue.buy_in.min) })
     end
     local days = calendar.days_until(venue, career.day)
-    local amount = staking.covers(career, venue) and t("ui.venue.free_entry") or common.money(venue.buy_in.min)
+    local amount = staking.covers(career, venue) and t("ui.venue.free_entry") or format.money(venue.buy_in.min)
     return t("ui.home.row.tournament", {
-        weekday = capital(lines.weekday_of(t, career.day + days)), players = common.players(venue.field),
+        weekday = format.capital(lines.weekday_of(t, career.day + days)), players = format.chips(venue.field),
         amount = amount,
     })
 end
@@ -29,9 +26,11 @@ end
 local function blocker_text(t, career, venue)
     local first = access.blockers(career, venue, state.worth(career))[1]
     if not first or first.kind == "bankroll" then
-        return t("ui.home.row.need_bankroll", { amount = common.money(first and first.need or venue.unlock_bankroll) })
+        return t("ui.home.row.need_bankroll", { amount = format.money(first and first.need or venue.unlock_bankroll) })
     end
-    if first.kind == "reputation" then return t("ui.home.row.need_reputation", { points = first.need }) end
+    if first.kind == "reputation" then
+        return t("ui.home.row.need_reputation", { points = format.chips(first.need) })
+    end
     return t("ui.home.row.need_invitation")
 end
 
@@ -44,7 +43,7 @@ function rows.venue(t, career, venue)
         row.dim, row.locked, row.subtitle = true, true, blocker_text(t, career, venue)
     elseif career.bankroll < venue.buy_in.min and not staking.covers(career, venue) then
         row.dim = true
-        row.subtitle = t("ui.home.short", { amount = common.money(venue.buy_in.min - career.bankroll) })
+        row.subtitle = t("ui.home.short", { amount = format.money(venue.buy_in.min - career.bankroll) })
     elseif common.is_tournament(venue) and calendar.is_open(venue, career.day) then
         row.badge = t("ui.home.row.today")
     end

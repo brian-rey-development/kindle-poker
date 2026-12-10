@@ -1,4 +1,4 @@
-local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local drill_model = {}
 
@@ -61,12 +61,13 @@ local function card_blocks(spot)
 end
 
 local function spot_line(t, spot)
-    local parts = {}
-    if spot.pot then parts[#parts + 1] = t("ui.drill.pot", { amount = common.money(spot.pot) }) end
-    if spot.bet then parts[#parts + 1] = t("ui.drill.bet", { amount = common.money(spot.bet) }) end
-    if spot.position then parts[#parts + 1] = t("ui.drill.position", { name = spot.position:upper() }) end
-    if #parts == 0 then return nil end
-    return { kind = "text", size = "s", ink = "dark", text = table.concat(parts, " · "), before = 6 }
+    local text = format.join(
+        spot.pot and t("ui.drill.pot", { amount = format.money(spot.pot) }),
+        spot.bet and t("ui.drill.bet", { amount = format.money(spot.bet) }),
+        spot.position and t("ui.drill.position", { name = spot.position:upper() })
+    )
+    if not text then return nil end
+    return { kind = "text", size = "s", ink = "dark", text = text, before = 6 }
 end
 
 local function lead_blocks(t, state, data)

@@ -1,4 +1,5 @@
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local training = {}
 
@@ -36,7 +37,7 @@ local function progress_fields(t, entry)
     if not entry then return { value = t("ui.training.fresh") } end
     return {
         value = t("ui.train.progress", { correct = entry.correct, done = entry.done }),
-        badge = common.percent(accuracy(entry)),
+        badge = format.percent(accuracy(entry)),
     }
 end
 

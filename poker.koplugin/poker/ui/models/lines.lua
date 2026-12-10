@@ -1,5 +1,4 @@
 local calendar = require("poker/career/calendar")
-local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local news = require("poker/career/news")
 local stages = require("poker/career/stages")
@@ -10,6 +9,10 @@ local FIRST_PLACE = 1
 
 function lines.weekday(t, number)
     return t("ui.weekday." .. number)
+end
+
+function lines.day(t, number)
+    return t("ui.history.day", { n = number })
 end
 
 function lines.weekday_of(t, day)
@@ -25,7 +28,7 @@ end
 function lines.next_stage(t, career)
     local following = stages.next(career.peak_bankroll)
     if not following then return t("ui.home.top_stage") end
-    return t("ui.home.next_stage", { stage = t("ui.stage." .. following.id), amount = common.money(following.floor) })
+    return t("ui.home.next_stage", { stage = t("ui.stage." .. following.id), amount = format.money(following.floor) })
 end
 
 function lines.full_name(characters, id)
@@ -46,7 +49,7 @@ end
 
 local function result_text(t, event, venues)
     local params = {
-        place = common.ordinal(event.placement), field = format.chips(event.field), prize = common.money(event.prize),
+        place = format.ordinal(event.placement), field = format.chips(event.field), prize = format.money(event.prize),
         venue = venue_name(venues, event.venue_id),
     }
     if event.placement == FIRST_PLACE then return t("ui.event.result_win", params) end
@@ -56,7 +59,7 @@ end
 local function staked_suffix(t, event, characters)
     if not (event.backer_share and event.backer_share > 0) then return "" end
     return " " .. t("ui.event.staked_suffix",
-        { name = lines.full_name(characters, event.backer), share = common.money(event.backer_share) })
+        { name = lines.full_name(characters, event.backer), share = format.money(event.backer_share) })
 end
 
 local RENDERERS = {
