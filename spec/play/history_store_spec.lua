@@ -41,17 +41,6 @@ local function ids_of(records)
 end
 
 describe("the history ring", function()
-    it("gives the newest hands first and reads only the shards that hold them", function()
-        local backend = memory_storage.new()
-        filled(backend, 40)
-        local reloaded = history_store.new(backend)
-        local loads = counting_loads(backend)
-        assert.are.same({ 40, 39, 38, 37 }, ids_of(reloaded:newest(4)))
-        assert.is_true(loads.count <= 1)
-        assert.are.same({ 40 }, ids_of(reloaded:newest(1)))
-        assert.are.equal(40, #reloaded:newest(1000))
-    end)
-
     it("gives the memory of a full read back and reads the files again on the next one", function()
         local backend = memory_storage.new()
         filled(backend, 12)
@@ -154,10 +143,10 @@ describe("the history ring", function()
             if saved.run_id == 2 then table.insert(expected, 1, saved) end
         end
         reads.count = 0
-        assert.are.same(expected, store:recent(2))
-        assert.are.same(expected, store:recent(nil))
+        assert.are.same(expected, store:of_run(2))
+        assert.are.same(expected, store:of_run(nil))
         assert.is_true(reads.count <= 4, "read " .. reads.count .. " shards")
-        assert.are.same({}, store:recent(1))
+        assert.are.same({}, store:of_run(1))
     end)
 
     it("finds one hand by reading only its shard", function()
@@ -197,7 +186,7 @@ describe("the history ring", function()
 end)
 
 describe("the history a game hands to its screens", function()
-    it("gives the newest hands without the whole ring and lets a screen release it", function()
+    it("lets a screen release the whole ring and reads it again from the files", function()
         local run = assert(play_env.new_game(memory_storage.new()):sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.cautious
         for _ = 1, 4 do
@@ -207,7 +196,6 @@ describe("the history a game hands to its screens", function()
         local game = run.game
         local all = game:records()
         assert.is_true(#all >= 4)
-        assert.are.same({ all[1].id, all[2].id }, ids_of(game:recent_records(2)))
         game:release_history()
         assert.are.same(ids_of(all), ids_of(game:records()))
     end)

@@ -142,7 +142,8 @@ describe("the hall of fame", function()
             assert.are.equal(round, #g:hall_entries())
             g:new_career()
             assert.is_nil(g:career().seated)
-            g.doc.career.bankroll, g.doc.career.peak_bankroll = cheapest + 100, cheapest + 100
+            local doc = g.ledger.doc
+            doc.career.bankroll, doc.career.peak_bankroll = cheapest + 100, cheapest + 100
         end
         local first, second = g:hall_entries()[1], g:hall_entries()[2]
         assert.are.equal(first.seed, second.seed)

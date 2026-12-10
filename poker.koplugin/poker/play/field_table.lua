@@ -1,8 +1,9 @@
 local field = require("poker/career/field")
+local refill = require("poker/play/refill")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
-local util = require("poker/core/util")
 local tables = require("poker/career/tables")
+local util = require("poker/core/util")
 
 local field_table = {}
 
@@ -67,13 +68,9 @@ end
 -- Seats that opened while players are still waiting elsewhere fill up again, so the table keeps six
 -- players until the final table.
 function field_table.refill(args)
-    local current = args.session
-    for _, event in ipairs(args.events) do
-        if event.type == "seat_opened" and not current.over then
-            current = seat_from_field(args, current, event.seat)
-        end
-    end
-    return current
+    return refill.open_seats(args.session, args.events, function(current, seat)
+        return seat_from_field(args, current, seat)
+    end)
 end
 
 return field_table

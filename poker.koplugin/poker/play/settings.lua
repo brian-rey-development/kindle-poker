@@ -1,4 +1,4 @@
-local store_module = require("poker/play/store")
+local documents = require("poker/play/documents")
 local util = require("poker/core/util")
 
 local settings = {}
@@ -15,7 +15,7 @@ function settings.new(store)
 end
 
 -- The training screen keeps a reference to the drill progress, so that table is updated in place.
-function Settings:adopt(changed)
+local function adopt(self, changed)
     for kind, progress in pairs(changed.drills) do
         self.drills[kind] = progress
     end
@@ -23,17 +23,17 @@ function Settings:adopt(changed)
 end
 
 -- The change is made on a copy, so memory only moves once the file has.
-function Settings:change(change)
+local function change(self, edit)
     local changed = {
         preferences = util.copy(self.preferences), drills = util.copy(self.drills),
         careers_started = self.careers_started,
     }
-    change(changed)
+    edit(changed)
     local saved, err = self.store:save_settings(changed)
     if not saved then
         return nil, err
     end
-    self:adopt(changed)
+    adopt(self, changed)
     return true
 end
 
@@ -41,15 +41,19 @@ function Settings:copy_preferences()
     return util.copy(self.preferences)
 end
 
+function Settings:drill_progress()
+    return self.drills
+end
+
 function Settings:set_preference(key, value)
-    if not store_module.valid_preference(key, value) then
+    if not documents.valid_preference(key, value) then
         return util.fail("unknown_preference", key)
     end
-    return self:change(function(changed) changed.preferences[key] = value end)
+    return change(self, function(changed) changed.preferences[key] = value end)
 end
 
 function Settings:note_drill(kind, correct)
-    return self:change(function(changed)
+    return change(self, function(changed)
         local progress = changed.drills[kind] or { done = 0, correct = 0 }
         changed.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
     end)
@@ -62,7 +66,7 @@ end
 -- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
 function Settings:next_career_stamp()
     local started = self.careers_started + 1
-    local saved, err = self:change(function(changed) changed.careers_started = started end)
+    local saved, err = change(self, function(changed) changed.careers_started = started end)
     if not saved then
         return nil, err
     end
@@ -76,9 +80,9 @@ function Settings:unsaved_career_stamp()
 end
 
 function Settings:settle_language(current)
-    local language = store_module.migrated_language(self, current)
+    local language = documents.migrated_language(self, current)
     if language then
-        self:change(function(changed) changed.preferences.language = language end)
+        change(self, function(changed) changed.preferences.language = language end)
     end
 end
 

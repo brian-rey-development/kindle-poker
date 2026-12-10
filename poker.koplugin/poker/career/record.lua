@@ -11,7 +11,6 @@ local venues = require("poker/career/venues")
 
 local record = {}
 
-
 local function characters_dealt_in(hand_record)
     local dealt, out = facts.dealt_seats(hand_record.events), {}
     for _, info in ipairs(hand_record.roster or {}) do
@@ -51,7 +50,7 @@ local function record_busted_by(current, hand_record, hero)
     return util.merge(current, { busted_by = busted_by })
 end
 
-local function find_event(lists, kind)
+function record.find_event(lists, kind)
     for _, events in ipairs(lists) do
         for _, event in ipairs(events or {}) do
             if event.type == kind then
@@ -95,7 +94,7 @@ end
 local function settle_tournament(current, hand_record, session_events)
     local seated = current.seated
     local venue = seated and venues.get(seated.venue_id)
-    local game_over = find_event({ hand_record.events, session_events }, "game_over")
+    local game_over = record.find_event({ hand_record.events, session_events }, "game_over")
     if not (venue and kinds.is_tournament(venue) and game_over) then
         return current, {}
     end

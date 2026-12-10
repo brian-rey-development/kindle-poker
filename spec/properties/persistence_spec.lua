@@ -1,4 +1,5 @@
 local career = require("poker/career/career")
+local documents = require("poker/play/documents")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
 local history_store = require("poker/play/history_store")
@@ -292,7 +293,7 @@ describe("persistence properties", function()
                 end
                 local settings = reader:load_settings()
                 for key in pairs({ coach = 1, pause = 1, amounts = 1, welcomed = 1, language = 1 }) do
-                    assert.is_true(store.valid_preference(key, settings.preferences[key]), key)
+                    assert.is_true(documents.valid_preference(key, settings.preferences[key]), key)
                 end
                 local ring = history_store.new(backend)
                 local read = ring:records()
