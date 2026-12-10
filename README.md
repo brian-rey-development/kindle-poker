@@ -1,5 +1,7 @@
 # Kindle Poker
 
+![Kindle Poker: the table on a Kindle, with six of the 100 opponents](docs/cover.png)
+
 An offline Texas Hold'em career for KOReader, built for a jailbroken Kindle Basic (600x800, grayscale e-ink). You start at a kitchen table with USD 200 and work up through 20 cash rooms and tournaments against 100 opponents. The game text is in Spanish.
 
 <p>
