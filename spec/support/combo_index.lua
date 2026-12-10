@@ -15,6 +15,16 @@ function combo_index.of(c1, c2)
     return slots[math.min(c1, c2) * cards.DECK_SIZE + math.max(c1, c2)]
 end
 
+-- The class a name such as "AKs" stands for.
+function combo_index.class(name)
+    for class = 1, combos.CLASS_COUNT do
+        if combos.class_name(class) == name then
+            return class
+        end
+    end
+    error("unknown class " .. name)
+end
+
 -- The cards of a text such as "As Kd".
 function combo_index.hand(text)
     return assert(cards.parse_list(text))

@@ -10,8 +10,7 @@ state.MIN_PLAYERS, state.HEADS_UP = seats.MIN_PLAYERS, seats.MIN_PLAYERS
 state.MAX_SEATS = 6
 state.MAX_OPPONENTS = state.MAX_SEATS - 1
 state.STREETS = streets.ORDER
-state.PREFLOP, state.FLOP, state.TURN, state.RIVER, state.SHOWDOWN = streets.PREFLOP, streets.FLOP, streets.TURN,
-    streets.RIVER, streets.SHOWDOWN
+state.PREFLOP, state.FLOP, state.TURN, state.RIVER = streets.PREFLOP, streets.FLOP, streets.TURN, streets.RIVER
 
 local function needs_action(st, p, active_count)
     if not seats.can_act(p) then

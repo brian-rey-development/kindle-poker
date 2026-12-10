@@ -99,7 +99,7 @@ local function resolve_class(spec)
     return type(spec) == "string" and class_by_name[normalize(spec)] or nil
 end
 
-function combos.parse_class(name)
+local function parse_class(name)
     local class = resolve_class(name)
     if not class then
         return util.fail("invalid_class", name)
@@ -110,7 +110,7 @@ end
 function combos.range(specs, weight)
     local range = {}
     for _, spec in ipairs(specs) do
-        local class, err = combos.parse_class(spec)
+        local class, err = parse_class(spec)
         if not class then
             return nil, err
         end

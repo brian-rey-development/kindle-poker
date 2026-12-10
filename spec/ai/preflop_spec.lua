@@ -1,3 +1,4 @@
+local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local preflop = require("poker/ai/preflop")
 
@@ -19,6 +20,6 @@ describe("preflop.ranked_classes", function()
     end)
 
     it("puts pocket aces first heads up", function()
-        assert.are.equal(combos.parse_class("AA"), preflop.ranked_classes(1)[1])
+        assert.are.equal(combo_index.class("AA"), preflop.ranked_classes(1)[1])
     end)
 end)

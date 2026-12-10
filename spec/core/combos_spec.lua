@@ -33,7 +33,7 @@ describe("combos", function()
                 [26] = "KQs", [91] = "32s", [92] = "AKo", [93] = "AQo", [169] = "32o" }
             for class, name in pairs(expected) do
                 assert.are.equal(name, combos.class_name(class))
-                assert.are.equal(class, combos.parse_class(name))
+                assert.are.same(combos.range({ class }), combos.range({ name }))
             end
         end)
 
@@ -67,8 +67,8 @@ describe("combos", function()
         end)
 
         it("rejects unknown class names", function()
-            local class, err = combos.parse_class("AXs")
-            assert.is_nil(class)
+            local range, err = combos.range({ "AXs" })
+            assert.is_nil(range)
             assert.are.equal("invalid_class", err.code)
         end)
     end)

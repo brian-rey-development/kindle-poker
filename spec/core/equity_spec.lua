@@ -230,9 +230,9 @@ describe("equity", function()
         local ROWS_PER_OPPONENT_COUNT = 5
 
         it("holds known heads-up equities against a random hand", function()
-            assert.is_true(math.abs(preflop[combos.parse_class("AA")][1] - 0.852) < 0.004)
-            assert.is_true(math.abs(preflop[combos.parse_class("72o")][1] - 0.346) < 0.005)
-            assert.is_true(math.abs(preflop[combos.parse_class("AKs")][1] - 0.670) < 0.005)
+            assert.is_true(math.abs(preflop[combo_index.class("AA")][1] - 0.852) < 0.004)
+            assert.is_true(math.abs(preflop[combo_index.class("72o")][1] - 0.346) < 0.005)
+            assert.is_true(math.abs(preflop[combo_index.class("AKs")][1] - 0.670) < 0.005)
         end)
 
         it("falls as opponents are added", function()
