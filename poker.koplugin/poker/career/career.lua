@@ -91,7 +91,7 @@ function career.refund(current)
     return state.raise_peak(release(current, amount))
 end
 
--- Cash chips go back to the bankroll. A tournament pays through record_hand when it ends, so leaving
+-- Cash chips go back to the bankroll. A tournament pays through record.apply when it ends, so leaving
 -- one early gives nothing back and spends the stake that paid for it.
 function career.leave(current, venue_id, chips, hands)
     local seated = current.seated

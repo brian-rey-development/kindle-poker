@@ -110,16 +110,6 @@ local function advance_table(current, hero)
     })
 end
 
-local function join(...)
-    local out = {}
-    for _, list in ipairs({ ... }) do
-        for _, event in ipairs(list) do
-            out[#out + 1] = event
-        end
-    end
-    return out
-end
-
 -- session_events carries what the session reported when the hand finished, such as game_over, because
 -- those events are not part of the hand log.
 function record.apply(current, hand_record, session_events)
@@ -131,7 +121,7 @@ function record.apply(current, hand_record, session_events)
     local busted = record_busted_by(met, hand_record, hero)
     local settled, result_events = settle_tournament(busted, hand_record, session_events)
     local refreshed, progress_events = progress.refresh(settled)
-    return refreshed, join(result_events, progress_events)
+    return refreshed, util.concat(result_events, progress_events)
 end
 
 return record

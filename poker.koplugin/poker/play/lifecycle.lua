@@ -15,10 +15,6 @@ function Lifecycle:summary()
     return career.summary(self.ledger:career())
 end
 
-function Lifecycle:day()
-    return self.ledger:career().day
-end
-
 function Lifecycle:stake()
     return self.ledger:career().stake
 end

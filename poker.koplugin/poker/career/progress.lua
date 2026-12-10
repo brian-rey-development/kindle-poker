@@ -19,16 +19,6 @@ local function unlock_reached(current)
     return util.merge(current, { unlocked_venues = unlocked }), events
 end
 
-local function join(first, second)
-    local out = {}
-    for _, list in ipairs({ first, second }) do
-        for _, event in ipairs(list) do
-            out[#out + 1] = event
-        end
-    end
-    return out
-end
-
 local function stage_events(before, after)
     local was, now = stages.of(before.peak_bankroll), stages.of(after.peak_bankroll)
     if was == now then
@@ -43,7 +33,7 @@ function progress.refresh(current)
     local raised = state.raise_peak(current)
     local issued, invited = invitations.check(raised)
     local unlocked, opened = unlock_reached(util.merge(raised, { invitations = issued }))
-    local events = join(join(invited, opened), stage_events(current, unlocked))
+    local events = util.concat(invited, opened, stage_events(current, unlocked))
     return news.push(unlocked, events), events
 end
 

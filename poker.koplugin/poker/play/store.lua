@@ -72,11 +72,11 @@ function Store:save_hall(careers)
     return write(self, documents.HALL, { careers = careers })
 end
 
--- Hand ids only grow, so when the list is full the oldest bookmarks go first.
 function Store:load_bookmarks()
     return (read(self, documents.BOOKMARKS) or { ids = {} }).ids
 end
 
+-- Hand ids only grow, so when the list is full the oldest bookmarks go first.
 function Store:save_bookmarks(ids)
     local sorted = { unpack(ids) }
     table.sort(sorted)
