@@ -24,6 +24,7 @@ local function handlers(run)
         run.pot = run.pot + event.added
         run.current.actions[#run.current.actions + 1] = {
             seat = event.seat, action = event.action, amount = event.action == "call" and event.added or event.to,
+            all_in = event.all_in == true,
         }
     end
     local function street_dealt(event)
@@ -41,7 +42,10 @@ local function handlers(run)
         pot_awarded = function(event)
             run.awards[#run.awards + 1] = { winners = event.winners, amount = event.amount }
         end,
-        hand_started = function(event) run.start_stack = event.stacks[run.hero_seat] end,
+        hand_started = function(event)
+            run.start_stack = event.stacks[run.hero_seat]
+            run.big_blind = event.config and event.config.big_blind or nil
+        end,
         hand_ended = function(event) run.end_stack = event.stacks[run.hero_seat] end,
     }
 end
@@ -66,6 +70,17 @@ function replay.reviews_by_street(record)
         table.insert(out[review.street], review)
     end
     return out
+end
+
+local VERDICT_GOOD = "good"
+
+-- Hands saved without a coach review answer nil, so the screens can tell "not reviewed" from "no doubts".
+function replay.flagged(record)
+    if not record.review then return nil end
+    for _, review in ipairs(record.review) do
+        if review.verdict ~= VERDICT_GOOD then return true end
+    end
+    return false
 end
 
 return replay
