@@ -1,5 +1,6 @@
 local ai_fallbacks = require("support/ai_fallbacks")
 local harness = require("core/engine/harness")
+local ladder = require("support/ladder")
 local state = require("poker/career/state")
 local tables = require("poker/career/tables")
 
@@ -62,29 +63,25 @@ describe("tables.build", function()
     end)
 
     it("plays cash with the venue blinds and rake, and a stack inside the buy-in", function()
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "cash" then
-                local mode = build(venue.id)
-                local level = mode.levels[1]
-                assert.are.equal(venue.small_blind, level.small_blind)
-                assert.are.equal(venue.big_blind, level.big_blind)
-                assert.are.same(venue.rake, mode.rake)
-                assert.is_true(mode.replace_busted)
-                assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
-            end
+        for _, venue in ipairs(ladder.cashes()) do
+            local mode = build(venue.id)
+            local level = mode.levels[1]
+            assert.are.equal(venue.small_blind, level.small_blind)
+            assert.are.equal(venue.big_blind, level.big_blind)
+            assert.are.same(venue.rake, mode.rake)
+            assert.is_true(mode.replace_busted)
+            assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
         end
     end)
 
     it("starts a tournament at the venue blinds with the venue stack and rising blinds", function()
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "tournament" then
-                local mode = build(venue.id)
-                assert.are.equal(venue.starting_stack, mode.starting_stack)
-                assert.are.equal(venue.small_blind, mode.levels[1].small_blind)
-                assert.are.equal(venue.big_blind, mode.levels[1].big_blind)
-                for i = 2, #mode.levels do
-                    assert.is_true(mode.levels[i].big_blind > mode.levels[i - 1].big_blind)
-                end
+        for _, venue in ipairs(ladder.tournaments()) do
+            local mode = build(venue.id)
+            assert.are.equal(venue.starting_stack, mode.starting_stack)
+            assert.are.equal(venue.small_blind, mode.levels[1].small_blind)
+            assert.are.equal(venue.big_blind, mode.levels[1].big_blind)
+            for i = 2, #mode.levels do
+                assert.is_true(mode.levels[i].big_blind > mode.levels[i - 1].big_blind)
             end
         end
     end)

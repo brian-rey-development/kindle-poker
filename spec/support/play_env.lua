@@ -126,6 +126,19 @@ function play_env.play_hand(run, policy)
     assert(run:hand_finished(), "the hand did not end")
 end
 
+-- Plays hand after hand until the table is over, so a spec can see how a whole session ends.
+function play_env.play_out(run, policy)
+    while not run:is_over() do
+        play_env.play_hand(run, policy)
+        if not run:is_over() then assert(run:next_hand()) end
+    end
+end
+
+-- Checks when it can and folds otherwise, so it never risks a chip beyond the blinds.
+play_env.cautious = {
+    choose = function(legal) return { type = legal.check and "check" or "fold" } end,
+}
+
 function play_env.hero_stack(run)
     return run.session.seats[HERO].stack
 end

@@ -145,8 +145,7 @@ describe("resuming a table", function()
         edited_career(backend, function(doc) doc.table.snapshot.seats[HERO].info.name = "Vos" end)
         local resumed = assert(play_env.new_game(backend):resume())
         assert.are.equal("Vos", resumed.session.seats[HERO].info.name)
-        local cautious = { choose = function(legal) return { type = legal.check and "check" or "fold" } end }
-        play_env.play_hand(resumed, cautious)
+        play_env.play_hand(resumed, play_env.cautious)
         assert(resumed:next_hand())
         local records = resumed.game:records()
         assert.is_true(#records > 0)
@@ -324,10 +323,7 @@ describe("a tournament", function()
             local g = play_env.new_game(play_env.rich_backend(RICH, venues.get(ladder.TOURNAMENT).weekday))
             local run = assert(g:sit(venue.id, TOURNAMENT_ENTRY))
             local policy = play_env.policy(seed, "shove")
-            while not run:is_over() do
-                play_env.play_hand(run, policy)
-                if not run:is_over() then assert(run:next_hand()) end
-            end
+            play_env.play_out(run, policy)
             local last = g:close_table(run)
             local prize = payouts.prize(venue, last.placement)
             assert.is_true(last.placement >= 1 and last.placement <= venue.field)
@@ -344,11 +340,7 @@ describe("a tournament", function()
         local backend = play_env.backend(venue.buy_in.min + 5, false, venue.weekday)
         edited_career(backend, function(doc) doc.career.unlocked_venues[venue.id] = true end)
         local run = assert(play_env.new_game(backend):sit(venue.id, venue.buy_in.min))
-        local folder = { choose = function(legal) return { type = legal.check and "check" or "fold" } end }
-        while not run:is_over() do
-            play_env.play_hand(run, folder)
-            if not run:is_over() then assert(run:next_hand()) end
-        end
+        play_env.play_out(run, play_env.cautious)
         local reopened = play_env.new_game(memory_storage.copy_of(backend))
         assert.is_true(reopened:is_over())
         assert.is_nil(reopened:resume_info())

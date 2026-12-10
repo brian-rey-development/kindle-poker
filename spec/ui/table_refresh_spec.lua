@@ -97,7 +97,7 @@ describe("the table refreshes", function()
 end)
 
 describe("the rivals move after the hero's move is on the screen", function()
-    local ko, log
+    local log
 
     local function open_with(pause)
         local manager = require("ui/uimanager")
@@ -118,7 +118,7 @@ describe("the rivals move after the hero's move is on the screen", function()
     end
 
     before_each(function()
-        ko = koreader_stub.install()
+        koreader_stub.install()
         for name in pairs(package.loaded) do
             if name:find("^poker/ui/") then package.loaded[name] = nil end
         end

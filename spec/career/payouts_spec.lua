@@ -1,17 +1,10 @@
+local ladder = require("support/ladder")
 local payouts = require("poker/career/payouts")
 local venues = require("poker/career/venues")
 
-local function tournaments()
-    local out = {}
-    for _, venue in ipairs(venues.all()) do
-        if venue.kind == "tournament" then out[#out + 1] = venue end
-    end
-    return out
-end
-
 describe("tournament payouts", function()
     it("pay floor(field * paid fraction) places and nothing after them", function()
-        for _, venue in ipairs(tournaments()) do
+        for _, venue in ipairs(ladder.tournaments()) do
             local places = payouts.places(venue)
             assert.are.equal(math.floor(venue.field * venue.paid_fraction), places, venue.id)
             assert.is_true(payouts.prize(venue, places) > 0, venue.id)
@@ -21,7 +14,7 @@ describe("tournament payouts", function()
     end)
 
     it("add up to the prize pool to the cent, which is the field times the entry minus the fee", function()
-        for _, venue in ipairs(tournaments()) do
+        for _, venue in ipairs(ladder.tournaments()) do
             local total = 0
             for _, prize in ipairs(payouts.schedule(venue)) do total = total + prize end
             assert.are.equal(venue.field * (venue.buy_in.min - venue.fee), total, venue.id)
@@ -30,7 +23,7 @@ describe("tournament payouts", function()
     end)
 
     it("never grow from a better place to a worse one, and the last paid place beats the entry", function()
-        for _, venue in ipairs(tournaments()) do
+        for _, venue in ipairs(ladder.tournaments()) do
             local schedule = payouts.schedule(venue)
             for place = 2, #schedule do
                 assert.is_true(schedule[place] <= schedule[place - 1], venue.id .. " place " .. place)

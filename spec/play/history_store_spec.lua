@@ -199,7 +199,7 @@ end)
 describe("the history a game hands to its screens", function()
     it("gives the newest hands without the whole ring and lets a screen release it", function()
         local run = assert(play_env.new_game(memory_storage.new()):sit(ladder.HOME, ladder.HOME_BUY_IN))
-        local policy = { choose = function(legal) return { type = legal.check and "check" or "fold" } end }
+        local policy = play_env.cautious
         for _ = 1, 4 do
             play_env.play_hand(run, policy)
             assert(run:next_hand())

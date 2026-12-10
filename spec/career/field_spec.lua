@@ -1,4 +1,5 @@
 local blinds = require("poker/career/blinds")
+local venue_sets = require("support/ladder")
 local field = require("poker/career/field")
 local payouts = require("poker/career/payouts")
 local rng = require("poker/core/rng")
@@ -61,35 +62,25 @@ describe("the field of a tournament", function()
     end)
 
     it("ends every tournament with the field at the final table, however large it is", function()
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "tournament" then
-                local current, generator, hands = field.new(venue), rng.new(11), 0
-                local ladder = blinds.ladder(venue)
-                while current.remaining > venue.seats and hands < 4000 do
-                    hands = hands + 1
-                    local level = ladder[math.min(#ladder, math.floor(hands / 6) + 1)]
-                    local elsewhere = current.remaining - venue.seats
-                    local average = field.average_stack(venue, venue.seats * venue.starting_stack, elsewhere)
-                    current = field.bust(current, {}, field.drop(elsewhere, venue.seats, level.big_blind, average,
-                        generator))
-                end
-                assert.is_true(current.remaining <= venue.seats, venue.id)
+        for _, venue in ipairs(venue_sets.tournaments()) do
+            local current, generator, hands = field.new(venue), rng.new(11), 0
+            local ladder = blinds.ladder(venue)
+            while current.remaining > venue.seats and hands < 4000 do
+                hands = hands + 1
+                local level = ladder[math.min(#ladder, math.floor(hands / 6) + 1)]
+                local elsewhere = current.remaining - venue.seats
+                local average = field.average_stack(venue, venue.seats * venue.starting_stack, elsewhere)
+                current = field.bust(current, {}, field.drop(elsewhere, venue.seats, level.big_blind, average,
+                    generator))
             end
+            assert.is_true(current.remaining <= venue.seats, venue.id)
         end
     end)
 end)
 
 describe("the blind levels of a tournament", function()
-    local function tournaments()
-        local out = {}
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "tournament" then out[#out + 1] = venue end
-        end
-        return out
-    end
-
     it("begin at the blinds of the venue, rise on every level and end on an open last level", function()
-        for _, venue in ipairs(tournaments()) do
+        for _, venue in ipairs(venue_sets.tournaments()) do
             local ladder = blinds.ladder(venue)
             assert.are.equal(venue.small_blind, ladder[1].small_blind, venue.id)
             assert.are.equal(venue.big_blind, ladder[1].big_blind, venue.id)

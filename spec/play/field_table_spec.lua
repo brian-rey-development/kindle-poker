@@ -74,10 +74,7 @@ describe("a tournament table with a field behind it", function()
     it("ends with a placement among the whole field, and pays the prize for it", function()
         local run, g = sit_in(BIG)
         local policy = play_env.policy(5, "shove")
-        while not run:is_over() do
-            play_env.play_hand(run, policy)
-            if not run:is_over() then assert(run:next_hand()) end
-        end
+        play_env.play_out(run, policy)
         local last = g:close_table(run)
         assert.are.equal(BIG.field, last.players)
         assert.is_true(last.placement > BIG.seats and last.placement <= BIG.field)
