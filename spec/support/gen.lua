@@ -514,7 +514,7 @@ local function garbage_amount(r)
 end
 
 local function sit_amount(r, venue, current)
-    if gen.chance(r, 25) then
+    if gen.chance(r, 12) then
         return garbage_amount(r)
     end
     local amount = gen.int(r, venue.buy_in.min, venue.buy_in.max)
@@ -524,70 +524,167 @@ local function sit_amount(r, venue, current)
     return amount
 end
 
-local OPS = { "sit", "sit", "play", "play", "play", "leave", "rest", "idle_leave" }
+-- Mostly a venue the career can sit at today, sometimes any venue so the refusals get exercised.
+local function pick_venue(r, current)
+    local venues = require("poker/career/venues")
+    local calendar = require("poker/career/calendar")
+    local staking = require("poker/career/staking")
+    if current.stake and staking.is_offered(current) == false and gen.chance(r, 80) then
+        return venues.get(current.stake.venue_id)
+    end
+    local open = {}
+    for _, venue in ipairs(venues.all()) do
+        if current.unlocked_venues[venue.id] and calendar.is_open(venue, current.day) then
+            open[#open + 1] = venue
+        end
+    end
+    local contests = {}
+    for _, venue in ipairs(open) do
+        if venue.kind == "tournament" then
+            contests[#contests + 1] = venue
+        end
+    end
+    if #contests > 0 and gen.chance(r, 30) then
+        return gen.pick(r, contests)
+    end
+    if #open > 0 and gen.chance(r, 85) then
+        return gen.pick(r, open)
+    end
+    return gen.pick(r, venues.all())
+end
 
--- Runs a random sequence of career operations. on_step receives { kind, before, after, ... } after
--- each one, and the walk returns the final career.
-function gen.career_walk(r, seed, steps, on_step)
+local OPS = { "sit", "sit", "play", "play", "play", "play", "play", "leave", "rest", "idle_leave" }
+
+local Walk = {}
+Walk.__index = Walk
+
+-- Every operation must leave the career it was given untouched, because careers are immutable values.
+function Walk:apply(kind, fn, extra)
+    local freeze = require("support/freeze")
+    local before = self.current
+    local frozen = freeze.deep_copy(before)
+    local after, events, outcome = fn()
+    local same, where = freeze.deep_equal(frozen, before)
+    assert(same, kind .. " changed the career it was given at " .. tostring(where))
+    self.current = after
+    local step = { kind = kind, before = before, after = after, events = events, sim = self.sim }
+    for _, fields in ipairs({ extra or {}, outcome or {} }) do
+        for key, value in pairs(fields) do
+            step[key] = value
+        end
+    end
+    self.on_step(step)
+    return step
+end
+
+function Walk:sit()
+    local career = require("poker/career/career")
+    local venue = pick_venue(self.r, self.current)
+    local amount = sit_amount(self.r, venue, self.current)
+    local step = self:apply("sit", function()
+        local sat, err = career.sit(self.current, venue.id, amount)
+        return sat or self.current, nil, { err = err }
+    end, { venue = venue, amount = amount })
+    if self.current ~= step.before then
+        self.sim = gen.table_sim(self.r, self.current, venue, self.seed * 1000 + self.count)
+        self.sim.sat_from, self.sim.paid = step.before.bankroll, self.current.seated.buy_in
+    end
+end
+
+function Walk:play()
+    local career = require("poker/career/career")
+    local record, session_events = self.sim:step()
+    if not record then
+        return
+    end
+    self:apply("record", function()
+        local updated, events = career.record_hand(self.current, record, session_events)
+        return updated, events
+    end)
+    self.sim = self.current.seated and self.sim or nil
+end
+
+function Walk:leave()
+    local career = require("poker/career/career")
+    local sim, chips = self.sim, self.sim:hero_chips()
+    self:apply("leave", function()
+        return (career.leave(self.current, sim.venue.id, chips, sim.hands))
+    end, { chips = chips })
+    self.sim = nil
+    self:answer_check()
+end
+
+function Walk:idle_leave()
     local career = require("poker/career/career")
     local venues = require("poker/career/venues")
+    local venue = gen.pick(self.r, venues.all())
+    if self.sim and self.sim.venue.id == venue.id then
+        return
+    end
+    self:apply("idle_leave", function()
+        return (career.leave(self.current, venue.id, gen.int(self.r, 0, 1000000), gen.int(self.r, 0, 50)))
+    end, { venue = venue })
+end
+
+function Walk:rest()
+    local career = require("poker/career/career")
+    self:apply("rest", function()
+        return (career.rest(self.current))
+    end)
+end
+
+function Walk:answer_check()
+    local career = require("poker/career/career")
     local staking = require("poker/career/staking")
-    local current, sim = gen.start_career(r, seed), nil
-    local function emit(step)
-        step.after = step.after or current
-        on_step(step)
+    self:apply("check_over", function()
+        local checked, _, events = career.check_over(self.current)
+        return checked, events
+    end)
+    if not staking.is_offered(self.current) then
+        return
     end
-    local function settle_over(kind)
-        local before = current
-        local checked = career.check_over(current)
-        if checked ~= current then
-            current = checked
-            emit({ kind = "check_over", before = before, after = current, cause = kind })
+    self:apply("stake_answer", function()
+        if gen.chance(self.r, 60) then
+            return career.accept_stake(self.current), {}
         end
-        if staking.is_offered(current) then
-            before = current
-            current = gen.chance(r, 60) and career.accept_stake(current) or select(1, career.decline_stake(current))
-            emit({ kind = "stake_answer", before = before, after = current })
-        end
+        return (career.decline_stake(self.current)), {}
+    end)
+end
+
+-- A player with an accepted stake waits for the tournament day and then sits, as a real player would.
+function Walk:forced_op()
+    local calendar = require("poker/career/calendar")
+    local venues = require("poker/career/venues")
+    local stake = self.current.stake
+    if self.sim or not stake or stake.phase ~= "active" then
+        return nil
     end
-    for step = 1, steps do
-        local kind, before = gen.pick(r, OPS), current
-        if kind == "sit" then
-            local venue = gen.pick(r, venues.all())
-            local amount = sit_amount(r, venue, current)
-            local sat, err = career.sit(current, venue.id, amount)
-            if sat then
-                current = sat
-                sim = gen.table_sim(r, current, venue, seed * 1000 + step)
+    return calendar.is_open(venues.get(stake.venue_id), self.current.day) and "sit" or "rest"
+end
+
+-- Runs a random sequence of career operations. on_step receives { kind, before, after, events, sim, ... }
+-- after each one, and the walk returns the final career.
+function gen.career_walk(r, seed, steps, on_step)
+    local walk = setmetatable({ r = r, seed = seed, on_step = on_step, current = gen.start_career(r, seed) },
+        Walk)
+    for count = 1, steps do
+        walk.count = count
+        local kind = walk:forced_op() or gen.pick(r, OPS)
+        if kind == "play" and walk.sim then
+            walk:play()
+            if walk.sim and walk.sim.over then
+                walk:leave()
             end
-            emit({ kind = "sit", before = before, after = current, venue = venue, amount = amount, err = err })
-        elseif kind == "play" and sim then
-            local record, events = sim:step()
-            if record then
-                local updated = career.record_hand(current, record, events)
-                current = updated
-                emit({ kind = "record", before = before, after = current, sim = sim, events = events })
-                sim = current.seated and sim or nil
-            end
-            if sim and sim.over then
-                kind = "leave"
-            end
-        elseif kind == "rest" then
-            current = career.rest(current)
-            emit({ kind = "rest", before = before, after = current })
-        elseif kind == "idle_leave" then
-            local venue = gen.pick(r, venues.all())
-            current = career.leave(current, venue.id, gen.int(r, 0, 1000000), gen.int(r, 0, 50))
-            emit({ kind = "idle_leave", before = before, after = current, venue = venue })
+        elseif kind == "leave" and walk.sim then
+            walk:leave()
+        elseif kind == "sit" or kind == "rest" or kind == "idle_leave" then
+            walk[kind](walk)
         end
-        if kind == "leave" and sim then
-            current = career.leave(current, sim.venue.id, sim:hero_chips(), sim.hands)
-            emit({ kind = "leave", before = before, after = current, sim = sim, chips = sim:hero_chips() })
-            sim = nil
-            settle_over("leave")
+        if not walk.sim and walk.current.bankroll < 1000 then
+            walk:answer_check()
         end
     end
-    return current
+    return walk.current
 end
 
 -- Random save documents built from real careers, for the persistence properties.
