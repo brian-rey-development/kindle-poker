@@ -11,13 +11,13 @@ return {
 
     ["ex.deck.higher.ask"] = "Which card is higher?",
     ["ex.deck.higher.explain"] = "{high} beats {low}. Ranks go from 2 to 10, then J, Q, K and A.",
-    ["ex.deck.highest.ask"] = "Which of the five cards on the table is highest?",
-    ["ex.deck.highest.explain"] = "{high} is the highest card on the table.",
+    ["ex.deck.highest.ask"] = "Tap the highest card on the table.",
+    ["ex.deck.highest.explain"] = "{cards} is the highest card on the table.",
     ["ex.deck.suit.clubs"] = "Tap the three clubs.",
     ["ex.deck.suit.diamonds"] = "Tap the three diamonds.",
     ["ex.deck.suit.hearts"] = "Tap the three hearts.",
     ["ex.deck.suit.spades"] = "Tap the three spades.",
-    ["ex.deck.suit.explain"] = "These three cards share a suit. Their ranks are {cards}.",
+    ["ex.deck.suit.explain"] = "All three cards show the same symbol, so they share a suit.",
     ["ex.deck.value.ask"] = "Tap the two cards with the same rank. Together they make a pair.",
     ["ex.deck.value.explain"] = "{cards} make a pair. The two cards have the same rank.",
     ["ex.deck.run.ask"] = "Tap the five cards with ranks in a row. They make a straight.",
@@ -35,8 +35,9 @@ return {
     ["ex.ranking.next.full_house"] = "Which hand is just above a full house?",
     ["ex.ranking.next.quads"] = "Which hand is just above four of a kind?",
     ["ex.ranking.explain.high_card"] =
-        "With high card, no ranks match and there is no straight or flush. An ace, king, nine, six and "
-        .. "three of mixed suits make ace high. High card is at the bottom, just below a pair.",
+        "With high card, all five ranks differ, they do not run in order, and the cards are not all of "
+        .. "the same suit. Here you have an ace, king, nine, six and three. Your highest card is an ace. "
+        .. "High card is just below a pair.",
     ["ex.ranking.explain.pair"] =
         "A pair is two cards of the same rank, such as two sevens. It sits just above high card and just "
         .. "below two pair.",
@@ -47,8 +48,8 @@ return {
         "Three of a kind is three cards of the same rank, such as three nines. It sits just above two "
         .. "pair and just below a straight.",
     ["ex.ranking.explain.straight"] =
-        "A straight has five ranks in a row, such as five through nine in mixed suits. It sits just above "
-        .. "three of a kind and just below a flush.",
+        "A straight has five ranks in a row, like five through nine here. The cards are not all of the "
+        .. "same suit. A straight sits just above three of a kind and just below a flush.",
     ["ex.ranking.explain.flush"] =
         "A flush has five cards of one suit, such as the ace, king, nine, six and three of hearts. It "
         .. "sits just above a straight and just below a full house.",
@@ -64,30 +65,29 @@ return {
 
     ["ex.first_hand.preflop.ask"] = "Everyone before you folded. These are your two cards. What do you do?",
     ["ex.first_hand.preflop.explain.a"] =
-        "You have two high cards. Either can make a high pair with a card on the table. You raise to 30 "
-        .. "and the big blind calls.",
+        "You have two high cards. Either of your two cards can make a high pair with a card on the table. "
+        .. "You raise to 30 and the big blind calls.",
     ["ex.first_hand.preflop.explain.b"] =
         "You already have a high pair, two queens. You raise to 30 and the big blind calls.",
     ["ex.first_hand.preflop.explain.c"] =
-        "You have two high cards of the same suit. Either can make a high pair with a card on the table. "
-        .. "You raise to 30 and the big blind calls.",
+        "You have two high cards of the same suit. Either of your two cards can make a high pair with a "
+        .. "card on the table. You raise to 30 and the big blind calls.",
     ["ex.first_hand.flop.ask"] =
         "The three flop cards are out. Your opponent checks, which means passing without betting. What do "
         .. "you do?",
     ["ex.first_hand.flop.explain.a"] =
         "Your ace and the ace on the table make a pair. You bet because a weaker pair can call. You could "
-        .. "check for free, so folding gives the hand away.",
+        .. "also check and stay in for free, so there is no reason to fold.",
     ["ex.first_hand.flop.explain.b"] =
-        "You have a pair of queens. You bet because your queens are higher than any pair your opponent "
-        .. "could make with one card from the table. You could check for free, so folding gives the hand "
-        .. "away.",
+        "You have a pair of queens. You bet because it beats any pair your opponent could make with one "
+        .. "card from the table. You could also check and stay in for free, so there is no reason to fold.",
     ["ex.first_hand.flop.explain.c"] =
         "Your king and the king on the table make a pair. You bet because a weaker pair can call. You "
-        .. "could check for free, so folding gives the hand away.",
+        .. "could also check and stay in for free, so there is no reason to fold.",
     ["ex.first_hand.turn.ask.a"] =
         "You bet and your opponent called. The fourth card is out and you both check. What happens next?",
     ["ex.first_hand.turn.ask.b"] = "Suppose you bet now and your opponent folds. What happens?",
-    ["ex.first_hand.turn.ask.c"] = "Your opponent bets 50 now. How many chips do you put in to call?",
+    ["ex.first_hand.turn.ask.c"] = "Your opponent bets now. How many chips do you need to put in to call?",
     ["ex.first_hand.turn.river"] = "The last card is dealt",
     ["ex.first_hand.turn.win"] = "You win the pot now",
     ["ex.first_hand.turn.lose"] = "You lose the pot",

@@ -7,51 +7,55 @@ return {
         "Ranks go from 2 to 10, then J for jack, Q for queen, K for king and A for ace. The ace is the "
         .. "highest.",
     ["lesson.00.01.p3"] = "Two cards of the same rank make a pair. These two nines make a pair of nines.",
-    ["lesson.00.01.p4"] = "Five ranks in a row make a straight. The cards on the screen go from 5 to 9.",
+    ["lesson.00.01.p4"] =
+        "Five ranks in a row make a straight, like the 5 through 9 on the screen. An ace can go at either "
+        .. "end, as in A 2 3 4 5 or 10 J Q K A. A straight cannot wrap from K through A to 2.",
 
-    ["lesson.00.02.title"] = "Your first hand",
-    ["lesson.00.02.p1"] =
+    ["lesson.00.03.title"] = "Your first hand",
+    ["lesson.00.03.p1"] =
         "In Texas Hold'em, you get two cards that only you can see. Your goal is to win the chips in the "
         .. "middle. Those chips are called the pot.",
-    ["lesson.00.02.p2"] =
+    ["lesson.00.03.p2"] =
         "Before the deal, two players put in 5 and 10 chips. These bets are the small and big blinds. "
         .. "Everyone before you folded, meaning they left the hand. You can fold too, call by matching the "
-        .. "10, or raise by putting in more.",
-    ["lesson.00.02.p3"] =
+        .. "10, or raise by putting in more. With high cards or a pair, it is usually good to raise.",
+    ["lesson.00.03.p3"] =
         "You raised to 30 and the player in the big blind called. The pot has 65 chips. Three cards come "
         .. "out face up for everyone to use. They are called the flop. Your ace and the ace on the table "
-        .. "make a pair.",
-    ["lesson.00.02.p4"] =
+        .. "make a pair. A new betting round starts. You can check and stay in without putting in chips, or "
+        .. "you can bet.",
+    ["lesson.00.03.p4"] =
         "You bet 40 chips and your opponent called. There are now 145 chips in the pot. The fourth card "
-        .. "comes out. It is called the turn.",
-    ["lesson.00.02.p5"] =
+        .. "comes out. It is called the turn. If everyone else folds at any point, you win the pot without "
+        .. "showing your cards.",
+    ["lesson.00.03.p5"] =
         "You both checked, meaning you passed the turn without betting. The fifth and last card comes "
         .. "out. It is called the river.",
-    ["lesson.00.02.p6"] =
-        "If two or more players reach the end, they show their cards. This is the showdown. Each player "
-        .. "makes the best five-card hand from their two cards and the five on the table.",
-    ["lesson.00.02.p7"] =
-        "First come the blinds, then your two cards. After that come the flop, the turn and the river, "
-        .. "then the showdown. There is a betting round after each deal. You can win the pot earlier if "
-        .. "everyone else folds.",
+    ["lesson.00.03.p6"] =
+        "You both checked again after the river, so you both show your cards. This is the showdown. Each "
+        .. "of you makes the best five-card hand from your two cards and the five on the table. If both "
+        .. "hands are the same kind, the higher cards decide who wins.",
+    ["lesson.00.03.p7"] =
+        "First you post the blinds and get two cards. Then come the flop, the turn and the river. There "
+        .. "are four betting rounds, one before the flop and one after each of those three deals. Then comes "
+        .. "the showdown if both players are still in.",
 
-    ["lesson.00.03.title"] = "Which hand is stronger?",
-    ["lesson.00.03.p1"] =
-        "A hand is always five cards. Some types of hand are harder to make than others. The rarer the "
-        .. "type, the stronger it is.",
-    ["lesson.00.03.p2"] =
-        "High card is the weakest hand. The ranks are all different and there is no straight or flush. A "
-        .. "pair is next. The two sevens on the screen make a pair.",
-    ["lesson.00.03.p3"] =
+    ["lesson.00.02.title"] = "Which hand is stronger?",
+    ["lesson.00.02.p1"] =
+        "A hand is five cards. The harder a kind of hand is to make, the stronger it is. The weakest is "
+        .. "high card, like the A J 8 5 2 on the screen. No ranks match, the ranks have gaps, and the cards "
+        .. "are not all of the same suit.",
+    ["lesson.00.02.p2"] = "A pair comes next. The two sevens on the screen make a pair.",
+    ["lesson.00.02.p3"] =
         "Above a pair is two pair, like the queens and eights on the screen. Three of a kind comes next. "
         .. "It has three cards of the same rank.",
-    ["lesson.00.03.p4"] =
+    ["lesson.00.02.p4"] =
         "A straight is just above three of a kind. A flush is five cards of one suit, and it sits above a "
         .. "straight. Next is a full house, with three cards of one rank and two of another.",
-    ["lesson.00.03.p5"] =
+    ["lesson.00.02.p5"] =
         "Above a full house is four of a kind, like the four kings on the screen. At the top is a "
         .. "straight flush. Its five cards are in a row and all have the same suit.",
-    ["lesson.00.03.p6"] =
+    ["lesson.00.02.p6"] =
         "From weakest to strongest, the hands are high card, pair, two pair, three of a kind, straight, "
         .. "flush, full house, four of a kind and straight flush.",
 

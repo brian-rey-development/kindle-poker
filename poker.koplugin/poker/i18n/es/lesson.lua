@@ -8,50 +8,56 @@ return {
         "Los valores van del 2 al 10. Luego vienen la J de jota, la Q de dama, la K de rey y la A de as. "
         .. "El as es la carta más alta.",
     ["lesson.00.01.p3"] = "Dos cartas del mismo valor forman un par. Estos dos nueves forman un par de nueves.",
-    ["lesson.00.01.p4"] = "Cinco valores seguidos forman una escalera. Las cartas de la pantalla van del 5 al 9.",
+    ["lesson.00.01.p4"] =
+        "Cinco valores seguidos forman una escalera, como las cartas del 5 al 9 de la pantalla. El as "
+        .. "puede ir en cualquier extremo, como en A 2 3 4 5 o 10 J Q K A. La escalera no puede pasar del K "
+        .. "al 2 por el as.",
 
-    ["lesson.00.02.title"] = "Tu primera mano",
-    ["lesson.00.02.p1"] =
+    ["lesson.00.03.title"] = "Tu primera mano",
+    ["lesson.00.03.p1"] =
         "En Texas Hold'em recibes dos cartas que solo tú puedes ver. Tu objetivo es ganar las fichas del "
         .. "centro de la mesa. Esas fichas forman el pozo.",
-    ["lesson.00.02.p2"] =
+    ["lesson.00.03.p2"] =
         "Antes de repartir, dos jugadores ponen 5 y 10 fichas. Esas apuestas son la ciega pequeña y la "
-        .. "ciega grande. Todos antes de ti se retiraron, es decir, dejaron la mano. Puedes retirarte, pagar "
-        .. "para igualar las 10 fichas o subir al poner más.",
-    ["lesson.00.02.p3"] =
+        .. "ciega grande. Todos antes de ti se retiraron y dejaron la mano. Puedes retirarte, pagar para "
+        .. "igualar las 10 fichas o subir al poner más. Con cartas altas o un par, suele convenir subir.",
+    ["lesson.00.03.p3"] =
         "Subiste a 30 y el jugador de la ciega grande pagó. Hay 65 fichas en el pozo. Salen tres cartas "
-        .. "boca arriba que todos pueden usar. Se llaman el flop. Tu as y el as de la mesa forman un par.",
-    ["lesson.00.02.p4"] =
+        .. "boca arriba que todos pueden usar. Se llaman el flop. Tu as y el as de la mesa forman un par. "
+        .. "Empieza otra ronda de apuestas. Puedes pasar y seguir en la mano sin poner fichas, o puedes "
+        .. "apostar.",
+    ["lesson.00.03.p4"] =
         "Apostaste 40 fichas y tu rival pagó. Ahora hay 145 fichas en el pozo. Sale la cuarta carta. Se "
-        .. "llama el turn.",
-    ["lesson.00.02.p5"] =
+        .. "llama el turn. Si todos los demás se retiran en cualquier momento, ganas el pozo sin mostrar tus "
+        .. "cartas.",
+    ["lesson.00.03.p5"] =
         "Ambos pasaron, es decir, cedieron el turno sin apostar. Sale la quinta y última carta. Se llama "
         .. "el river.",
-    ["lesson.00.02.p6"] =
-        "Si dos o más jugadores llegan al final, muestran sus cartas. Este paso se llama showdown. Cada "
-        .. "jugador forma su mejor mano de cinco cartas entre sus dos cartas y las cinco de la mesa.",
-    ["lesson.00.02.p7"] =
-        "Primero van las ciegas y luego tus dos cartas. Después vienen el flop, el turn y el river, y al "
-        .. "final el showdown. Hay una ronda de apuestas después de cada reparto. Puedes ganar el pozo antes "
-        .. "si todos los demás se retiran.",
+    ["lesson.00.03.p6"] =
+        "Ambos volvieron a pasar después del river, así que muestran sus cartas. Este paso se llama "
+        .. "showdown. Cada uno forma la mejor mano de cinco cartas con sus dos cartas y las cinco de la "
+        .. "mesa. Si las dos manos son del mismo tipo, las cartas más altas deciden quién gana.",
+    ["lesson.00.03.p7"] =
+        "Primero se ponen las ciegas y recibes dos cartas. Luego vienen el flop, el turn y el river. Hay "
+        .. "cuatro rondas de apuestas, una antes del flop y otra después de cada uno de esos tres pasos. Si "
+        .. "ambos siguen en la mano, viene el showdown.",
 
-    ["lesson.00.03.title"] = "¿Qué mano es más fuerte?",
-    ["lesson.00.03.p1"] =
-        "Una mano siempre tiene cinco cartas. Algunos tipos de mano son más difíciles de formar. Cuanto "
-        .. "menos frecuente es un tipo de mano, más fuerte es.",
-    ["lesson.00.03.p2"] =
-        "Carta alta es la mano más débil. Todos los valores son distintos y no hay escalera ni color. "
-        .. "Luego viene el par. Los dos sietes de la pantalla forman un par.",
-    ["lesson.00.03.p3"] =
+    ["lesson.00.02.title"] = "¿Qué mano es más fuerte?",
+    ["lesson.00.02.p1"] =
+        "Una mano tiene cinco cartas. Cuanto más difícil es formar un tipo de mano, más fuerte es. La más "
+        .. "débil es carta alta, como A J 8 5 2 en la pantalla. Ningún valor se repite, los valores no van "
+        .. "seguidos y las cartas no son todas del mismo palo.",
+    ["lesson.00.02.p2"] = "Luego viene el par. Los dos sietes de la pantalla forman un par.",
+    ["lesson.00.02.p3"] =
         "Por encima del par está el doble par, como las damas y los ochos de la pantalla. Luego viene el "
         .. "trío. Tiene tres cartas del mismo valor.",
-    ["lesson.00.03.p4"] =
+    ["lesson.00.02.p4"] =
         "La escalera va justo por encima del trío. El color tiene cinco cartas del mismo palo y va por "
         .. "encima de la escalera. Luego viene el full, con tres cartas de un valor y dos de otro.",
-    ["lesson.00.03.p5"] =
+    ["lesson.00.02.p5"] =
         "Por encima del full está el póker, como los cuatro reyes de la pantalla. Arriba de todo está la "
         .. "escalera de color. Sus cinco cartas tienen valores seguidos y son del mismo palo.",
-    ["lesson.00.03.p6"] =
+    ["lesson.00.02.p6"] =
         "De la más débil a la más fuerte, las manos son carta alta, par, doble par, trío, escalera, "
         .. "color, full, póker y escalera de color.",
 

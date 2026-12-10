@@ -30,31 +30,26 @@ local function higher_of_two(rng)
     return { scene = { hero = cards.text(hole) }, steps = { step } }
 end
 
-local function highest_on_board(rng)
-    local board = kit.deal(rng, BOARD)
-    if kit.groups_of(board, 1) ~= BOARD then return nil end
-    local sorted = { unpack(board) }
-    table.sort(sorted, function(a, b) return cards.rank(a) > cards.rank(b) end)
-    if cards.rank(sorted[1]) < JACK then return nil end
-    local wrongs = {}
-    for i = 2, 4 do wrongs[#wrongs + 1] = { label = card_label(sorted[i]), mistake = "concept" } end
-    local options, answer = kit.options(rng, { label = card_label(sorted[1]) }, wrongs)
-    local explain = kit.text("ex.deck.highest.explain", { high = kit.cards({ sorted[1] }) })
-    local step = kit.choice(kit.text("ex.deck.highest.ask"), options, answer, explain)
-    return { scene = { board = cards.text(board) }, steps = { step } }
-end
-
-local function seven_cards(rng)
-    local hole, board = kit.deal(rng, kit.HOLE_SIZE, BOARD)
-    return { hero = cards.text(hole), board = cards.text(board) }, kit.join(hole, board)
-end
-
 local function tap(scene, chosen, ask, explain_key)
     local step = {
         kind = "cards", pick = #chosen, ask = kit.text(ask), accept = { cards.text(chosen) },
         explain = kit.text(explain_key, { cards = kit.cards(chosen) }),
     }
     return { scene = scene, steps = { step } }
+end
+
+local function highest_on_board(rng)
+    local board = kit.deal(rng, BOARD)
+    if kit.groups_of(board, 1) ~= BOARD then return nil end
+    local sorted = { unpack(board) }
+    table.sort(sorted, function(a, b) return cards.rank(a) > cards.rank(b) end)
+    if cards.rank(sorted[1]) < JACK then return nil end
+    return tap({ board = cards.text(board) }, { sorted[1] }, "ex.deck.highest.ask", "ex.deck.highest.explain")
+end
+
+local function seven_cards(rng)
+    local hole, board = kit.deal(rng, kit.HOLE_SIZE, BOARD)
+    return { hero = cards.text(hole), board = cards.text(board) }, kit.join(hole, board)
 end
 
 local function filter(list, keep)
