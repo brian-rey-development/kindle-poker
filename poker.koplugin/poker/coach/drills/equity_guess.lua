@@ -100,7 +100,7 @@ function equity_guess.explain(drill, translate)
         key = "coach.drill.equity_guess.explain",
         params = {
             hand = evaluator.render(evaluator.describe(hand), translate),
-            equity = numbers.percent(spot.equity),
+            equity = numbers.pct(spot.equity),
         },
     }
 end

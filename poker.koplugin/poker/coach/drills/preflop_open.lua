@@ -87,9 +87,9 @@ function preflop_open.explain(drill)
             hand = combos.class_name(spot.class),
             position = spot.position:upper(),
             behind = spot.behind,
-            equity = numbers.percent(preflop[spot.class][spot.behind]),
-            top = numbers.percent(spot.percentile),
-            share = numbers.percent(spot.open_share),
+            equity = numbers.pct(preflop[spot.class][spot.behind]),
+            top = numbers.pct(spot.percentile),
+            share = numbers.pct(spot.open_share),
         },
     }
 end

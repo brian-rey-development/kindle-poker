@@ -44,13 +44,13 @@ local GENERIC_REVIEW = "coach.review.generic"
 local function spot_params(view, analysis)
     local raise = analysis.raise
     return {
-        equity = numbers.percent(analysis.equity),
-        need = numbers.percent(analysis.pot_odds),
+        equity = numbers.pct(analysis.equity),
+        need = numbers.pct(analysis.pot_odds),
         toCall = numbers.chips(view.to_call),
         evCall = numbers.chips(analysis.ev.call),
         evRaise = raise and numbers.chips(raise.value) or nil,
         amount = raise and numbers.chips(raise.total) or nil,
-        foldPct = raise and numbers.percent(raise.fold_prob) or nil,
+        foldPct = raise and numbers.pct(raise.fold_prob) or nil,
     }
 end
 

@@ -39,7 +39,7 @@ end
 
 function common.decimal(value, digits)
     if value == nil then return NO_VALUE end
-    return (string.format("%." .. digits .. "f", value):gsub("%.", ","))
+    return format.decimal(value, digits)
 end
 
 function common.percent(ratio)

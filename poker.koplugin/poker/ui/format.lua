@@ -1,62 +1,48 @@
 local cards = require("poker/core/cards")
+local i18n = require("poker/i18n/init")
+local locale = require("poker/i18n/locale")
 
 local format = {}
 
-local THOUSANDS_SEPARATOR = "."
-local DECIMAL_SEPARATOR = ","
-local CURRENCY = "USD"
-local CENTS_PER_UNIT = 100
-local PERCENT_SCALE = 100
 local RANK_LABELS = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" }
 local SUIT_LETTERS = { "c", "d", "h", "s" }
 local MAX_INITIAL_LETTERS = 6
 
-local function group_thousands(digits)
-    local out = digits
-    local count
-    repeat
-        out, count = out:gsub("^(%d+)(%d%d%d)", "%1" .. THOUSANDS_SEPARATOR .. "%2")
-    until count == 0
-    return out
+local language = i18n.GAME_LANGUAGE
+
+function format.set_language(lang)
+    language = lang
 end
 
-local function round_half_up(value)
-    return math.floor(value + 0.5)
-end
-
-local function sign_of(value)
-    return value < 0 and "-" or ""
+function format.language()
+    return language
 end
 
 function format.chips(amount)
-    local rounded = round_half_up(amount)
-    return sign_of(rounded) .. group_thousands(tostring(math.abs(rounded)))
+    return locale.chips(language, amount)
 end
 
 function format.money(cents)
-    local rounded = round_half_up(cents)
-    local absolute = math.abs(rounded)
-    local units = math.floor(absolute / CENTS_PER_UNIT)
-    local remainder = absolute % CENTS_PER_UNIT
-    return string.format(
-        "%s%s %s%s%02d",
-        sign_of(rounded), CURRENCY, group_thousands(tostring(units)), DECIMAL_SEPARATOR, remainder
-    )
+    return locale.money(language, cents)
 end
 
 function format.percent(ratio, decimals)
-    if not decimals or decimals <= 0 then
-        return string.format("%d%%", round_half_up(ratio * PERCENT_SCALE))
-    end
-    local text = string.format("%." .. decimals .. "f", ratio * PERCENT_SCALE)
-    return (text:gsub("%.", DECIMAL_SEPARATOR)) .. "%"
+    return locale.percent(language, ratio, decimals)
+end
+
+function format.decimal(value, digits)
+    return locale.decimal(language, value, digits)
+end
+
+function format.ordinal(n)
+    return locale.ordinal(language, n)
 end
 
 function format.blinds(small, big, as_money)
     if not as_money then
         return format.chips(small) .. "/" .. format.chips(big)
     end
-    local plain_big = format.money(big):gsub("^%-?" .. CURRENCY .. " ", "")
+    local plain_big = format.money(big):gsub("^%-?" .. locale.currency(language) .. " ", "")
     return format.money(small) .. "/" .. plain_big
 end
 

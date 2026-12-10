@@ -80,7 +80,7 @@ function pot_odds.explain(drill)
             pot = numbers.chips(pot),
             bet = numbers.chips(bet),
             total = numbers.chips(pot + 2 * bet),
-            need = numbers.percent(bet / (pot + 2 * bet)),
+            need = numbers.pct(bet / (pot + 2 * bet)),
         },
     }
 end
