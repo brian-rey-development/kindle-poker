@@ -33,7 +33,7 @@ local characters = {
         tweaks = { bluff = 0.1, tilt = 0.1, vpip = 0.05, aggression = 0.05 },
     },
     {
-        id = "ch_005", name = "Gustavo Piñeiro", nickname = "Gus", age = 58,
+        id = "ch_005", name = "Gustavo Piñeiro", nickname = "Gus", age = 32,
         origin = "Vigo, España",
         bio = "Trabaja en una empresa de transporte marítimo. Los turnos le impiden asistir todas las "
             .. "semanas a la partida que organiza su cuñado.",
@@ -41,9 +41,9 @@ local characters = {
         tweaks = { vpip = -0.04, aggression = -0.08, bluff = -0.05 },
     },
     {
-        id = "ch_006", name = "Olga Kowalczyk", nickname = "Ola", age = 66,
+        id = "ch_006", name = "Olga Kowalczyk", nickname = "Ola", age = 34,
         origin = "Gdansk, Polonia",
-        bio = "Se jubiló tras trabajar en administración hospitalaria. Vive sola desde su divorcio y "
+        bio = "Trabaja en administración hospitalaria. Vive sola desde su divorcio y "
             .. "comparte varias actividades con el mismo grupo de amigos, entre ellas el póker.",
         profile_id = "nit", difficulty = "easy", venues = { "home_game", "westbury_arms", "sunday_deepstack" },
         tweaks = { fold_to_pressure = 0.1, bluff = -0.1, call_down = -0.08 },
@@ -137,7 +137,7 @@ local characters = {
         tweaks = { fold_to_pressure = 0.08, three_bet = -0.04, cbet = 0.05 },
     },
     {
-        id = "ch_018", name = "Helen Brooks", nickname = "Helen", age = 61,
+        id = "ch_018", name = "Helen Brooks", nickname = "Helen", age = 36,
         origin = "Phoenix, Estados Unidos",
         bio = "Vendió su parte de una pequeña agencia de viajes. Una amiga de la infancia la invitó a "
             .. "jugar al póker después de que se mudara a Arizona.",
@@ -293,7 +293,7 @@ local characters = {
         tweaks = { cbet = 0.06, tilt = -0.06, fold_to_pressure = -0.03 },
     },
     {
-        id = "ch_037", name = "Thomas Berger", nickname = "Tom", age = 55,
+        id = "ch_037", name = "Thomas Berger", nickname = "Tom", age = 40,
         origin = "Colonia, Alemania",
         bio = "Socio de una empresa de alquiler de maquinaria. Comenzó a jugar en viajes de negocios y "
             .. "durante varios años apenas participó en partidas fuera de Alemania.",
@@ -335,7 +335,7 @@ local characters = {
         tweaks = { bluff = 0.08, three_bet = 0.05, call_down = -0.05 },
     },
     {
-        id = "ch_042", name = "Ciro Romano", nickname = "Ciro", age = 54,
+        id = "ch_042", name = "Ciro Romano", nickname = "Ciro", age = 27,
         origin = "Palermo, Italia",
         bio = "Tiene una empresa de distribución de bebidas con su hermano. Descubrió el póker a través "
             .. "de clientes que organizaban partidas después del cierre de sus negocios.",
@@ -420,7 +420,7 @@ local characters = {
         tweaks = { bluff = 0.1, aggression = 0.04, call_down = 0.04 },
     },
     {
-        id = "ch_052", name = "James Walker", nickname = "Jim", age = 57,
+        id = "ch_052", name = "James Walker", nickname = "Jim", age = 50,
         origin = "Pittsburgh, Estados Unidos",
         bio = "Operario de una acería durante treinta años. Empezó a visitar salas de póker con un "
             .. "compañero que se jubiló antes que él.",
@@ -620,7 +620,7 @@ local characters = {
         tweaks = { vpip = 0.05, pfr = 0.04, bluff = 0.07 },
     },
     {
-        id = "ch_074", name = "Noemí Aguirre", nickname = "Noemí", age = 63,
+        id = "ch_074", name = "Noemí Aguirre", nickname = "Noemí", age = 32,
         origin = "Cuenca, Ecuador",
         bio = "Fue gerente de una cooperativa de crédito. Empezó a jugar durante visitas a su hermana "
             .. "en Miami y continuó al regresar a Ecuador.",
@@ -883,7 +883,7 @@ local characters = {
         tweaks = { vpip = -0.04, call_down = -0.05, fold_to_pressure = 0.06 },
     },
     {
-        id = "ch_098", name = "Karim Haddad", nickname = "Karim", age = 55,
+        id = "ch_098", name = "Karim Haddad", nickname = "Karim", age = 38,
         origin = "Beirut, Líbano",
         bio = "Comerciante de equipamiento médico radicado en Londres. Juega desde sus años "
             .. "universitarios y frecuenta reuniones privadas con un grupo de amigos de distintas "
