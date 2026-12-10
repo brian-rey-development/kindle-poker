@@ -1,10 +1,10 @@
 local cards = require("poker/core/cards")
-local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local i18n = require("poker/i18n/init")
 
 local function name_of(lang, text)
     local list = assert(cards.parse_list(text))
-    return evaluator.render(evaluator.describe(list), i18n.new(lang))
+    return hand_description.render(hand_description.describe(list), i18n.new(lang))
 end
 
 local ENGLISH = {

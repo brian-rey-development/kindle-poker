@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local gen = require("support/gen")
 local reference = require("support/reference_evaluator")
 
@@ -187,7 +188,7 @@ describe("evaluator properties", function()
         gen.property("describe returns the best five", { cases = 200 }, function(r, ctx)
             local hand = gen.themed_hand(r, SEVEN)
             ctx.case = cards.text(hand)
-            local description = evaluator.describe(hand)
+            local description = hand_description.describe(hand)
             local inside = {}
             for _, card in ipairs(hand) do
                 inside[card] = true

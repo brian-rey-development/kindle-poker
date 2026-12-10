@@ -48,7 +48,13 @@ El generador es xoshiro128** sobre la librería `bit`. Con la misma semilla prod
 evaluator.evaluate(cards)    --> integer              5, 6 o 7 cartas, mayor es mejor
 evaluator.evaluate7(c1, c2, c3, c4, c5, c6, c7) --> integer   camino caliente, sin tablas
 evaluator.category(value)    --> HandCategory
-evaluator.describe(cards)    --> { category = HandCategory, best = Card[5], key = string }
+```
+
+## core/hand_description.lua
+
+```lua
+hand_description.describe(cards)                  --> { category = HandCategory, best = Card[5], key = string, params }
+hand_description.render(description, translate)   --> string
 ```
 
 `HandCategory` es uno de `"high_card"`, `"pair"`, `"two_pair"`, `"trips"`, `"straight"`, `"flush"`, `"full_house"`, `"quads"` y `"straight_flush"`. `key` es una clave de traducción, por ejemplo `"hand.two_pair"`, con sus parámetros de rangos.

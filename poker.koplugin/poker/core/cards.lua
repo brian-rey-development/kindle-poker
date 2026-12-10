@@ -11,6 +11,8 @@ cards.DECK_SIZE = DECK_SIZE
 cards.HAND_SIZE = 2
 cards.BOARD_SIZE = 5
 cards.RANK_COUNT = #RANKS
+cards.ACE_RANK = cards.RANK_COUNT - 1
+cards.FIVE_RANK = RANKS:find("5", 1, true) - 1
 cards.SUIT_COUNT = SUIT_COUNT
 
 function cards.rank(card)

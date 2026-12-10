@@ -1,5 +1,6 @@
 local actions = require("poker/core/engine/actions")
 local event_types = require("poker/core/engine/event_types")
+local seating = require("poker/core/engine/seats")
 local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
@@ -20,7 +21,7 @@ end
 local function seated_from_button(st)
     local order, seat = {}, st.button
     for _ = 1, #st.players do
-        if state.is_seated(st.players[seat]) then
+        if seating.is_seated(st.players[seat]) then
             order[#order + 1] = seat
         end
         seat = seat % #st.players + 1
@@ -98,7 +99,7 @@ end
 function view.opponents(seats, seat)
     local out = {}
     for _, entry in ipairs(seats) do
-        if entry.seat ~= seat and state.in_hand(entry) then
+        if entry.seat ~= seat and seating.in_hand(entry) then
             out[#out + 1] = entry
         end
     end

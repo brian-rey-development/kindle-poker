@@ -1,115 +1,32 @@
 local cards = require("poker/core/cards")
 local event_types = require("poker/core/engine/event_types")
-local kinds = require("poker/core/engine/kinds")
-local rng = require("poker/core/rng")
-local state = require("poker/core/engine/state")
 local mood = require("poker/core/engine/mood")
-local reducer = require("poker/core/engine/reducer")
+local rng = require("poker/core/rng")
+local session_finish = require("poker/core/engine/session_finish")
+local session_rngs = require("poker/core/engine/session_rngs")
+local session_seats = require("poker/core/engine/session_seats")
+local session_snapshot = require("poker/core/engine/session_snapshot")
+local state = require("poker/core/engine/state")
 local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 
 local session = {}
 
-local SNAPSHOT_VERSION = 1
-local HUMAN_SEAT = 1
-session.HUMAN_SEAT = HUMAN_SEAT
+session.HUMAN_SEAT = session_seats.HUMAN_SEAT
+session.finish_hand = session_finish.finish_hand
+session.restore = session_snapshot.restore
 
-local RNG_LABELS = { "deal", "bots" }
-local CLEAR, update = util.CLEAR, util.update
-
-local function update_seat(s, seat, changes)
-    local seats = state.slice(s.seats, 1)
-    seats[seat] = update(s.seats[seat], changes)
-    return update(s, { seats = seats })
-end
-
-local function count_status(s, status)
-    local n = 0
-    for _, entry in ipairs(s.seats) do
-        if entry.status == status then
-            n = n + 1
-        end
-    end
-    return n
-end
-
-local function next_active_seat(s, seat)
-    local n = #s.seats
-    for step = 1, n do
-        local candidate = (seat - 1 + step) % n + 1
-        if s.seats[candidate].status == statuses.ACTIVE then
-            return candidate
-        end
-    end
-end
-
-local function roster_error(mode, roster)
-    if type(mode) ~= "table" or type(roster) ~= "table" or #roster < state.MIN_PLAYERS then
-        return { code = "invalid_roster" }
-    end
-    local taken = {}
-    for _, info in ipairs(roster) do
-        if taken[info.seat] or info.seat < 1 or info.seat > mode.seats then
-            return { code = "invalid_roster", detail = info.seat }
-        end
-        taken[info.seat] = true
-    end
-end
-
-local function build_seats(mode, roster)
-    local seats = {}
-    for seat = 1, mode.seats do
-        seats[seat] = { seat = seat, stack = 0, status = statuses.OPEN }
-    end
-    for _, info in ipairs(roster) do
-        seats[info.seat] = {
-            seat = info.seat,
-            info = util.deep_copy(info),
-            stack = mode.starting_stack,
-            status = statuses.ACTIVE,
-        }
-    end
-    return seats
-end
-
-local function store_rng(rngs, label, generator)
-    local out = util.copy(rngs)
-    out[label] = generator:snapshot()
-    return out
-end
-
-local function seeded_rngs(seed)
-    local rngs = {}
-    for _, label in ipairs(RNG_LABELS) do
-        rngs[label] = rng.derive(seed, label):snapshot()
-    end
-    return rngs
-end
-
-local function fresh_session(mode, roster, rngs, previous_button)
-    return {
-        version = SNAPSHOT_VERSION,
-        mode = util.deep_copy(mode),
-        seats = build_seats(mode, roster),
-        button = previous_button,
-        hand_number = 0,
-        level = 1,
-        hands_in_level = 0,
-        rngs = rngs,
-        moods = {},
-        over = false,
-    }
-end
+local update = util.update
 
 function session.new(mode, roster, seed)
-    local err = roster_error(mode, roster)
+    local err = session_seats.roster_error(mode, roster)
     if err then
         return nil, err
     end
-    local rngs = seeded_rngs(seed)
+    local rngs = session_rngs.seeded(seed)
     local deal = rng.restore(rngs.deal)
     local previous_button = deal:next_int(mode.seats)
-    return fresh_session(mode, roster, store_rng(rngs, "deal", deal), previous_button)
+    return session_snapshot.fresh(mode, roster, session_rngs.store(rngs, "deal", deal), previous_button)
 end
 
 function session.rng(s, label)
@@ -117,7 +34,7 @@ function session.rng(s, label)
 end
 
 function session.with_rng(s, label, generator)
-    return update(s, { rngs = store_rng(s.rngs, label, generator) })
+    return update(s, { rngs = session_rngs.store(s.rngs, label, generator) })
 end
 
 -- The seat infos of everyone at the table, in seat order.
@@ -155,16 +72,6 @@ local function table_config(s)
     }
 end
 
-local function seat_stacks(s)
-    local out = {}
-    for _, entry in ipairs(s.seats) do
-        if entry.status == statuses.ACTIVE then
-            out[#out + 1] = { seat = entry.seat, stack = entry.stack }
-        end
-    end
-    return out
-end
-
 local function start_error(s)
     if s.over then
         return { code = "game_over" }
@@ -172,10 +79,10 @@ local function start_error(s)
     if s.hand then
         return { code = "hand_in_progress" }
     end
-    if s.seats[HUMAN_SEAT].status ~= statuses.ACTIVE then
+    if s.seats[session.HUMAN_SEAT].status ~= statuses.ACTIVE then
         return { code = "human_out" }
     end
-    if count_status(s, statuses.ACTIVE) < state.MIN_PLAYERS then
+    if session_seats.count_status(s, statuses.ACTIVE) < state.MIN_PLAYERS then
         return { code = "not_enough_players" }
     end
 end
@@ -186,146 +93,17 @@ function session.start_hand(s)
         return nil, err
     end
     local deal = rng.restore(s.rngs.deal)
-    local button = next_active_seat(s, s.button)
+    local button = session_seats.next_active(s, s.button)
     local deck = cards.shuffle(cards.deck(), deal)
     local number = s.hand_number + 1
-    local hand, events = state.new_hand(table_config(s), seat_stacks(s), button, deck, number)
+    local hand, events = state.new_hand(table_config(s), session_seats.stacks(s), button, deck, number)
     local next_session = update(s, {
         hand = hand,
         button = button,
         hand_number = number,
-        rngs = store_rng(s.rngs, "deal", deal),
+        rngs = session_rngs.store(s.rngs, "deal", deal),
     })
     return next_session, hand, events
-end
-
-local function started_stack(hand, seat)
-    return hand.log[1].stacks[seat]
-end
-
--- Worst finish first: smaller starting stack, then the higher seat number.
-local function played_in(hand, seat)
-    return hand.players[seat].status ~= statuses.OUT
-end
-
-local function busted_seats(s, hand)
-    local busted = {}
-    for seat in ipairs(s.seats) do
-        if played_in(hand, seat) and hand.players[seat].stack == 0 then
-            busted[#busted + 1] = seat
-        end
-    end
-    table.sort(busted, function(a, b)
-        local sa, sb = started_stack(hand, a), started_stack(hand, b)
-        if sa ~= sb then
-            return sa < sb
-        end
-        return a > b
-    end)
-    return busted
-end
-
-local function copy_stacks(s, hand)
-    local seats = state.slice(s.seats, 1)
-    for seat, entry in ipairs(seats) do
-        if played_in(hand, seat) then
-            seats[seat] = update(entry, { stack = hand.players[seat].stack })
-        end
-    end
-    return update(s, { seats = seats })
-end
-
-local function without_mood(s, seat)
-    local moods = {}
-    for other, heat in pairs(s.moods) do
-        moods[other] = other ~= seat and heat or nil
-    end
-    return update(s, { moods = moods })
-end
-
-local function eliminate(s, events, seat, placement)
-    events[#events + 1] = { type = event_types.ELIMINATED, seat = seat, placement = placement }
-    s = without_mood(s, seat)
-    if seat == HUMAN_SEAT then
-        return update_seat(s, seat, { stack = 0, status = statuses.OUT })
-    end
-    events[#events + 1] = { type = event_types.SEAT_OPENED, seat = seat }
-    return update_seat(s, seat, { stack = 0, status = statuses.OPEN, info = CLEAR })
-end
-
-local function eliminate_all(s, busted, events, elsewhere)
-    local alive = count_status(s, statuses.ACTIVE) + elsewhere
-    local placements = {}
-    for i, seat in ipairs(busted) do
-        local placement = kinds.is_tournament(s.mode) and alive - i + 1 or nil
-        placements[seat] = placement
-        s = eliminate(s, events, seat, placement)
-    end
-    return s, placements
-end
-
-local function advance_level(s, events)
-    local levels = s.mode.levels
-    local hands_played = s.hands_in_level + 1
-    if s.level >= #levels or hands_played < levels[s.level].hands then
-        return update(s, { hands_in_level = hands_played })
-    end
-    local level = levels[s.level + 1]
-    events[#events + 1] = {
-        type = event_types.LEVEL_UP,
-        level = s.level + 1,
-        small_blind = level.small_blind,
-        big_blind = level.big_blind,
-        ante = level.ante,
-    }
-    return update(s, { level = s.level + 1, hands_in_level = 0 })
-end
-
-local function sole_survivor(s)
-    for _, entry in ipairs(s.seats) do
-        if entry.status == statuses.ACTIVE then
-            return entry.seat
-        end
-    end
-end
-
-local function last_standing(s, alive, elsewhere)
-    return alive == 1 and elsewhere == 0 and kinds.is_tournament(s.mode)
-end
-
-local function game_result(s, placements, elsewhere)
-    local human, alive = s.seats[HUMAN_SEAT], count_status(s, statuses.ACTIVE)
-    if human.status == statuses.OUT then
-        local decided = alive == 1 and elsewhere == 0
-        return { placement = placements[HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }
-    end
-    if human.status == statuses.ACTIVE and last_standing(s, alive, elsewhere) then
-        return { placement = kinds.is_tournament(s.mode) and 1 or nil, winner_seat = HUMAN_SEAT }
-    end
-end
-
-local function conclude(s, placements, events, elsewhere)
-    local result = game_result(s, placements, elsewhere)
-    if not result then
-        return s
-    end
-    events[#events + 1] = {
-        type = event_types.GAME_OVER, placement = result.placement, winner_seat = result.winner_seat,
-    }
-    return update(s, { over = true })
-end
-
--- opts.elsewhere counts the players of a tournament who are not at this table, so the placements and
--- the end of the game follow the whole field.
-function session.finish_hand(s, hand, opts)
-    if not reducer.is_over(hand) then
-        return util.fail("hand_not_over")
-    end
-    local events, elsewhere = {}, opts and opts.elsewhere or 0
-    local cooled = update(copy_stacks(s, hand), { moods = mood.after_hand(s.moods, hand) })
-    local settled, placements = eliminate_all(cooled, busted_seats(s, hand), events, elsewhere)
-    settled = conclude(advance_level(settled, events), placements, events, elsewhere)
-    return update(settled, { hand = CLEAR }), events
 end
 
 function session.seat(s, seat_info, stack)
@@ -337,47 +115,13 @@ function session.seat(s, seat_info, stack)
         return util.fail("invalid_stack", stack)
     end
     local info = util.deep_copy(seat_info)
-    return update_seat(without_mood(s, seat_info.seat), seat_info.seat,
+    return session_seats.update(session_seats.without_mood(s, seat_info.seat), seat_info.seat,
         { info = info, stack = stack, status = statuses.ACTIVE }),
         { { type = event_types.SEATED, seat = seat_info.seat, seat_info = info, stack = stack } }
 end
 
 function session.snapshot(s)
     return util.deep_copy(s)
-end
-
-local function valid_rngs(rngs)
-    if type(rngs) ~= "table" then
-        return false
-    end
-    for _, label in ipairs(RNG_LABELS) do
-        if type(rngs[label]) ~= "table" or #rngs[label] ~= rng.WORDS then
-            return false
-        end
-    end
-    return true
-end
-
-local function valid_moods(moods)
-    if type(moods) ~= "table" then
-        return false
-    end
-    for seat, heat in pairs(moods) do
-        if type(seat) ~= "number" or type(heat) ~= "number" or heat < 0 or heat > 1 then
-            return false
-        end
-    end
-    return true
-end
-
-function session.restore(t)
-    local valid = type(t) == "table" and t.version == SNAPSHOT_VERSION and type(t.mode) == "table"
-        and type(t.seats) == "table" and #t.seats == t.mode.seats and valid_rngs(t.rngs)
-        and valid_moods(t.moods)
-    if not valid then
-        return util.fail("invalid_snapshot")
-    end
-    return util.deep_copy(t)
 end
 
 return session

@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local search = require("poker/coach/drills/search")
 
 local best_hand = {}
@@ -50,7 +51,7 @@ function best_hand.generate(rng)
 end
 
 local function named(hole, board, translate)
-    return evaluator.render(evaluator.describe(seven(hole, board)), translate)
+    return hand_description.render(hand_description.describe(seven(hole, board)), translate)
 end
 
 function best_hand.explain(drill, translate)

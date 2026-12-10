@@ -1,5 +1,6 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local actions = require("poker/core/engine/actions")
+local draft = require("poker/core/engine/draft")
 local event_types = require("poker/core/engine/event_types")
 local state = require("poker/core/engine/state")
 local statuses = require("poker/core/engine/statuses")
@@ -105,7 +106,7 @@ local function perform(st, p, kind, total, reason)
     else
         added = commit(st, p, total)
     end
-    state.emit(st, {
+    draft.emit(st, {
         type = event_types.ACTED,
         seat = p.seat,
         action = kind,
@@ -122,11 +123,11 @@ function reducer.apply(st, seat, action)
     if not kind then
         return util.fail(outcome.code, { seat = seat, action = action })
     end
-    local draft = state.draft(st)
-    local first_new = #draft.log + 1
-    perform(draft, draft.players[seat], kind, outcome, action.reason)
-    state.advance(draft, seat)
-    return draft, state.slice(draft.log, first_new)
+    local next_state = draft.copy(st)
+    local first_new = #next_state.log + 1
+    perform(next_state, next_state.players[seat], kind, outcome, action.reason)
+    state.advance(next_state, seat)
+    return next_state, draft.slice(next_state.log, first_new)
 end
 
 function reducer.is_over(st)

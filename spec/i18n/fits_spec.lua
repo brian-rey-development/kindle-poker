@@ -1,4 +1,4 @@
-local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local i18n = require("poker/i18n/init")
 local table_layout = require("poker/ui/table_layout")
 local numbers = require("poker/coach/numbers")
@@ -61,7 +61,7 @@ local function longest_hand_name(translate)
             pools[#pools + 1] = next_pool
         end
         for _, params in ipairs(pools[#pools]) do
-            local text = evaluator.render({ key = key, params = params }, translate)
+            local text = hand_description.render({ key = key, params = params }, translate)
             if glyphs(text) > glyphs(best) then best = text end
         end
     end

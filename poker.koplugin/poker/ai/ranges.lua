@@ -3,6 +3,7 @@ local combos = require("poker/core/combos")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
+local range_models = require("poker/ai/range_models")
 local state = require("poker/core/engine/state")
 local strength = require("poker/ai/strength")
 local util = require("poker/core/util")
@@ -14,69 +15,8 @@ local BOARD_SIZE = { [state.FLOP] = 3, [state.TURN] = 4, [state.RIVER] = 5 }
 local PREFLOP_KIND = { [BET] = RAISE, [RAISE] = RAISE, [CALL] = CALL, [CHECK] = CHECK }
 
 local WEIGHT_FLOOR = 0.03
-local BET_LOW, BET_SIZE_SHIFT, BET_RAISE_SHIFT, BET_SPAN = 0.42, 0.10, 0.06, 0.25
-local MAX_FRACTION_SHIFT = 1.5
-local CALL_LOW, CALL_SIZE_SHIFT, CALL_DOWN_SHIFT, CALL_SPAN = 0.30, 0.12, 0.15, 0.25
-local MONSTER_START, MONSTER_RAISE_SHARE = 0.90, 0.5
-local DRAW_SCALE, CALL_DRAW_SHARE, AIR_CALL_SHARE = 3.0, 0.9, 0.15
-local BLUFF_SHARE, CBET_BLUFF_SHARE, SPLASH_SHARE = 0.6, 0.5, 1.0
-local TRAP_START, TRAP_END, TRAP_SHARE = 0.70, 0.95, 0.6
 local MEMO_ACTION_SLOTS, MEMO_BOARD_SLOTS = 256, 8
 local UNKNOWN_PROFILE = "unknown"
-
-local function ramp(x, low, high)
-    if x <= low then
-        return 0
-    end
-    return x >= high and 1 or (x - low) / (high - low)
-end
-
-local function bet_params(profile, action, spot)
-    local size = math.min(action.frac, MAX_FRACTION_SHIFT)
-    local low = BET_LOW + BET_SIZE_SHIFT * size + BET_RAISE_SHIFT * action.raises_before
-    local air = math.max(profile.bluff * BLUFF_SHARE, profile.splash * SPLASH_SHARE)
-    if spot.cbet then
-        air = math.max(air, profile.cbet * CBET_BLUFF_SHARE)
-    end
-    return { low = low, high = low + BET_SPAN, aggression = profile.aggression, air = air }
-end
-
-local function bet_weight(params, pct, draw)
-    return math.max(ramp(pct, params.low, params.high), params.aggression * math.min(1, draw * DRAW_SCALE),
-        params.air)
-end
-
-local function call_params(profile, action)
-    local size = math.min(action.frac, MAX_FRACTION_SHIFT)
-    local low = CALL_LOW + CALL_SIZE_SHIFT * size - CALL_DOWN_SHIFT * profile.call_down
-    return {
-        low = low,
-        high = low + CALL_SPAN,
-        air = profile.call_down * AIR_CALL_SHARE,
-        raise_share = MONSTER_RAISE_SHARE * profile.aggression,
-    }
-end
-
-local function call_weight(params, pct, draw)
-    local value = ramp(pct, params.low, params.high) * (1 - params.raise_share * ramp(pct, MONSTER_START, 1))
-    return math.max(value, math.min(1, draw * DRAW_SCALE) * CALL_DRAW_SHARE, params.air)
-end
-
-local function check_params(profile)
-    return { trap = TRAP_SHARE * profile.aggression * (1 - profile.slowplay) }
-end
-
-local function check_weight(params, pct)
-    return 1 - params.trap * ramp(pct, TRAP_START, TRAP_END)
-end
-
-local AGGRESSION_MODEL = { params = bet_params, weight = bet_weight }
-local MODELS = {
-    [BET] = AGGRESSION_MODEL,
-    [RAISE] = AGGRESSION_MODEL,
-    [CALL] = { params = call_params, weight = call_weight },
-    [CHECK] = { params = check_params, weight = check_weight },
-}
 
 local function last_preflop_action(actions)
     local last
@@ -132,7 +72,7 @@ end
 local function narrow_postflop(weights, view, seat, profile, scan, limit)
     local board_size = #view.board
     for _, action in ipairs(scan.by_seat[seat] or {}) do
-        local size, model = BOARD_SIZE[action.street], MODELS[action.kind]
+        local size, model = BOARD_SIZE[action.street], range_models[action.kind]
         if size and model and board_size >= size then
             local strengths = strengths_for(view, size, limit)
             if not strengths then

@@ -1,7 +1,7 @@
 local cards = require("poker/core/cards")
 local clocks = require("poker/core/clock")
 local equity = require("poker/core/equity")
-local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local numbers = require("poker/coach/numbers")
 local search = require("poker/coach/drills/search")
 
@@ -90,7 +90,7 @@ function equity_guess.explain(drill, translate)
     return {
         key = "coach.drill.equity_guess.explain",
         params = {
-            hand = evaluator.render(evaluator.describe(hand), translate),
+            hand = hand_description.render(hand_description.describe(hand), translate),
             equity = numbers.pct(spot.equity),
         },
     }

@@ -1,5 +1,5 @@
 local action_kinds = require("poker/core/engine/action_kinds")
-local state = require("poker/core/engine/state")
+local seats = require("poker/core/engine/seats")
 
 local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
 local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
@@ -9,7 +9,7 @@ local actions = {}
 -- A seat that already acted is only reopened once the bet level has grown by a full raise
 -- since it last acted, which also counts several short all-ins that add up to one.
 local function can_aggress(st, p)
-    if state.count(st.players, state.can_act) < 2 then
+    if seats.count(st.players, seats.can_act) < 2 then
         return false
     end
     return p.last_seen_bet == nil or st.current_bet - p.last_seen_bet >= st.min_raise
