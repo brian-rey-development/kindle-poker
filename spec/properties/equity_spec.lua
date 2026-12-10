@@ -165,7 +165,7 @@ local function assert_close(expected, actual, tolerance, what)
 end
 
 local function describe_case(hero, board, opponents)
-    return "hero " .. gen.card_text(hero) .. " board " .. gen.card_text(board) .. " opponents " .. #opponents
+    return "hero " .. cards.text(hero) .. " board " .. cards.text(board) .. " opponents " .. #opponents
 end
 
 -- Spots small enough that the estimator must enumerate every deal on its own.
@@ -238,7 +238,7 @@ describe("equity properties", function()
                 holes[p] = { deal[p * 2 - 1], deal[p * 2] }
             end
             local board = { unpack(deal, players * 2 + 1, players * 2 + gen.pick(r, { 3, 4, 5 })) }
-            ctx.case = gen.inspect({ board = gen.card_text(board), players = players })
+            ctx.case = gen.inspect({ board = cards.text(board), players = players })
             local sum = 0
             for p = 1, players do
                 local opponents = {}
@@ -270,8 +270,8 @@ describe("equity properties", function()
                     board[#board + 1] = card
                 end
             end
-            ctx.case = "hero " .. gen.card_text(hero) .. " villain " .. gen.card_text(villain) .. " board "
-                .. gen.card_text(board)
+            ctx.case = "hero " .. cards.text(hero) .. " villain " .. cards.text(villain) .. " board "
+                .. cards.text(board)
             assert.is_true(#board >= 3, "the generator could not build a symmetric board")
             local result = must(run({ hero = hero, board = board, opponents = { single(villain[1], villain[2]) } }))
             assert.is_true(result.exact)
@@ -285,7 +285,7 @@ describe("equity properties", function()
             local high, low = gen.int(r, 1, 12), gen.int(r, 0, 11)
             local hero = { cards.make(high, suits[1]), cards.make(low == high and 0 or low, suits[1]) }
             local villain = gen.permute_suits(swapped, hero)
-            ctx.case = "hero " .. gen.card_text(hero) .. " villain " .. gen.card_text(villain)
+            ctx.case = "hero " .. cards.text(hero) .. " villain " .. cards.text(villain)
             local result = must(run({ hero = hero, board = {}, opponents = { single(villain[1], villain[2]) },
                 exact = false, max_samples = SYMMETRY_SAMPLES, budget_ms = math.huge,
                 rng = gen.rng(ctx.seed, "mirror") }))

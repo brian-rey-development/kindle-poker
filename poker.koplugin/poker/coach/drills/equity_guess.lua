@@ -3,6 +3,7 @@ local clocks = require("poker/core/clock")
 local equity = require("poker/core/equity")
 local evaluator = require("poker/core/evaluator")
 local numbers = require("poker/coach/numbers")
+local search = require("poker/coach/drills/search")
 
 local equity_guess = {}
 
@@ -18,18 +19,9 @@ local BUCKET_LABELS = {
     "coach.drill.bucket.b5",
 }
 local BOUNDARY_MARGIN = 0.015
-local MAX_ATTEMPTS = 100
 -- A frozen clock and a huge budget keep the estimate from stopping early, so it enumerates
 -- every deal and the answer is exact.
 local EXACT_BUDGET_MS = 1e9
-
-local function cards_text(list)
-    local parts = {}
-    for i, card in ipairs(list) do
-        parts[i] = cards.format(card)
-    end
-    return table.concat(parts, " ")
-end
 
 local function exact_equity(hole, board, rng)
     local result = assert(equity.estimate({
@@ -71,7 +63,7 @@ local function build(hole, board, value)
         kind = "equity_guess",
         prompt = {
             key = "coach.drill.equity_guess.prompt",
-            params = { hand = cards_text(hole), board = cards_text(board) },
+            params = { hand = cards.text(hole), board = cards.text(board) },
         },
         spot = { hole = hole, board = board, equity = value },
         options = bucket_options(),
@@ -80,7 +72,7 @@ local function build(hole, board, value)
 end
 
 function equity_guess.generate(rng)
-    for _ = 1, MAX_ATTEMPTS do
+    return search.first("equity_guess", function()
         local deck = cards.shuffle(cards.deck(), rng)
         local board_size = BOARD_SIZES[rng:next_int(#BOARD_SIZES)]
         local hole = { deck[1], deck[2] }
@@ -89,8 +81,7 @@ function equity_guess.generate(rng)
         if not near_a_limit(value) then
             return build(hole, board, value)
         end
-    end
-    error("equity_guess: no clear spot found")
+    end)
 end
 
 function equity_guess.explain(drill, translate)

@@ -236,14 +236,6 @@ function gen.themed_hand(r, size)
     return gen.shuffle(r, out), theme
 end
 
-function gen.card_text(list)
-    local out = {}
-    for i, card in ipairs(list) do
-        out[i] = cards.format(card)
-    end
-    return table.concat(out, " ")
-end
-
 -- A random bijection of the four suits, as an array indexed from 0.
 function gen.suit_permutation(r)
     local suits = gen.shuffle(r, { 0, 1, 2, 3 })

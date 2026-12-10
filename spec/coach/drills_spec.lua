@@ -5,6 +5,7 @@ local drill_kinds = require("support/drill_kinds")
 local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
 local rng = require("poker/core/rng")
+local view = require("poker/core/engine/view")
 
 local SEED = 2026
 local SAMPLES = 150
@@ -43,6 +44,9 @@ describe("pot odds drills", function()
             end
             assert.are.equal(4, #drill.options)
             assert.is_true(has_answer)
+            for _, option in ipairs(drill.options) do
+                assert.are.equal("p" .. round_half_up(100 * option.params.value.pct), option.id)
+            end
         end
     end)
 
@@ -60,6 +64,17 @@ describe("pot odds drills", function()
 end)
 
 describe("preflop open drills", function()
+    it("name the seat with the label the table shows", function()
+        local labels = {}
+        for _, drill in ipairs(generate_many("preflop_open", SAMPLES)) do
+            local label = view.POSITION_LABELS[drill.spot.position]
+            assert.are.equal(label, drill.prompt.params.position)
+            assert.are.equal(label, assert(drills.check(drill, drill.answer)).explain.params.position)
+            labels[drill.spot.position] = label
+        end
+        assert.are.equal("HJ", labels.mp)
+    end)
+
     local function count_by_position(drill_list)
         local opens, total = {}, {}
         for _, drill in ipairs(drill_list) do
