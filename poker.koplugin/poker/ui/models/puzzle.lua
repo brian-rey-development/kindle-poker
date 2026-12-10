@@ -16,7 +16,7 @@ local GAP = build.GAP
 
 local ASK_LINES = 4
 local TEXT_LINES = 8
-local PAIR_GLYPHS = 20
+local PAIR_GLYPHS = 19
 local MAIN_WEIGHT = 1.4
 local VERDICTS = { wrong = "ui.academy.wrong", right = "ui.academy.right", solved = "ui.academy.solution" }
 local TAPS = { cards = "cards", seat = "seat" }

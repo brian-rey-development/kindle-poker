@@ -163,7 +163,7 @@ En `cards` el orden de las cartas no importa. Todos llevan `ask` y `explain`. Un
 | `explain` y `why` | 300 |
 | Página de lección | 350 |
 
-Cuando la escena tiene mesa, un paso `choice` admite hasta 3 opciones largas, o más si todas tienen 20 caracteres o menos. Un test recorre cada ejercicio y falla si alguna pantalla no entra en una página.
+Cuando la escena tiene mesa, un paso `choice` admite hasta 3 opciones largas, o más si todas tienen 19 caracteres o menos. Un test recorre cada ejercicio y falla si alguna pantalla no entra en una página.
 
 Las reglas de `spec/i18n/parity_spec.lua` y `copy_voice_spec.lua` valen para estos archivos. No se puede usar `!`, raya larga ni dos puntos seguidos de espacio, y hay palabras prohibidas como "dominar" o "desbloquear".
 
