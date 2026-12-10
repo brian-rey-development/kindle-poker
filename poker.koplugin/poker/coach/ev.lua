@@ -1,4 +1,5 @@
 local equity = require("poker/core/equity")
+local facts = require("poker/ai/facts")
 local profiles = require("poker/ai/profiles")
 local ranges = require("poker/ai/ranges")
 local pressure = require("poker/coach/pressure")
@@ -172,9 +173,9 @@ local function raise_outcome(ctx, total)
 end
 
 local function opponent_ranges(view, opponents)
-    local out = {}
+    local out, scan = {}, facts.scan(view)
     for i, opponent in ipairs(opponents) do
-        out[i] = ranges.estimate(view, opponent.seat)
+        out[i] = ranges.estimate(view, opponent.seat, scan)
     end
     return out
 end

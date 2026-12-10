@@ -13,6 +13,8 @@ local EVAL_ITERATIONS = 3000000
 local RUNS = 3
 local EQUITY_BUDGET_MS = 150
 local MS_PER_SECOND = 1000
+local PRESSURE_RUNS = 200
+local FULL_BUDGET = 0
 
 local clock = { now_ms = function() return os.clock() * MS_PER_SECOND end }
 
@@ -46,14 +48,28 @@ local function bench_evaluator()
     print(string.format("evaluate7   %12.0f evals/s", EVAL_ITERATIONS / best))
 end
 
-local function bench_equity(label, board, opponents)
+local function bench_equity(label, board, opponents, target_stderr)
+    local started = clock.now_ms()
     local result = equity.estimate({
         hero = cards.parse_list("As Ks"), board = cards.parse_list(board), opponents = opponents,
         budget_ms = EQUITY_BUDGET_MS, rng = rng.new(SEED), clock = clock, exact = false,
-        max_samples = math.huge,
+        max_samples = math.huge, target_stderr = target_stderr,
     })
-    print(string.format("equity %-28s %8d samples in %d ms (stderr %.4f)",
-        label, result.samples, EQUITY_BUDGET_MS, result.stderr))
+    print(string.format("equity %-28s %8d samples in %3.0f ms (stderr %.4f, %s)",
+        label, result.samples, clock.now_ms() - started, result.stderr,
+        target_stderr == 0 and "full budget" or "early stop"))
+end
+
+local function bench_pressure()
+    local pressure = require("poker/coach/pressure")
+    local board, blocked = cards.parse_list("2c 7d 9h"), {}
+    for _, card in ipairs(cards.parse_list("As Ks")) do blocked[card] = true end
+    local started = os.clock()
+    for _ = 1, PRESSURE_RUNS do
+        pressure.model(blocked, board)
+    end
+    local per_model = (os.clock() - started) * MS_PER_SECOND / PRESSURE_RUNS
+    print(string.format("pressure.model flop %12.2f ms per model", per_model))
 end
 
 local function random_opponents(count)
@@ -64,8 +80,16 @@ local function random_opponents(count)
     return out
 end
 
+local CASES = {
+    { "preflop vs 1 random", "", random_opponents(1) },
+    { "preflop vs 5 random", "", random_opponents(5) },
+    { "flop vs 1 random", "2c 7d 9h", random_opponents(1) },
+    { "flop vs top-10% range", "2c 7d 9h", { combos.range({ "AA", "KK", "QQ", "JJ", "AKs", "AKo" }) } },
+}
+
 bench_evaluator()
-bench_equity("preflop vs 1 random", "", random_opponents(1))
-bench_equity("preflop vs 5 random", "", random_opponents(5))
-bench_equity("flop vs 1 random", "2c 7d 9h", random_opponents(1))
-bench_equity("flop vs top-10% range", "2c 7d 9h", { combos.range({ "AA", "KK", "QQ", "JJ", "AKs", "AKo" }) })
+for _, case in ipairs(CASES) do
+    bench_equity(case[1], case[2], case[3], FULL_BUDGET)
+    bench_equity(case[1], case[2], case[3])
+end
+bench_pressure()
