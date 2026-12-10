@@ -20,8 +20,17 @@ function gen.rng(seed, label)
     return rng.derive(seed, label or "prop")
 end
 
+local MAX_SPAN = 4294967296
+
+-- rng.next_int never ends for a span above 2^32, so a wide range is refused here.
 function gen.int(r, low, high)
+    assert(high - low + 1 <= MAX_SPAN, "gen.int span is above 2^32, use gen.wide")
     return low + r:next_int(high - low + 1) - 1
+end
+
+-- A whole number from 0 to limit, which may be far above 2^32.
+function gen.wide(r, limit)
+    return math.floor(r:next_float() * limit)
 end
 
 function gen.pick(r, list)
