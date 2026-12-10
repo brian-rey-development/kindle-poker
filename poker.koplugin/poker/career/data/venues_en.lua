@@ -58,7 +58,7 @@ local venues_en = {
     },
     westbourne_private = {
         name = "Westbourne Private",
-        intro = "A four-floor house on a quiet street in Notting Hill, with a butler at the door.\n"
+        intro = "A four-story house on a quiet street in Notting Hill, with a butler at the door.\n"
             .. "The table is in the drawing room, under a crystal chandelier, and the wine is poured "
             .. "one glass at a time.",
     },
@@ -84,7 +84,7 @@ local venues_en = {
     },
     pacific_high_limit = {
         name = "Pacific High Limit",
-        intro = "A two-floor suite in a Macau hotel, with an oval table and a red lacquer screen.\n"
+        intro = "A two-story suite in a Macau hotel, with an oval table and a red lacquer screen.\n"
             .. "The players go up in a private elevator, and the staff speak three languages without "
             .. "raising their voices.",
     },

@@ -14,7 +14,7 @@ local RANK_OF = { [OPEN] = OPEN_RANK, [TODAY] = OPEN_RANK, [WAITING] = WAITING_R
 ladder.LOCKED, ladder.SHORT, ladder.TODAY = LOCKED, SHORT, TODAY
 
 function ladder.is_tournament(venue)
-    return venue.kind == kinds.TOURNAMENT
+    return kinds.is_tournament(venue)
 end
 
 function ladder.is_unlocked(career, venue)
@@ -34,7 +34,7 @@ end
 function ladder.status(career, venue)
     if not ladder.is_unlocked(career, venue) then return LOCKED end
     if not affordable(career, venue) then return SHORT end
-    if not ladder.is_tournament(venue) then return OPEN end
+    if not kinds.is_tournament(venue) then return OPEN end
     return calendar.is_open(venue, career.day) and TODAY or WAITING
 end
 

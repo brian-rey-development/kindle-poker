@@ -131,11 +131,7 @@ local function read(self, name)
 end
 
 local function stamped(name, doc)
-    local out = { version = VERSIONS[name] }
-    for key, value in pairs(doc) do
-        out[key] = value
-    end
-    return out
+    return util.merge({ version = VERSIONS[name] }, doc)
 end
 
 -- A backend that throws counts as a failed save, so one broken disk call never takes the game down.

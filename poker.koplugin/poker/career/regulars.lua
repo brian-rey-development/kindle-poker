@@ -2,15 +2,10 @@ local util = require("poker/core/util")
 
 local regulars = {}
 
-local function sorted(list, less)
-    local out = util.copy(list)
-    table.sort(out, less)
-    return out
-end
-
 local function unlock_ranks(venues)
     local ranks, names = {}, {}
-    for index, venue in ipairs(sorted(venues, function(a, b) return a.unlock_bankroll < b.unlock_bankroll end)) do
+    local by_unlock = function(a, b) return a.unlock_bankroll < b.unlock_bankroll end
+    for index, venue in ipairs(util.sorted_copy(venues, by_unlock)) do
         ranks[venue.id], names[venue.id] = index, venue.name
     end
     return ranks, names
@@ -39,9 +34,9 @@ end
 function regulars.book(venues)
     local ranks, names = unlock_ranks(venues)
     return {
-        order = function(characters, met) return sorted(characters, ordering(met, ranks)) end,
+        order = function(characters, met) return util.sorted_copy(characters, ordering(met, ranks)) end,
         places = function(character)
-            local ids = sorted(character.venues, function(a, b)
+            local ids = util.sorted_copy(character.venues, function(a, b)
                 return (ranks[a] or math.huge) < (ranks[b] or math.huge)
             end)
             local out = {}

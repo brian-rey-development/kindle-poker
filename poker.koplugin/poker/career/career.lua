@@ -55,7 +55,7 @@ end
 
 -- A tournament buy-in buys a seat, and the chips are the venue starting stack, so they are not money.
 local function table_chips(venue, amount)
-    return venue.kind == kinds.TOURNAMENT and venue.starting_stack or amount
+    return kinds.is_tournament(venue) and venue.starting_stack or amount
 end
 
 -- A backer who covers the entry means the player pays nothing and brings no money to the table.

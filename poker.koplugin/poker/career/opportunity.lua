@@ -1,4 +1,5 @@
 local calendar = require("poker/career/calendar")
+local kinds = require("poker/core/engine/kinds")
 local ladder = require("poker/career/ladder")
 local news = require("poker/career/news")
 local staking = require("poker/career/staking")
@@ -39,14 +40,14 @@ end
 
 function opportunity.todays_tournament(career, venues)
     return pick(venues, function(venue)
-        return ladder.is_tournament(venue) and ladder.is_unlocked(career, venue)
+        return kinds.is_tournament(venue) and ladder.is_unlocked(career, venue)
             and calendar.is_open(venue, career.day) and can_enter(career, venue)
     end, function(venue, best) return better_tournament(career, venue, best) end)
 end
 
 function opportunity.best_table(career, venues)
     return pick(venues, function(venue)
-        return not ladder.is_tournament(venue) and ladder.is_unlocked(career, venue)
+        return not kinds.is_tournament(venue) and ladder.is_unlocked(career, venue)
             and career.bankroll >= venue.buy_in.min
     end, function(venue, best) return better_table(career, venue, best) end)
 end

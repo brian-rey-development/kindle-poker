@@ -17,26 +17,13 @@ local game = {}
 
 local SEED_MIX = 31
 local RUN_STEP = 7919
-local CLEAR = {}
 
 local Game = {}
 Game.__index = Game
 
-local function applied(doc, changes)
-    local out = util.copy(doc)
-    for key, value in pairs(changes) do
-        if value == CLEAR then
-            out[key] = nil
-        else
-            out[key] = value
-        end
-    end
-    return out
-end
-
 -- Memory moves first and stays put when the file does not follow, so a play session can go on and warn.
 local function write(self, changes)
-    self.doc = applied(self.doc, changes)
+    self.doc = util.update(self.doc, changes)
     local saved, err = self.store:save_career(self.doc)
     self.save_error = not saved and err or nil
     if not saved then
@@ -125,7 +112,7 @@ end
 local function settle_over(self, current, last_session)
     local checked, over = career.check_over(current)
     return persist_archiving(self, {
-        career = checked, table = CLEAR, last_session = last_session or self.doc.last_session,
+        career = checked, table = util.CLEAR, last_session = last_session or self.doc.last_session,
     }, over)
 end
 
@@ -139,7 +126,7 @@ function Game:recover()
     if seated and (not entry or entry.venue_id ~= seated.venue_id) then
         self:refund()
     elseif entry and not seated then
-        write(self, { table = CLEAR })
+        write(self, { table = util.CLEAR })
     end
     if self.doc.career.over then
         archive(self)
@@ -221,7 +208,7 @@ function Game:resume()
 end
 
 local function session_result(run, result, left)
-    local tournament = run.venue.kind == kinds.TOURNAMENT
+    local tournament = kinds.is_tournament(run.venue)
     return {
         venue_id = run.venue.id, run_id = run.run_id, bought_in = run.bought_in,
         hands = result.hands, placement = result.placement, players = result.players,

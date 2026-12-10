@@ -97,7 +97,7 @@ local function tournament_mode(venue, seats)
 end
 
 local function mode_for(current, venue, seats)
-    if venue.kind == kinds.TOURNAMENT then
+    if kinds.is_tournament(venue) then
         return tournament_mode(venue, seats)
     end
     return cash_mode(current, venue, seats)

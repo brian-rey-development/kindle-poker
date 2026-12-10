@@ -9,10 +9,7 @@ local util = require("poker/core/util")
 local progress = {}
 
 local function unlock_reached(current)
-    local unlocked, events, worth = {}, {}, state.worth(current)
-    for id, open in pairs(current.unlocked_venues) do
-        unlocked[id] = open
-    end
+    local unlocked, events, worth = util.copy(current.unlocked_venues), {}, state.worth(current)
     for _, venue in ipairs(venues.all()) do
         if not unlocked[venue.id] and access.is_open(current, venue, worth) then
             unlocked[venue.id] = true

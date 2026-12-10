@@ -96,7 +96,7 @@ local function settle_tournament(current, hand_record, session_events)
     local seated = current.seated
     local venue = seated and venues.get(seated.venue_id)
     local game_over = find_event({ hand_record.events, session_events }, "game_over")
-    if not (venue and venue.kind == kinds.TOURNAMENT and game_over) then
+    if not (venue and kinds.is_tournament(venue) and game_over) then
         return current, {}
     end
     return pay_out(current, venue, game_over.placement, hand_record.hand_number)

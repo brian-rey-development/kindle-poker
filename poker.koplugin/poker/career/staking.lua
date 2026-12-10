@@ -16,7 +16,7 @@ staking.BACKER_SHARE = BACKER_SHARE
 local function cheapest_tournament(current)
     local cheapest
     for _, venue in ipairs(venues.all()) do
-        local playable = venue.kind == kinds.TOURNAMENT and current.reputation >= (venue.reputation or 0)
+        local playable = kinds.is_tournament(venue) and current.reputation >= (venue.reputation or 0)
         if playable and (not cheapest or venue.buy_in.min < cheapest.buy_in.min) then
             cheapest = venue
         end

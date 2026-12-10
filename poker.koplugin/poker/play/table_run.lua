@@ -113,7 +113,7 @@ function Run:describe()
             roster[#roster + 1] = { seat = entry.seat, name = entry.info.name }
         end
     end
-    local level = self.venue.kind == kinds.TOURNAMENT and self.session.level or nil
+    local level = kinds.is_tournament(self.venue) and self.session.level or nil
     return { roster = roster, level = level, field = self.field and field.status(self.field, self.venue) }
 end
 
@@ -314,7 +314,7 @@ function table_run.start(game, args)
         run_id = args.run_id, venue_id = args.venue.id, seed = args.seed, bought_in = args.bought_in, hands = 0,
         reputation_at_sit = args.reputation_at_sit,
         snapshot = session.snapshot(started),
-        field = args.venue.kind == kinds.TOURNAMENT and field.new(args.venue) or nil,
+        field = kinds.is_tournament(args.venue) and field.new(args.venue) or nil,
     }
     local run = build(game, entry, started)
     run.hand = hand
