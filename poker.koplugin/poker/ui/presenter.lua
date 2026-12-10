@@ -32,13 +32,15 @@ local function position_labels(state)
 end
 
 local function context(session, state, settings, turn)
+    local hero_seat = settings.hero_seat or HERO_SEAT
+    local shown = format.with_hero(session.roster or {}, hero_seat, settings.t("ui.hero.name"))
     local roster = {}
-    for _, info in ipairs(session.roster or {}) do roster[info.seat] = info end
+    for _, info in ipairs(shown) do roster[info.seat] = info end
     local money = settings.amounts ~= "chips" and session.level == nil
     return {
         t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
-        settings = settings, turn = turn or {}, roster = roster, hero_seat = settings.hero_seat or HERO_SEAT,
-        names = format.table_names(session.roster or {}), positions = position_labels(state),
+        settings = settings, turn = turn or {}, roster = roster, hero_seat = hero_seat,
+        names = format.table_names(shown), positions = position_labels(state),
     }
 end
 
@@ -197,12 +199,11 @@ end
 
 local function hero_model(ctx, by_seat, fresh)
     local player = find_player(ctx.state, ctx.hero_seat)
-    local info = ctx.roster[ctx.hero_seat] or {}
     local to_act = ctx.state.to_act == ctx.hero_seat
     local state = seat_state(player, to_act)
     return {
         seat = ctx.hero_seat,
-        name = info.name or ctx.t("ui.hero.name"),
+        name = ctx.t("ui.hero.name"),
         position = ctx.positions[ctx.hero_seat],
         cards = player.hole or {},
         stack = player.stack,

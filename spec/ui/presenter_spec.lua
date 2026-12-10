@@ -322,3 +322,18 @@ describe("ui translations", function()
         end
     end)
 end)
+
+describe("presenter hero name", function()
+    local function hero_name(lang, stored)
+        local roster = { { seat = 1, name = stored }, SESSION.roster[2] }
+        local model = presenter.table_model({ roster = roster }, fixture.preflop_hero_to_act,
+            { t = i18n.new(lang), coach = false }, { legal = fixture.legal_preflop_hero })
+        return model.hero.name
+    end
+
+    it("comes from the active language and ignores the name stored in the roster", function()
+        assert.are.equal("Vos", hero_name("es", "Vos"))
+        assert.are.equal("You", hero_name("en", "Vos"))
+        assert.are.equal("You", hero_name("en", "Someone else"))
+    end)
+end)

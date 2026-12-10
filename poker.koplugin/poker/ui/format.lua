@@ -108,6 +108,19 @@ local function disambiguate(group, out)
     for index, info in ipairs(group) do out[info.seat] = labels[index] end
 end
 
+-- The roster with the hero's stored name replaced, because the name saved in a roster is in the language of
+-- the day it was written.
+function format.with_hero(roster, hero_seat, hero_name)
+    local out = {}
+    for index, info in ipairs(roster) do
+        local entry = {}
+        for key, value in pairs(info) do entry[key] = value end
+        if info.seat == hero_seat then entry.name = hero_name end
+        out[index] = entry
+    end
+    return out
+end
+
 -- The short name of each seated player, unique at the table. roster is a list of { seat, name }.
 function format.table_names(roster)
     local out = {}

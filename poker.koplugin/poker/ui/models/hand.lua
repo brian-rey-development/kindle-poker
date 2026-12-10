@@ -33,7 +33,8 @@ end
 
 local function name_of(t, record, seat, hero_seat)
     if seat == hero_seat then return t("ui.hand.you") end
-    return format.table_names(record.roster or {})[seat] or t("ui.seat.unknown")
+    local shown = format.with_hero(record.roster or {}, hero_seat, t("ui.hand.you"))
+    return format.table_names(shown)[seat] or t("ui.seat.unknown")
 end
 
 local function action_key(action, you)
