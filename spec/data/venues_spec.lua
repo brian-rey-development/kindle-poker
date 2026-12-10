@@ -193,4 +193,45 @@ describe("venues", function()
             assert.is_true(pool_size(v.id) >= minimum, v.id .. " has too few characters")
         end
     end)
+
+    it("asks for more reputation higher up the ladder, so the ladder stays reachable in order", function()
+        local previous = 0
+        for _, v in ipairs(venues) do
+            local needed = v.reputation or 0
+            if v.reputation then
+                assert.is_true(needed >= previous, v.id .. " asks for less reputation than a lower venue")
+                previous = needed
+            end
+        end
+        assert.is_true(previous > 0)
+    end)
+
+    it("runs every tournament on one weekday, and keeps cash tables open every day", function()
+        for _, v in ipairs(venues) do
+            if v.kind == "tournament" then
+                assert.is_true(v.weekday >= 1 and v.weekday <= 7, v.id .. " weekday")
+            else
+                assert.is_nil(v.weekday, v.id .. " is a cash table")
+            end
+        end
+    end)
+
+    it("makes a private game by invitation and puts a regular with a long history at its table", function()
+        local invited = {}
+        for _, v in ipairs(venues) do
+            if v.invitation then invited[#invited + 1] = v.id end
+        end
+        assert.are.same({ "westbourne_private", "mayfair_private" }, invited)
+        for _, id in ipairs(invited) do assert.is_true(pool_size(id) >= MIN_TOURNAMENT_POOL / 2, id) end
+    end)
+
+    it("starts the first venue of each stage at its own floor", function()
+        for _, stage in ipairs(STAGES) do
+            local first
+            for _, v in ipairs(venues) do
+                if v.stage == stage and not first then first = v end
+            end
+            assert.are.equal(stage, stage_of(first.unlock_bankroll), first.id)
+        end
+    end)
 end)
