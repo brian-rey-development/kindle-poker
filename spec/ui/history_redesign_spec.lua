@@ -54,7 +54,7 @@ describe("history filters", function()
 
     it("starts on all hands and offers the five tabs when the coach reviewed some", function()
         local page = page_of(summaries)
-        assert.are.same({ "Todas", "Ganadas", "Pérdidas", "Dudosas", "Marcadas" }, labels(blocks_of(page, "tabs")[1]))
+        assert.are.same({ "Todas", "Ganadas", "Pérdidas", "Dudosas", "Guardadas" }, labels(blocks_of(page, "tabs")[1]))
         assert.are.same({ 1, 2, 3, 4, 5 }, ids("all"))
     end)
 
@@ -67,7 +67,7 @@ describe("history filters", function()
 
     it("hides the doubtful tab when no record carries a coach review", function()
         local page = page_of({ summary(1), summary(2) })
-        assert.are.same({ "Todas", "Ganadas", "Pérdidas", "Marcadas" }, labels(blocks_of(page, "tabs")[1]))
+        assert.are.same({ "Todas", "Ganadas", "Pérdidas", "Guardadas" }, labels(blocks_of(page, "tabs")[1]))
         local fallback = blocks_of(page_of({ summary(1), summary(2) }, "doubtful"), "chevron_row")
         assert.are.equal(2, #fallback)
     end)
@@ -110,7 +110,8 @@ describe("history rows", function()
     it("show the hero cards, the signed result, the context and a saved badge", function()
         local row = blocks_of(page_of({ summary(7, { net = 1250, venue_id = "central_club", day = 3,
             position = "BTN", hero_hand = "two_pair", bookmarked = true }) }), "chevron_row")[1]
-        assert.are.equal("Qh Qc", row.title)
+        assert.are.equal("Mano 7", row.title)
+        assert.are.equal(2, #row.cards)
         assert.are.equal("+USD 12,50", row.value)
         assert.are.equal("Club Central · día 3 · BTN · Doble par", row.subtitle)
         assert.are.equal("Guardada", row.badge)
@@ -118,7 +119,7 @@ describe("history rows", function()
 
     it("fall back to the hand number for hands saved without context", function()
         local row = blocks_of(page_of({ summary(7, { net = -50 }) }), "chevron_row")[1]
-        assert.are.equal("Mano 7", row.subtitle)
+        assert.is_nil(row.subtitle)
         assert.is_nil(row.badge)
         assert.are.equal("-USD 0,50", row.value)
     end)
@@ -187,7 +188,8 @@ describe("hand replayer", function()
         assert.are.equal("cards", board.kind)
         assert.are.equal(3, #board.cards)
         assert.are.equal(5, board.slots)
-        assert.are.equal("USD 2,00", flop.blocks[5].value)
+        assert.are.equal("Pozo USD 2,00", flop.blocks[1].sub)
+        assert.are.equal("board", flop.blocks[4].size)
         assert.are.equal(0, #hand_model.page({ street = 1 }, data, t).blocks[3].cards)
     end)
 
@@ -210,6 +212,23 @@ describe("hand replayer", function()
         assert.are.equal("Elegiste no ir. Fue un error.", lines[fold + 1])
     end)
 
+    it("attaches a verdict to the hero action of its own kind, not to the first one of the street", function()
+        local flop = record()
+        flop.events = {
+            flop.events[1], flop.events[2], flop.events[3], flop.events[4], acted(1, "raise", 60, 50),
+            acted(2, "call", 60, 40), { type = "street_dealt", street = "flop", cards = parse("Ac 7d 2s") },
+            acted(1, "bet", 40, 40), acted(2, "raise", 120, 120), acted(1, "call", 120, 80),
+            { type = "hand_ended", stacks = { 940, 1060 } },
+        }
+        flop.review = { { street = "flop", chosen = { type = "call" }, verdict = "questionable", equity = 0.3,
+            pot_odds = 0.2 } }
+        local lines = texts(hand_model.page({ street = 2 }, { record = flop }, t))
+        assert.are.equal("Vos apostás USD 0,40", lines[2])
+        assert.are.equal("Hugo sube a USD 1,20", lines[3])
+        assert.are.equal("Vos pagás USD 0,80", lines[4])
+        assert.are.equal("Elegiste pagar. Decisión dudosa.", lines[5])
+    end)
+
     it("closes the last street with who took the pot and the net", function()
         local lines = texts(hand_model.page({ street = 2 }, data, t))
         assert.are.equal("Perdiste USD 0,60", lines[#lines])
@@ -228,11 +247,13 @@ describe("hand replayer", function()
         local plain = { record = record({ review = false, id = 4 }) }
         for street = 1, 2 do
             local page = hand_model.page({ street = street }, plain, t)
-            assert.is_nil(page.blocks[1].sub)
+            assert.are.equal("Pozo", page.blocks[1].sub:sub(1, 4))
+            assert.is_nil(page.blocks[1].sub:find("día"))
         end
         local contextual = { record = record({ venue_id = "central_club", day = 5, position = "BTN" }),
             venue = VENUES[1] }
-        assert.are.equal("Club Central · día 5 · BTN", hand_model.page({ street = 1 }, contextual, t).blocks[1].sub)
+        local sub = hand_model.page({ street = 1 }, contextual, t).blocks[1].sub
+        assert.are.equal("Pozo USD 1,20 · Club Central · día 5 · BTN", sub)
     end)
 
     it("reads the big blind and the doubt flag from the record", function()

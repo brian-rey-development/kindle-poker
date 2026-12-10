@@ -1,5 +1,4 @@
 local common = require("poker/ui/models/common")
-local format = require("poker/ui/format")
 
 local history = {}
 
@@ -66,12 +65,6 @@ local function venue_names(data)
     return out
 end
 
-local function hero_text(summary)
-    local labels = {}
-    for index, card in ipairs(summary.hero or {}) do labels[index] = format.card_text(card) end
-    return table.concat(labels, " ")
-end
-
 local function subtitle_of(t, summary, names)
     local parts = {}
     local function add(part)
@@ -81,15 +74,13 @@ local function subtitle_of(t, summary, names)
     add(summary.day and t("ui.history.day", { n = summary.day }))
     add(summary.position)
     add(common.optional_text(t, summary.hero_hand and "ui.hand_name." .. summary.hero_hand))
-    if #parts == 0 then return t("ui.history.hand", { n = summary.hand_number }) end
-    return table.concat(parts, PART_SEPARATOR)
+    return #parts > 0 and table.concat(parts, PART_SEPARATOR) or nil
 end
 
 local function row_of(t, summary, names)
     local net = summary.net
-    local title = hero_text(summary)
     return {
-        kind = "chevron_row", title = title ~= "" and title or t("ui.history.hand", { n = summary.hand_number }),
+        kind = "chevron_row", cards = summary.hero, title = t("ui.history.hand", { n = summary.hand_number }),
         value = net == 0 and t("ui.history.even") or common.signed_money(net),
         subtitle = subtitle_of(t, summary, names),
         badge = summary.bookmarked and t("ui.history.saved") or nil,
