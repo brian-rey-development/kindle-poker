@@ -32,6 +32,32 @@ describe("view.POSITION_LABELS", function()
     end)
 end)
 
+describe("view.POSITION_ORDER", function()
+    it("lists every labelled position once, from the button round to the cutoff", function()
+        assert.are.same({ "btn", "sb", "bb", "utg", "mp", "co" }, view.POSITION_ORDER)
+        local labelled = 0
+        for _ in pairs(view.POSITION_LABELS) do
+            labelled = labelled + 1
+        end
+        assert.are.equal(labelled, #view.POSITION_ORDER)
+    end)
+end)
+
+describe("view.public_event", function()
+    it("copies an event without the bot reason and leaves the event alone", function()
+        local event = { type = "acted", seat = 2, reason = { line = "value" } }
+        assert.are.same({ type = "acted", seat = 2 }, view.public_event(event))
+        assert.are.equal("value", event.reason.line)
+    end)
+
+    it("copies an event that has no reason", function()
+        local event = { type = "hand_ended" }
+        local copy = view.public_event(event)
+        assert.are.same(event, copy)
+        assert.are_not.equal(event, copy)
+    end)
+end)
+
 describe("view.positions", function()
     local function positions(count)
         return view.positions((table_of(count, count)))

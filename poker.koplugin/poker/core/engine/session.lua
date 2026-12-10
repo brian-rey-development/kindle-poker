@@ -2,6 +2,7 @@ local cards = require("poker/core/cards")
 local event_types = require("poker/core/engine/event_types")
 local mood = require("poker/core/engine/mood")
 local rng = require("poker/core/rng")
+local seating = require("poker/core/engine/seats")
 local session_finish = require("poker/core/engine/session_finish")
 local session_rngs = require("poker/core/engine/session_rngs")
 local session_seats = require("poker/core/engine/session_seats")
@@ -82,7 +83,7 @@ local function start_error(s)
     if s.seats[session.HUMAN_SEAT].status ~= statuses.ACTIVE then
         return { code = "human_out" }
     end
-    if session_seats.count_status(s, statuses.ACTIVE) < state.MIN_PLAYERS then
+    if seating.count(s.seats, seating.can_act) < seating.MIN_PLAYERS then
         return { code = "not_enough_players" }
     end
 end
@@ -93,7 +94,7 @@ function session.start_hand(s)
         return nil, err
     end
     local deal = rng.restore(s.rngs.deal)
-    local button = session_seats.next_active(s, s.button)
+    local button = seating.after(s.seats, s.button, seating.can_act).seat
     local deck = cards.shuffle(cards.deck(), deal)
     local number = s.hand_number + 1
     local hand, events = state.new_hand(table_config(s), session_seats.stacks(s), button, deck, number)

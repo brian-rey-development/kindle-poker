@@ -13,7 +13,7 @@ local FOLD, CALL, RAISE = action_kinds.FOLD, action_kinds.CALL, action_kinds.RAI
 
 local ev = {}
 
-local HALF = 2
+local EQUITY_PASSES = 2
 
 -- Chips an opponent bet beyond what the hero can match go to a side pot the hero cannot win.
 local function matchable_pot(view, opponents)
@@ -23,16 +23,6 @@ local function matchable_pot(view, opponents)
         pot = pot - math.max(0, opponent.committed - hero_total)
     end
     return pot
-end
-
-local function blocked_cards(view)
-    local blocked = {}
-    for _, list in ipairs({ view.hole, view.board }) do
-        for _, card in ipairs(list) do
-            blocked[card] = true
-        end
-    end
-    return blocked
 end
 
 local function opponent_ranges(view, opponents, scan, limit)
@@ -68,12 +58,12 @@ local function context_of(view, rng, clock, budget_ms)
     if #opponents == 0 then
         return util.fail("no_opponents")
     end
-    local first = math.floor(budget_ms / HALF)
-    local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, second_budget = budget_ms - first }
+    local first = math.floor(budget_ms / EQUITY_PASSES)
+    local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, raise_budget_ms = budget_ms - first }
     local limit = { clock = clock, deadline_ms = clock.now_ms() + first * budget.RANGE_SHARE }
     local scan = facts.scan(view)
     ctx.ranges = opponent_ranges(view, opponents, scan, limit)
-    ctx.model = pressure.model(blocked_cards(view), view.board)
+    ctx.model = pressure.model(ranges.dead_cards(view), view.board)
     local base, err = base_equity(view, ctx, scan, first)
     if not base then
         return nil, err

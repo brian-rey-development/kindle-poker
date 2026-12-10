@@ -3,9 +3,9 @@ local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local home_more = require("poker/ui/models/home_more")
 local home_stage = require("poker/ui/models/home_stage")
-local home_venues = require("poker/ui/models/home_venues")
 local lines = require("poker/ui/models/lines")
 local opportunity = require("poker/ui/models/home_opportunity")
+local rows = require("poker/ui/models/home_rows")
 
 local home = {}
 
@@ -63,9 +63,17 @@ local function dashboard(t, data)
         dock = home_more.tabs(t, "career") }
 end
 
+local function venue_list(t, data)
+    local blocks = { { kind = "heading", text = t("ui.home.all_tables") } }
+    for _, entry in ipairs(data.rows) do
+        blocks[#blocks + 1] = rows.venue(t, entry)
+    end
+    return { id = "venues", back = true, blocks = blocks }
+end
+
 function home.page(page_state, data, t)
     local view = page_state and page_state.view
-    if view == VENUES_VIEW then return home_venues.page(data, t) end
+    if view == VENUES_VIEW then return venue_list(t, data) end
     if view == MORE_VIEW then return home_more.page(t) end
     return dashboard(t, data)
 end

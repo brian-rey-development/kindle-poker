@@ -1,12 +1,11 @@
-local draft = require("poker/core/engine/draft")
 local hand_start = require("poker/core/engine/hand_start")
 local seats = require("poker/core/engine/seats")
 local settlement = require("poker/core/engine/settlement")
 local streets = require("poker/core/engine/streets")
+local util = require("poker/core/util")
 
 local state = {}
 
-state.MIN_PLAYERS, state.HEADS_UP = seats.MIN_PLAYERS, seats.MIN_PLAYERS
 state.MAX_SEATS = 6
 state.MAX_OPPONENTS = state.MAX_SEATS - 1
 state.STREETS = streets.ORDER
@@ -60,7 +59,7 @@ end
 function state.new_hand(config, seat_stacks, button, deck, hand_number)
     local st, big_blind_seat = hand_start.begin(config, seat_stacks, button, deck, hand_number)
     state.advance(st, big_blind_seat)
-    return st, draft.slice(st.log, 1)
+    return st, util.copy(st.log)
 end
 
 return state

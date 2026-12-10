@@ -1,5 +1,6 @@
 local facts = require("poker/stats/facts")
 local util = require("poker/core/util")
+local verdicts = require("poker/core/verdicts")
 
 local metrics = {}
 
@@ -24,7 +25,7 @@ local function reviewed_decisions(record, seat)
     end
     for _, decision in ipairs(record.review or {}) do
         decisions = decisions + 1
-        good = good + (decision.verdict == "good" and 1 or 0)
+        good = good + (decision.verdict == verdicts.GOOD and 1 or 0)
     end
     return decisions, good
 end

@@ -42,7 +42,7 @@ local function blind_seats(st)
         return seats.after(st.players, seat, seats.is_seated).seat
     end
     local first = next_seated(st.button)
-    if seats.count(st.players, seats.is_seated) == seats.MIN_PLAYERS then
+    if seats.count(st.players, seats.is_seated) == seats.HEADS_UP then
         return st.button, first
     end
     return first, next_seated(first)

@@ -1,10 +1,13 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local numbers = require("poker/coach/numbers")
+local verdicts = require("poker/core/verdicts")
 
 local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
 local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local explain = {}
+
+local GOOD, GOOD_FREE = verdicts.GOOD, "good_free"
 
 local ADVICE = {
     [FOLD] = "coach.advise.fold",
@@ -14,30 +17,30 @@ local ADVICE = {
     [RAISE] = "coach.advise.raise",
 }
 
--- Indexed by what the hero did, then by what would have been better. "good" is the verdict key.
+-- Indexed by what the hero did, then by what would have been better, or by GOOD when nothing would.
 local REVIEW = {
     [FOLD] = {
-        good = "coach.review.fold_good",
-        good_free = "coach.review.fold_good_free",
+        [GOOD] = "coach.review.fold_good",
+        [GOOD_FREE] = "coach.review.fold_good_free",
         [CALL] = "coach.review.fold_bad_call",
         [CHECK] = "coach.review.fold_bad_check",
         aggressive = "coach.review.fold_bad_aggressive",
     },
     [CALL] = {
-        good = "coach.review.call_good",
+        [GOOD] = "coach.review.call_good",
         [FOLD] = "coach.review.call_bad_fold",
         aggressive = "coach.review.call_bad_aggressive",
     },
     [CHECK] = {
-        good = "coach.review.check_good",
+        [GOOD] = "coach.review.check_good",
         aggressive = "coach.review.check_bad_aggressive",
     },
     [BET] = {
-        good = "coach.review.bet_good",
+        [GOOD] = "coach.review.bet_good",
         [CHECK] = "coach.review.bet_bad_check",
     },
     [RAISE] = {
-        good = "coach.review.raise_good",
+        [GOOD] = "coach.review.raise_good",
         [FOLD] = "coach.review.raise_bad_fold",
         [CALL] = "coach.review.raise_bad_call",
         [CHECK] = "coach.review.raise_bad_check",
@@ -83,7 +86,7 @@ local function better_label(view, analysis, detail)
 end
 
 local function good_label(view, detail)
-    return detail.kind == FOLD and view.legal[CHECK] and "good_free" or "good"
+    return detail.kind == FOLD and view.legal[CHECK] and GOOD_FREE or GOOD
 end
 
 local function review_params(view, analysis, detail)
@@ -99,7 +102,7 @@ end
 -- (an action kind) and best is the key of the highest value option.
 function explain.review(view, analysis, detail)
     local keys = REVIEW[detail.kind] or {}
-    local label = detail.verdict == "good" and good_label(view, detail) or better_label(view, analysis, detail)
+    local label = detail.verdict == GOOD and good_label(view, detail) or better_label(view, analysis, detail)
     return {
         key = keys[label] or GENERIC_REVIEW,
         params = review_params(view, analysis, detail),

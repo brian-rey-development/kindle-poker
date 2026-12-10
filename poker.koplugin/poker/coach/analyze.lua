@@ -1,6 +1,7 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local replay = require("poker/core/engine/replay")
 local util = require("poker/core/util")
+local verdicts = require("poker/core/verdicts")
 local view_of = require("poker/core/engine/view")
 local ev = require("poker/coach/ev")
 local explain = require("poker/coach/explain")
@@ -82,9 +83,9 @@ end
 -- alone. A raise only wins through an estimated fold rate, so losing to one can only be questionable.
 local function verdict_for(total_loss_bb, solid_loss_bb)
     if total_loss_bb <= GOOD_LOSS_BB then
-        return "good"
+        return verdicts.GOOD
     end
-    return solid_loss_bb > MISTAKE_LOSS_BB and "mistake" or "questionable"
+    return solid_loss_bb > MISTAKE_LOSS_BB and verdicts.MISTAKE or verdicts.QUESTIONABLE
 end
 
 local function judge(view, analysis, action)

@@ -261,6 +261,16 @@ describe("the end of a career", function()
         assert.are.equal("career_over", events[1].type)
     end)
 
+    it("measures the end against the cheapest unlocked venue, even when a locked one costs less", function()
+        local needed = venues.get(SECOND_CASH).buy_in.min
+        local current = with_bankroll(needed - 1)
+        current.unlocked_venues = { [SECOND_CASH] = true }
+        assert.is_true(current.bankroll >= venues.get(HOME).buy_in.min)
+        assert.are.equal(needed, career.cheapest_buy_in(current))
+        local _, over = career.check_over(current)
+        assert.is_true(over)
+    end)
+
     it("waits while the player still has chips on a table", function()
         local seated = career.sit(with_bankroll(HOME_BUY_IN), HOME, HOME_BUY_IN)
         local broke = freeze.deep_copy(seated)

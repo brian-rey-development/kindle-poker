@@ -44,6 +44,7 @@ end
 
 function coach_env.fixed_ranges(range_for_seat, seen_views)
     return {
+        dead_cards = require("poker/ai/ranges").dead_cards,
         estimate = function(view, seat)
             if seen_views then
                 seen_views[#seen_views + 1] = view

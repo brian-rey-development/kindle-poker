@@ -1,15 +1,15 @@
 local actions = require("poker/core/engine/actions")
 local event_types = require("poker/core/engine/event_types")
 local seating = require("poker/core/engine/seats")
-local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local view = {}
 
-local HEADS_UP = state.HEADS_UP
+local HEADS_UP = seating.HEADS_UP
 local BUTTON_AND_BLINDS = 3
 
 view.POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
+view.POSITION_ORDER = { "btn", "sb", "bb", "utg", "mp", "co" }
 
 local function early_position(index, count)
     if index == 1 then
@@ -75,7 +75,8 @@ local function seat_views(st, roster)
     return out
 end
 
-local function without_reason(event)
+-- A bot's reason for an action is for the engine log only, so this is the event anyone else may see.
+function view.public_event(event)
     return util.update(event, { reason = util.CLEAR })
 end
 
@@ -83,7 +84,7 @@ local function visible_history(log, seat)
     local history = {}
     for _, event in ipairs(log) do
         if event.type == event_types.ACTED and event.seat ~= seat and event.reason then
-            history[#history + 1] = without_reason(event)
+            history[#history + 1] = view.public_event(event)
         elseif event.type ~= event_types.HOLE_DEALT or event.seat == seat then
             history[#history + 1] = event
         end

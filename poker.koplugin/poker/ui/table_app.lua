@@ -59,10 +59,8 @@ function TableApp:warn_if_unsaved()
 end
 
 function TableApp:show(frame, kind)
-    local over = frame.state.to_act == nil
     self:present(frame, kind)
-    if over then self:schedule_review() else self:schedule_rivals(frame) end
-    self:schedule_advice(frame)
+    self:schedule(frame)
     self:warn_if_unsaved()
 end
 
@@ -136,8 +134,7 @@ function TableApp.start(options)
     self.frame = self.source:open()
     self.screen = TableScreen:new(util.merge(screen_handlers(self), { model = self:model_of(self.frame) }))
     UIManager:show(self.screen)
-    if self.frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(self.frame) end
-    self:schedule_advice(self.frame)
+    self:schedule(self.frame)
     return self
 end
 

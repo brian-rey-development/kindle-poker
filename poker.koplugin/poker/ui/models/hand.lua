@@ -1,5 +1,6 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local build = require("poker/ui/models/blocks")
+local cards = require("poker/core/cards")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
@@ -73,14 +74,17 @@ end
 
 -- A review belongs to the hero action of its own kind, scanning forward from the one before it. Without a
 -- match it falls back to the next hero action that has no review yet.
+local function slot_of(review, hero_actions, cursor)
+    for index = cursor, #hero_actions do
+        if judges(review, hero_actions[index]) then return index end
+    end
+    return math.min(cursor, #hero_actions)
+end
+
 local function review_slots(reviews, hero_actions)
     local slots, cursor = {}, 1
     for _, review in ipairs(reviews) do
-        local found
-        for index = cursor, #hero_actions do
-            if judges(review, hero_actions[index]) then found = index break end
-        end
-        found = found or math.min(cursor, #hero_actions)
+        local found = slot_of(review, hero_actions, cursor)
         if found > 0 then
             slots[hero_actions[found]] = slots[hero_actions[found]] or {}
             table.insert(slots[hero_actions[found]], review)
@@ -162,7 +166,7 @@ function hand_model.page(state, data, t)
         { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }),
             sub = context_line(t, data, street) },
         street_tabs(t, run, index),
-        { kind = "cards", cards = street.board, slots = build.BOARD_SLOTS, before = GAP.STEP },
+        { kind = "cards", cards = street.board, slots = cards.BOARD_SIZE, before = GAP.STEP },
         { kind = "cards", cards = run.hero_cards or {}, size = "board" },
     }
     common.append(blocks, street_blocks(ctx, street))

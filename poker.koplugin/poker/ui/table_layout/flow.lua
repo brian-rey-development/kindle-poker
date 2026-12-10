@@ -5,13 +5,13 @@ local flow = {}
 flow.SEAT = { w = 272, h = 94, bet_h = 27, tab = 3 }
 flow.BUTTON_ROW = 72
 flow.STATUS_H = 64
-flow.BOTTOM_PAD = 8
 
 local HEADER_H = 48
 local POT_H = 32
 local HERO_ZONE_H = 152
 local LOOSE_GAP = 6
 local TIGHT_GAP = 4
+local BOTTOM_PAD = 8
 local SEAT_H = flow.SEAT.h
 
 local ROWS = {
@@ -19,7 +19,7 @@ local ROWS = {
     { "row_b", SEAT_H }, { "gap_board", LOOSE_GAP }, { "board", layout.CARD_SIZES.board.h },
     { "gap_pot", TIGHT_GAP }, { "pot", POT_H }, { "gap_seat", TIGHT_GAP }, { "seat_b", SEAT_H },
     { "gap_hero", LOOSE_GAP }, { "hero", HERO_ZONE_H },
-    { "bottom", flow.STATUS_H + flow.BUTTON_ROW + flow.BOTTOM_PAD },
+    { "bottom", flow.STATUS_H + flow.BUTTON_ROW + BOTTOM_PAD },
 }
 local SLACK_GAPS = { "gap_top", "gap_rows", "gap_board", "gap_pot", "gap_seat", "gap_hero" }
 

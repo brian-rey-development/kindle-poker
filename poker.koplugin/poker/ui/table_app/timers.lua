@@ -66,6 +66,12 @@ function Timers:schedule_advice(frame)
     end)
 end
 
+-- A finished hand is reviewed and a running one waits for the rivals. Either may still owe the advice.
+function Timers:schedule(frame)
+    if frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(frame) end
+    self:schedule_advice(frame)
+end
+
 function Timers:suspend_timer()
     self:guarded(function() self.source:flush() end)
     if not self.timer then return end

@@ -8,7 +8,6 @@ local search = require("poker/coach/drills/search")
 local equity_guess = {}
 
 local BOARD_SIZES = { 4, 5 }
-local HERO_CARDS = 2
 -- Upper limit of each bucket, as a share of the pot won. The last bucket has no limit.
 local BUCKET_LIMITS = { 0.25, 0.4, 0.55, 0.7 }
 local BUCKET_LABELS = {
@@ -76,7 +75,7 @@ function equity_guess.generate(rng)
         local deck = cards.shuffle(cards.deck(), rng)
         local board_size = BOARD_SIZES[rng:next_int(#BOARD_SIZES)]
         local hole = { deck[1], deck[2] }
-        local board = { unpack(deck, HERO_CARDS + 1, HERO_CARDS + board_size) }
+        local board = { unpack(deck, cards.HAND_SIZE + 1, cards.HAND_SIZE + board_size) }
         local value = exact_equity(hole, board, rng)
         if not near_a_limit(value) then
             return build(hole, board, value)

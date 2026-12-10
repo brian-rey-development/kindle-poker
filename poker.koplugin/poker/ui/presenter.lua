@@ -1,26 +1,22 @@
 local actions = require("poker/ui/presenter/actions")
 local common = require("poker/ui/models/common")
-local event_types = require("poker/core/engine/event_types")
 local format = require("poker/ui/format")
+local hand_log = require("poker/core/engine/hand_log")
 local replay = require("poker/stats/replay")
 local seats = require("poker/ui/presenter/seats")
 local session_engine = require("poker/core/engine/session")
 local sizing = require("poker/ui/presenter/sizing")
-local statuses = require("poker/core/engine/statuses")
+local table_seats = require("poker/core/engine/seats")
 local view = require("poker/core/engine/view")
 
 local presenter = {}
 
 local HERO_SEAT = session_engine.HUMAN_SEAT
-local MIN_SEATED_FOR_POSITIONS = 2
-local POSITION_ORDER = { "btn", "sb", "bb", "utg", "mp", "co" }
 
 local function position_labels(state)
-    local button, seated = state.players[state.button], 0
-    for _, player in ipairs(state.players) do
-        if player.status ~= statuses.OUT then seated = seated + 1 end
-    end
-    if not button or button.status == statuses.OUT or seated < MIN_SEATED_FOR_POSITIONS then return {} end
+    local button = state.players[state.button]
+    local seated = table_seats.count(state.players, table_seats.is_seated)
+    if not (button and table_seats.is_seated(button)) or seated < table_seats.MIN_PLAYERS then return {} end
     local out = {}
     for seat, id in pairs(view.positions(state)) do out[seat] = view.POSITION_LABELS[id] end
     return out
@@ -34,24 +30,13 @@ local function total_pot(state)
 end
 
 local function context(session, state, settings, turn)
-    local hero_seat = settings.hero_seat or HERO_SEAT
     local money = settings.amounts ~= "chips" and session.level == nil
     return {
         t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
-        settings = settings, turn = turn or {}, hero_seat = hero_seat, positions = position_labels(state),
+        settings = settings, turn = turn or {}, hero_seat = HERO_SEAT, positions = position_labels(state),
         over = state.to_act == nil, pot_total = total_pot(state),
-        names = format.seat_names(session.roster or {}, hero_seat, settings.t("ui.hero.name")),
+        names = format.seat_names(session.roster or {}, HERO_SEAT, settings.t("ui.hero.name")),
     }
-end
-
-local function awarded_total(log)
-    local total, found = 0, false
-    for _, event in ipairs(log or {}) do
-        if event.type == event_types.POT_AWARDED then
-            total, found = total + event.amount, true
-        end
-    end
-    return found and total or nil
 end
 
 local function result_status(ctx)
@@ -98,14 +83,14 @@ local function header_model(ctx)
 end
 
 local function pot_model(ctx)
-    local awarded = ctx.over and awarded_total(ctx.state.log) or nil
+    local awarded = ctx.over and hand_log.awarded_total(ctx.state.log or {}) or nil
     local pot = awarded or ctx.pot_total
     return pot, ctx.fmt(pot)
 end
 
 local function positions_help(ctx)
     local out = {}
-    for index, id in ipairs(POSITION_ORDER) do
+    for index, id in ipairs(view.POSITION_ORDER) do
         local label = view.POSITION_LABELS[id]
         local prefix = "ui.table.position." .. label:lower()
         out[index] = { label = label, title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }

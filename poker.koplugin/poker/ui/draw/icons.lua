@@ -22,6 +22,14 @@ local ARROW_HEAD = 0.55
 
 local scaled = layout.scaled
 
+function icons.chevron(canvas, x, y, size, stroke, shade)
+    local half = geometry.half(size)
+    for row = 0, size - 1 do
+        local offset = row < half and row or size - 1 - row
+        canvas:fill({ x = x + offset, y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
+    end
+end
+
 function icons.house(canvas, x, y, size, stroke, shade)
     local half, roof = geometry.half(size), scaled(size, ROOF_HEIGHT)
     for row = 0, roof - 1 do

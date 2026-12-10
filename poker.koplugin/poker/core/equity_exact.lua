@@ -1,11 +1,10 @@
 local cards = require("poker/core/cards")
-local equity_showdown = require("poker/core/equity_showdown")
 local equity_tally = require("poker/core/equity_tally")
 local util = require("poker/core/util")
 
 local equity_exact = {}
 
-local record, showdown = equity_tally.record, equity_showdown.of
+local record, showdown = equity_tally.record, equity_tally.showdown
 local BOARD_SIZE, HAND_SIZE = cards.BOARD_SIZE, cards.HAND_SIZE
 
 local function choose(n, k)

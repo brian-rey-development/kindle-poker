@@ -4,6 +4,7 @@ local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local range_models = require("poker/ai/range_models")
+local seating = require("poker/core/engine/seats")
 local state = require("poker/core/engine/state")
 local strength = require("poker/ai/strength")
 local util = require("poker/core/util")
@@ -33,8 +34,8 @@ local function preflop_prior(view, info, profile, scan)
     local low, high = 0, 1
     if last then
         local price_bb = last.added / view.blinds.big
-        low, high = preflop.band(profile, info.position, facts.seated_count(view), PREFLOP_KIND[last.kind],
-            last.raises_before, price_bb)
+        local players = seating.count(view.seats, seating.is_seated)
+        low, high = preflop.band(profile, info.position, players, PREFLOP_KIND[last.kind], last.raises_before, price_bb)
     end
     return preflop.combo_weights(low, high)
 end
@@ -85,19 +86,19 @@ local function narrow_postflop(weights, view, seat, profile, scan, limit)
     return weights, true
 end
 
-local function dead_cards(view)
+-- The cards no rival can hold, as a set: the viewer's own and the board.
+function ranges.dead_cards(view)
     local dead = {}
-    for _, card in ipairs(view.hole) do
-        dead[card] = true
-    end
-    for index = 1, #view.board do
-        dead[view.board[index]] = true
+    for _, list in ipairs({ view.hole, view.board }) do
+        for _, card in ipairs(list) do
+            dead[card] = true
+        end
     end
     return dead
 end
 
 local function without_dead(weights, view)
-    local dead, out = dead_cards(view), {}
+    local dead, out = ranges.dead_cards(view), {}
     for index = 1, combos.COUNT do
         local weight = weights[index]
         if weight then

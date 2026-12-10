@@ -1,4 +1,5 @@
 local academy = require("poker/ui/gateway/academy")
+local career_rules = require("poker/career/career")
 local career_views = require("poker/ui/gateway/career_views")
 local characters = require("poker/ui/gateway/characters")
 local effects = require("poker/ui/gateway/effects")
@@ -15,14 +16,6 @@ local HERO_SEAT = session.HUMAN_SEAT
 local function localized_resume(resume, venues, lang)
     if not resume then return nil end
     return util.merge(resume, { venue_name = venues.get(resume.venue_id, lang).name })
-end
-
-local function cheapest_buy_in(venues)
-    local lowest
-    for _, venue in ipairs(venues) do
-        if not lowest or venue.buy_in.min < lowest then lowest = venue.buy_in.min end
-    end
-    return lowest or 0
 end
 
 local function session_end_data(deps)
@@ -44,8 +37,9 @@ local function stake_data(deps)
 end
 
 local function welcome_data(deps)
-    local all = deps.venues.all(deps.language)
-    return { career = deps.game:career(), minimum_buy_in = cheapest_buy_in(all), first_venue = all[1] }
+    local current = deps.game:career()
+    return { career = current, minimum_buy_in = career_rules.cheapest_buy_in(current),
+        first_venue = deps.venues.all(deps.language)[1] }
 end
 
 local function career_loaders(deps)
@@ -69,13 +63,13 @@ local function career_loaders(deps)
 end
 
 local function ending_loaders(deps)
-    local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
+    local game, library, lang = deps.game, deps.library, deps.language
     return {
         session_end = function() return session_end_data(deps) end,
         stake = function() return stake_data(deps) end,
         career_over = function()
             return career_views.career_over({ summary = game:summary(), characters = characters.by_id(library, lang),
-                minimum_buy_in = cheapest_buy_in(venues.all(lang)) })
+                minimum_buy_in = career_rules.cheapest_buy_in(game:career()) })
         end,
         hall = function()
             return career_views.hall({ careers = game:hall_entries(), characters = characters.by_id(library, lang) })

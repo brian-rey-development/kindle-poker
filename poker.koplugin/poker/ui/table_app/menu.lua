@@ -55,12 +55,15 @@ function Menu:leave_confirmation_items()
     }
 end
 
+function Menu:leave_callback()
+    if self:forfeits_on_leave() then return self:menu_action(function() self:ask_to_leave() end) end
+    return function() self:leave() end
+end
+
 function Menu:menu_items()
     if self.confirming_leave then return self:leave_confirmation_items() end
     local items = self:settings_items()
-    local forfeits = self:forfeits_on_leave()
-    items[#items + 1] = { text = self.t("ui.menu.leave"),
-        callback = forfeits and self:menu_action(function() self:ask_to_leave() end) or function() self:leave() end }
+    items[#items + 1] = { text = self.t("ui.menu.leave"), callback = self:leave_callback() }
     return items
 end
 

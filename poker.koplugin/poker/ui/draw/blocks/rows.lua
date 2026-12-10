@@ -1,7 +1,7 @@
 local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
 local geometry = require("poker/ui/draw/geometry")
-local glyphs = require("poker/ui/draw/glyphs")
+local icons = require("poker/ui/draw/icons")
 local ink = require("poker/ui/draw/ink")
 local util = require("poker/ui/draw/blocks/util")
 
@@ -133,8 +133,8 @@ end
 
 local function paint_chevron(canvas, l, block, rect)
     local size, stroke = l.px(CHEVRON_SIZE), l.px(CHEVRON_STROKE)
-    glyphs.chevron(canvas, rect.x + rect.w - geometry.half(size) - stroke, rect.y + geometry.centered(rect.h, size),
-        size, block.dim and ink.MID or ink.BLACK, stroke)
+    icons.chevron(canvas, rect.x + rect.w - geometry.half(size) - stroke, rect.y + geometry.centered(rect.h, size),
+        size, stroke, block.dim and ink.MID or ink.BLACK)
 end
 
 local function paint(canvas, l, block, rect, prep, variant)

@@ -1,13 +1,14 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local combos = require("poker/core/combos")
 local equity_table = require("poker/ai/data/preflop_equity")
+local seating = require("poker/core/engine/seats")
 local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local preflop = {}
 
 local HEADS_UP_COLUMN = 1
-local HEADS_UP = state.HEADS_UP
+local HEADS_UP = seating.HEADS_UP
 local FOLD, CHECK, CALL, RAISE = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL, action_kinds.RAISE
 local MAX_FRACTION = 0.95
 

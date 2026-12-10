@@ -35,7 +35,7 @@ local STYLES = {
 local SEAT_LOOK = { header = table_layout.PLATE_HEADER, name = "m", stack = "m" }
 local HERO_LOOK = { header = table_layout.HERO_HEADER, name = "m", stack = "l" }
 
-seats.SEAT_LOOK, seats.HERO_LOOK = SEAT_LOOK, HERO_LOOK
+seats.HERO_LOOK = HERO_LOOK
 
 local function paint_frame(canvas, l, box, look, inverted, header_h)
     local border, radius = l.px(look.border), l.px(metrics.RADIUS)

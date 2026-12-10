@@ -10,7 +10,7 @@ local band, bor, lshift = bit.band, bit.bor, bit.lshift
 local evaluate = evaluator.evaluate
 local combo_cards, COMBO_COUNT = combos.cards, combos.COUNT
 
-local FULL_BOARD = 5
+local BOARD_SIZE = cards.BOARD_SIZE
 local FLUSH_DRAW_OUTS = 9
 local FLUSH_DRAW_SIZE = 4
 local OUTS_PER_STRAIGHT_RANK = 4
@@ -49,7 +49,7 @@ local function board_info(board, size)
 end
 
 local function score(hand, board, size, c1, c2)
-    if size == FULL_BOARD then
+    if size == BOARD_SIZE then
         return evaluator.evaluate_with_board(c1, c2, board)
     end
     hand[size + 1], hand[size + 2] = c1, c2
@@ -100,7 +100,7 @@ end
 
 local function draw_equity(c1, c2, info)
     local outs = flush_draw_outs(c1, c2, info.suits) + straight_draw_outs(c1, c2, info)
-    return math.min(MAX_OUTS, outs) * OUT_VALUE[FULL_BOARD - info.size]
+    return math.min(MAX_OUTS, outs) * OUT_VALUE[BOARD_SIZE - info.size]
 end
 
 local function draw_values(values, info)
@@ -115,7 +115,7 @@ end
 local function analyze(board, size)
     local info = board_info(board, size)
     local values = hand_values(board, info)
-    local draw = size < FULL_BOARD and draw_values(values, info) or {}
+    local draw = size < BOARD_SIZE and draw_values(values, info) or {}
     return { pct = percentiles(values), draw = draw }
 end
 
@@ -133,7 +133,7 @@ end
 
 -- Chance of completing a flush or straight draw by the river, without analysing the whole board.
 function strength.draw_of(board, hole)
-    if #board >= FULL_BOARD then
+    if #board >= BOARD_SIZE then
         return 0
     end
     return draw_equity(hole[1], hole[2], board_info(board, #board))

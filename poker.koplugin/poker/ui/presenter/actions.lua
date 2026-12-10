@@ -73,12 +73,18 @@ local function next_hand_buttons(ctx)
     return { { id = NEXT_HAND, label = ctx.t(key), primary = true } }
 end
 
+local function passive_button(ctx, legal, hero)
+    if legal[CHECK] then return check_button(ctx) end
+    if legal[CALL] then return call_button(ctx, legal, hero) end
+    return nil
+end
+
 local function legal_buttons(ctx, hero)
     local legal = ctx.turn.legal
     if ctx.over then return next_hand_buttons(ctx) end
     if not (legal and hero.to_act) then return {} end
     local out = { fold_button(ctx, legal) }
-    out[#out + 1] = legal[CHECK] and check_button(ctx) or (legal[CALL] and call_button(ctx, legal, hero)) or nil
+    out[#out + 1] = passive_button(ctx, legal, hero)
     if legal[RAISE] or legal[BET] then
         out[#out + 1] = sizing_button(ctx, legal)
     elseif legal[ALL_IN] and not covers_call_all_in(legal, hero) then

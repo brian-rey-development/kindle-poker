@@ -1,12 +1,11 @@
 local cards = require("poker/core/cards")
-local equity_showdown = require("poker/core/equity_showdown")
 local equity_tally = require("poker/core/equity_tally")
 local rng_module = require("poker/core/rng")
 
 local equity_sampling = {}
 
 local draw_below, next_float = rng_module.draw_below, rng_module.next_float
-local record, showdown = equity_tally.record, equity_showdown.of
+local record, showdown = equity_tally.record, equity_tally.showdown
 local BOARD_SIZE = cards.BOARD_SIZE
 
 local BATCH_SIZE = 64

@@ -2,8 +2,6 @@ local util = require("poker/core/util")
 
 local blocks = {}
 
-blocks.BOARD_SLOTS = 5
-
 blocks.GAP = {
     NONE = 0, HAIR = 2, TIGHT = 4, CLOSE = 6, STEP = 8, PAIR = 10, PARAGRAPH = 12, LEAD = 14, BLOCK = 16,
     GROUP = 18, SECTION = 20, CHAPTER = 22,
