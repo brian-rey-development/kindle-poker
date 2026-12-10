@@ -2,7 +2,7 @@ package.path = "tools/?.lua;" .. package.path
 
 local actions = require("poker/core/engine/actions")
 local cards = require("poker/core/cards")
-local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local i18n = require("poker/i18n/init")
 local reducer = require("poker/core/engine/reducer")
 local state = require("poker/core/engine/state")
@@ -77,7 +77,7 @@ local function render(lang, message)
     local params = {}
     for name, value in pairs(message.params or {}) do
         if type(value) == "table" and value.hand then
-            params[name] = evaluator.render(evaluator.describe(parse(value.hand)), t)
+            params[name] = hand_description.render(hand_description.describe(parse(value.hand)), t)
         elseif type(value) == "table" and value.cards then
             params[name] = value.cards
         else

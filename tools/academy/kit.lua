@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 
 local kit = {}
 
@@ -101,7 +102,7 @@ end
 
 local function side(hole, board)
     local all = kit.join(hole, board)
-    local made = evaluator.describe(all)
+    local made = hand_description.describe(all)
     return { hole = hole, value = evaluator.evaluate(all), made = made, category = made.category }
 end
 

@@ -1,6 +1,7 @@
 local bit = require("bit")
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local kit = require("academy/kit")
 
 local family = { id = "hand_recognition" }
@@ -76,7 +77,7 @@ local TRAPS = {
         lure = "straight_flush", why = "ex.hand_recognition.why.splitStraightFlush",
         params = function(hand)
             local straight = kit.cards(straight_cards(hand, STRAIGHT_SIZE))
-            return { straight = straight, flush = kit.cards(evaluator.describe(hand).best) }
+            return { straight = straight, flush = kit.cards(hand_description.describe(hand).best) }
         end,
     },
     three_pairs = {
@@ -127,7 +128,7 @@ local function wrong_options(category, trap, hand)
 end
 
 local function exercise(rng, hole, board, trap)
-    local made = evaluator.describe(kit.join(hole, board))
+    local made = hand_description.describe(kit.join(hole, board))
     local right = { label = kit.text(LABELS[made.category]) }
     local wrongs = wrong_options(made.category, trap, kit.join(hole, board))
     local options, answer = kit.options(rng, right, wrongs)
@@ -150,7 +151,7 @@ function family.build(level, rng, n)
     local trap = rules.traps and TRAPS[kit.rotate(rules.traps, n)]
     if not fits(rules, hand, category, trap, n) then return nil end
     -- A royal flush has its own name, which would make the straight flush label read as wrong.
-    if category == "straight_flush" and evaluator.describe(hand).key == "hand.royal_flush" then return nil end
+    if category == "straight_flush" and hand_description.describe(hand).key == "hand.royal_flush" then return nil end
     return exercise(rng, hole, board, trap)
 end
 

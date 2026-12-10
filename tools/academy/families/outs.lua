@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local kit = require("academy/kit")
 local odds = require("academy/odds")
 
@@ -165,8 +166,8 @@ local function beat_the_rival(rng)
     local count = #winners(spot.a, spot.b, spot.board)
     if count < MIN_WINNERS or count > MAX_WINNERS then return nil end
     local explain = kit.text("ex.outs.rival.explain", {
-        mine = kit.hand(evaluator.describe(spot.mine).best),
-        theirs = kit.hand(evaluator.describe(spot.theirs).best), count = count,
+        mine = kit.hand(hand_description.describe(spot.mine).best),
+        theirs = kit.hand(hand_description.describe(spot.theirs).best), count = count,
     })
     return built(rng, rival_scene(spot), "ex.outs.rival.ask", count, {}, explain)
 end

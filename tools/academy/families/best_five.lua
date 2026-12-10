@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local kit = require("academy/kit")
 
 local family = { id = "best_five", counts = { 20, 30, 30, 20, 20 } }
@@ -74,7 +75,7 @@ local function spot_of(rng)
 end
 
 local function explain(spot, level)
-    local made = evaluator.describe(spot.seven)
+    local made = hand_description.describe(spot.seven)
     if level ~= BOARD_LEVEL then
         local key = #spot.accept > 1 and "ex.best_five.explainAny" or "ex.best_five.explain"
         return kit.text(key, { made = kit.hand(made.best), five = kit.cards(made.best) })
