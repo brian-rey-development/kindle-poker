@@ -3,6 +3,7 @@ local harness = require("core/engine/harness")
 local random_play = require("support/random_play")
 local ranges = require("poker/ai/ranges")
 local rng = require("poker/core/rng")
+local strength = require("poker/ai/strength")
 local state = require("poker/core/engine/state")
 local view = require("poker/core/engine/view")
 
@@ -116,5 +117,41 @@ describe("ranges.estimate", function()
         local human = ranges.estimate(view.for_seat(st, 3, ROSTER), 1)
         assert.is_true(total(human) > 0)
         assert.is_nil(human[combo("6h6d")])
+    end)
+
+    it("hands back a private copy each time, equal to the memoised range", function()
+        local st = harness.play(table_of(3), { "3 call", "1 call", "2 check", "1 check", "2 check" })
+        local seat_view = view.for_seat(st, 3, ROSTER)
+        local first, second = ranges.estimate(seat_view, 1), ranges.estimate(seat_view, 1)
+        assert.are_not.equal(first, second)
+        assert.are.same(first, second)
+    end)
+
+    it("builds a range for each profile a seat is read as, even within one hand", function()
+        local st = harness.play(table_of(3), { "3 raise 30" })
+        local sums = {}
+        for _, id in ipairs({ "nit", "maniac" }) do
+            local roster = { { seat = 1 }, { seat = 2 }, { seat = 3, profile_id = id } }
+            sums[id] = total(ranges.estimate(view.for_seat(st, 1, roster), 3))
+        end
+        assert.is_true(sums.nit < sums.maniac)
+    end)
+
+    it("keeps the earlier narrowing and skips a street's analysis once its time is up", function()
+        local st = harness.hand({
+            stacks = { [1] = STACK, [2] = STACK, [3] = STACK },
+            holes = { [1] = "Qs Jd", [2] = "7c 2d", [3] = "6h 6d" },
+            board = "Ad 7h 3c Js 8s",
+            button = 3,
+        })
+        local flop = harness.play(st, { "3 call", "1 call", "2 check", "1 check", "2 check", "3 bet 30" })
+        local expired = { clock = { now_ms = function() return 100 end }, deadline_ms = 0 }
+        for _, board in ipairs({ "2c 3d 4h", "5c 6d 7h", "8c 9d Th", "Jc Qd Kh" }) do
+            strength.for_board({ harness.C(board:sub(1, 2)), harness.C(board:sub(4, 5)), harness.C(board:sub(7, 8)) })
+        end
+        local rushed = ranges.estimate(view.for_seat(flop, 1, ROSTER), 3, nil, expired)
+        local full = ranges.estimate(view.for_seat(flop, 1, ROSTER), 3)
+        assert.is_true(total(rushed) > total(full))
+        assert.is_true(total(rushed) > 0)
     end)
 end)
