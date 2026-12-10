@@ -1,0 +1,97 @@
+local demo = require("support/demo/frames")
+local koreader_stub = require("support/koreader_stub")
+local translator = require("support/demo/translator")
+
+local FRAMES = demo.frames()
+local FACING_BET, HAND_OVER = FRAMES[1], FRAMES[4]
+local SCREEN_AREA = 600 * 800
+local HANDS = 25
+local HANDS_PER_FLASH = 10
+
+local function area(box)
+    return box.w * box.h
+end
+
+describe("the table refreshes", function()
+    local ko, app, requests, source
+
+    local function record_requests()
+        local manager = ko.modules["ui/uimanager"]
+        manager.setDirty = function(_, _, request)
+            local mode, region = request()
+            requests[#requests + 1] = { mode = mode, region = region }
+        end
+        manager.tickAfterNext = function() end
+    end
+
+    local function modes()
+        local out = {}
+        for _, request in ipairs(requests) do out[#out + 1] = request.mode end
+        return out
+    end
+
+    local function count(mode)
+        local total = 0
+        for _, request in ipairs(requests) do
+            if request.mode == mode then total = total + 1 end
+        end
+        return total
+    end
+
+    before_each(function()
+        ko = koreader_stub.install()
+        requests = {}
+        record_requests()
+        source = {
+            open = function() return FACING_BET end,
+            next_hand = function() return FACING_BET end,
+            is_over = function() return false end,
+            save = function() end,
+        }
+        app = require("poker/ui/table_app").start({
+            source = source, t = translator.new("es"), on_leave = function() end,
+            game = { preferences = function() return { pause = true } end },
+        })
+    end)
+
+    it("flashes once when the table opens", function()
+        assert.are.same({ "full" }, modes())
+    end)
+
+    it("paints the end of a hand without a flash", function()
+        local before = #requests
+        app:present(HAND_OVER, "batch")
+        assert.is_true(#requests > before)
+        assert.are.equal(1, count("full"))
+    end)
+
+    it("flashes the next hand only every tenth hand", function()
+        for hand = 1, HANDS do
+            source.next_hand = function() return hand % 2 == 0 and FACING_BET or HAND_OVER end
+            app:next_hand()
+        end
+        assert.are.equal(1 + math.floor(HANDS / HANDS_PER_FLASH), count("full"))
+    end)
+
+    it("sends one region per zone when the zones are far apart", function()
+        requests = {}
+        app.screen:request_refresh("batch", { "header", "bottom" })
+        assert.are.equal(2, #requests)
+    end)
+
+    it("sends one region when the zones sit next to each other", function()
+        requests = {}
+        local zone = app.screen:zone_rect("bottom")
+        app.screen:request_refresh("batch", { zone, { x = zone.x, y = zone.y, w = zone.w, h = zone.h } })
+        assert.are.equal(1, #requests)
+    end)
+
+    it("covers a rival action with a third of the screen or less", function()
+        requests = {}
+        app.screen:request_refresh("batch", { "seat:1", "seat:2", "pot", "bottom" })
+        local covered = 0
+        for _, request in ipairs(requests) do covered = covered + area(request.region) end
+        assert.is_true(#requests > 1)
+        assert.is_true(covered / SCREEN_AREA < 0.35, covered / SCREEN_AREA)
+    end)
+end)

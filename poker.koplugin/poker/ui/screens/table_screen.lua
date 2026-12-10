@@ -18,6 +18,7 @@ local table_view = require("poker/ui/draw/table")
 local Screen = Device.screen
 
 local ALWAYS_TAPPABLE = { menu = true, help = true }
+local NO_BATCH_LIMIT = math.huge
 
 local TableScreen = InputContainer:extend{
     name = "poker_table",
@@ -48,7 +49,8 @@ function TableScreen:setup()
     if Device:hasKeys() then
         self.key_events.Back = { { Device.input.group.Back } }
     end
-    self.refresh = refresh.new()
+    self.refresh = refresh.new({ limit = NO_BATCH_LIMIT })
+    self.clips = {}
     self.interaction = interaction.new()
     self.locked = false
     self.bubble = nil
@@ -76,19 +78,26 @@ function TableScreen:zone_rects(zones)
     return out
 end
 
-function TableScreen:note_dirty(region)
-    if not region then
-        self.full_pending, self.clip = true, nil
-    elseif not self.full_pending then
-        self.clip = self.clip and refresh.union({ self.clip, region }) or region
+function TableScreen:note_dirty(regions)
+    if not regions then
+        self.full_pending, self.clips = true, {}
+        return
     end
+    if self.full_pending then return end
+    for _, region in ipairs(regions) do self.clips[#self.clips + 1] = region end
+end
+
+function TableScreen:paint_area(canvas, clip)
+    table_view.paint(canvas, self.layout, self.model, self.interaction, self.controls, clip, self.bubble)
 end
 
 function TableScreen:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
-    local clip = not self.full_pending and self.clip or nil
-    self.full_pending, self.clip = false, nil
-    table_view.paint(ko_canvas.new(bb), self.layout, self.model, self.interaction, self.controls, clip, self.bubble)
+    local clips = not self.full_pending and self.clips or {}
+    self.full_pending, self.clips = false, {}
+    local canvas = ko_canvas.new(bb)
+    if #clips == 0 then return self:paint_area(canvas, nil) end
+    for _, clip in ipairs(clips) do self:paint_area(canvas, clip) end
 end
 
 function TableScreen:request_refresh(kind, zones)
@@ -96,10 +105,14 @@ function TableScreen:request_refresh(kind, zones)
         self.repaint_on_wake = true
         return
     end
-    local mode, region = self.refresh:plan(kind, self:zone_rects(zones or {}))
+    local mode, regions = self.refresh:plan(kind, self:zone_rects(zones or {}))
     if not mode then return end
-    self:note_dirty(region)
-    local geometry = region and Geom:new(region) or self.dimen
+    self:note_dirty(regions)
+    if not regions then return self:set_dirty(mode, self.dimen) end
+    for _, region in ipairs(regions) do self:set_dirty(mode, Geom:new(region)) end
+end
+
+function TableScreen:set_dirty(mode, geometry)
     UIManager:setDirty(self, function() return refresh.settle(mode), geometry end)
 end
 

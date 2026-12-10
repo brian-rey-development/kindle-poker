@@ -4,6 +4,8 @@ local FULL_MODE = "full"
 local DEFAULT_BATCH_MODE = "ui"
 local DEFAULT_LIMIT = 8
 local SETTLE_SECONDS = 2
+local HANDS_PER_FLASH = 10
+local MERGE_RATIO = 1.3
 local FLASH_MODES = { full = true, flashui = true, flashpartial = true }
 
 local Policy = {}
@@ -15,25 +17,41 @@ function refresh.new(options)
         limit = options.limit or DEFAULT_LIMIT,
         batch_mode = options.batch_mode or DEFAULT_BATCH_MODE,
         count = 0,
+        hands = 0,
     }, Policy)
 end
 
 function Policy:reset()
-    self.count = 0
+    self.count, self.hands = 0, 0
+end
+
+function Policy:flash()
+    self:reset()
+    return FULL_MODE, nil
+end
+
+function Policy:hand_due()
+    self.hands = self.hands + 1
+    return self.hands >= HANDS_PER_FLASH
 end
 
 function Policy:plan(kind, rects)
-    if kind == "full" or kind == "hand_end" then
-        self.count = 0
-        return FULL_MODE, nil
-    end
+    if kind == "full" or (kind == "hand_start" and self:hand_due()) then return self:flash() end
     if #rects == 0 then return nil, nil end
     self.count = self.count + 1
-    if self.count > self.limit then
-        self.count = 0
-        return FULL_MODE, nil
-    end
-    return self.batch_mode, refresh.union(rects)
+    if self.count > self.limit then return self:flash() end
+    return self.batch_mode, refresh.regions(rects)
+end
+
+local function area(box)
+    return box.w * box.h
+end
+
+function refresh.regions(rects)
+    local box, covered = refresh.union(rects), 0
+    for _, rect in ipairs(rects) do covered = covered + area(rect) end
+    if area(box) <= MERGE_RATIO * covered then return { box } end
+    return rects
 end
 
 function refresh.union(rects)

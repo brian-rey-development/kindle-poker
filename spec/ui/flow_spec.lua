@@ -150,19 +150,49 @@ end)
 describe("refresh policy", function()
     local box = { x = 0, y = 10, w = 50, h = 20 }
 
-    it("sends one region per batch and a full refresh after the limit", function()
+    it("sends the changed zones and a full refresh after the limit", function()
         local policy = refresh.new({ limit = 2 })
-        local mode, region = policy:plan("batch", { box, { x = 100, y = 0, w = 10, h = 10 } })
-        assert.are.same({ "ui", { x = 0, y = 0, w = 110, h = 30 } }, { mode, region })
+        local near = { { x = 0, y = 10, w = 50, h = 20 }, { x = 0, y = 30, w = 50, h = 20 } }
+        local mode, regions = policy:plan("batch", near)
+        assert.are.same({ "ui", { { x = 0, y = 10, w = 50, h = 40 } } }, { mode, regions })
         policy:plan("batch", { box })
         assert.are.equal("full", (policy:plan("batch", { box })))
         assert.are.equal("ui", (policy:plan("batch", { box })))
     end)
 
-    it("flashes at the end of a hand and skips empty batches", function()
+    it("keeps far apart zones as separate regions", function()
+        local far = { x = 100, y = 0, w = 10, h = 10 }
+        assert.are.same({ box, far }, refresh.regions({ box, far }))
+    end)
+
+    it("merges zones only when the box is at most 1.3 times their area", function()
+        local a, b = { x = 0, y = 0, w = 10, h = 10 }, { x = 10, y = 0, w = 10, h = 10 }
+        assert.are.same({ { x = 0, y = 0, w = 20, h = 10 } }, refresh.regions({ a, b }))
+        local shifted = { x = 10, y = 4, w = 10, h = 10 }
+        assert.are.same({ a, shifted }, refresh.regions({ a, shifted }))
+    end)
+
+    it("flashes on a full request and not at the end of a hand", function()
         local policy = refresh.new()
-        assert.are.equal("full", (policy:plan("hand_end", {})))
+        assert.are.equal("full", (policy:plan("full", {})))
+        assert.are.equal("ui", (policy:plan("hand_end", { box })))
         assert.is_nil((policy:plan("batch", {})))
+    end)
+
+    it("flashes the start of every tenth hand", function()
+        local policy = refresh.new({ limit = math.huge })
+        local flashes = 0
+        for _ = 1, 30 do
+            if policy:plan("hand_start", { box }) == "full" then flashes = flashes + 1 end
+        end
+        assert.are.equal(3, flashes)
+    end)
+
+    it("counts the hands again after a flash", function()
+        local policy = refresh.new()
+        for _ = 1, 9 do policy:plan("hand_start", { box }) end
+        policy:plan("full", {})
+        assert.are.equal("ui", (policy:plan("hand_start", { box })))
     end)
 
     it("names the zones that changed between two frames", function()

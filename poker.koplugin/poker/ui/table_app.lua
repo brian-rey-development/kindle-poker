@@ -105,7 +105,7 @@ end
 
 function TableApp:show(frame, kind)
     local over = frame.state.to_act == nil
-    self:present(frame, over and kind == "batch" and "hand_end" or kind)
+    self:present(frame, kind)
     if over then self:schedule_review() else self:schedule_rivals(frame) end
     self:schedule_advice(frame)
     self:warn_if_unsaved()
@@ -132,7 +132,7 @@ function TableApp:next_hand()
         if self.source:is_over() then return self:leave() end
         local frame = self.source:next_hand()
         if not frame then return self:leave() end
-        self:show(frame, "full")
+        self:show(frame, "hand_start")
     end)
 end
 
