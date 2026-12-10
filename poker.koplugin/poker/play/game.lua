@@ -96,7 +96,7 @@ end
 function Game:refund()
     local current, seated = self.doc.career, self.doc.career.seated
     if seated then
-        local amount = seated.kind == "cash" and seated.chips or seated.buy_in
+        local amount = math.floor(seated.kind == "cash" and seated.chips or seated.buy_in)
         current = state.raise_peak(state.without(state.with(current, { bankroll = current.bankroll + amount }),
             "seated"))
     end
@@ -131,7 +131,8 @@ function Game:open_table(venue, amount)
         return nil, roster
     end
     local run, run_err = table_run.start(self, {
-        venue = venue, mode = mode, roster = roster, seed = seed, run_id = run_id, bought_in = amount,
+        venue = venue, mode = mode, roster = roster, seed = seed, run_id = run_id, bought_in = sat.seated.buy_in,
+        reputation_at_sit = sat.reputation,
     })
     if not run then
         return nil, run_err
@@ -193,7 +194,7 @@ function Game:close_table(run)
         players = result.players, backer_share = result.backer_share, backer = result.backer,
         chips = run.venue.kind == "tournament" and result.prize or result.chips,
         forfeited = run.venue.kind == "tournament" and result.placement == nil,
-        reputation_gain = left.reputation - self.doc.career.reputation,
+        reputation_gain = left.reputation - (run.reputation_at_sit or left.reputation),
     }
     settle_over(self, (career.pass_day(left)), last)
     return last

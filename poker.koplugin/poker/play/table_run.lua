@@ -36,6 +36,7 @@ local function build(game, entry, current)
         run_id = entry.run_id,
         seed = entry.seed,
         bought_in = entry.bought_in,
+        reputation_at_sit = entry.reputation_at_sit,
         hands = entry.hands,
         pending = entry.pending,
         result = entry.result,
@@ -53,6 +54,7 @@ function Run:entry()
         venue_id = self.venue.id,
         seed = self.seed,
         bought_in = self.bought_in,
+        reputation_at_sit = self.reputation_at_sit,
         hands = self.hands,
         pending = self.pending,
         result = self.result,
@@ -221,7 +223,9 @@ function Run:annotate(with_review)
         local ok, result = pcall(analyze.review, record, HERO, generator, self.clock, self.budgets.review_ms)
         review = ok and result or nil
     end
-    self.game:append_history(hand_record.with_review(record, review))
+    if not self.game:append_history(hand_record.with_review(record, review)) then
+        return
+    end
     self.pending = nil
     self:save()
 end
@@ -282,6 +286,7 @@ function table_run.start(game, args)
     end
     local entry = {
         run_id = args.run_id, venue_id = args.venue.id, seed = args.seed, bought_in = args.bought_in, hands = 0,
+        reputation_at_sit = args.reputation_at_sit,
         snapshot = session.snapshot(started),
         field = args.venue.kind == "tournament" and field.new(args.venue) or nil,
     }

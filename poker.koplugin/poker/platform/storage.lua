@@ -9,6 +9,7 @@ local storage = {}
 local DIRECTORY_NAME = "poker"
 local FILE_EXTENSION = ".lua"
 local TEMP_SUFFIX = ".tmp"
+local CHUNK_PREFIX = "return "
 local VALID_NAME = "^[%w_]+$"
 
 local function directory()
@@ -35,7 +36,7 @@ end
 
 local function write_temp(path, data)
     local temp = path .. TEMP_SUFFIX
-    local ok, err = util.writeToFile(dump(data, nil, true), temp, true, true)
+    local ok, err = util.writeToFile(CHUNK_PREFIX .. dump(data, nil, true), temp, true, true)
     if not ok then return nil, { code = "write_failed", detail = err } end
     return temp
 end

@@ -187,6 +187,9 @@ function career.accept_stake(current)
 end
 
 function career.decline_stake(current)
+    if not staking.is_offered(current) then
+        return current, false
+    end
     return career.check_over(staking.clear(current))
 end
 

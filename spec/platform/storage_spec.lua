@@ -1,0 +1,53 @@
+local SETTINGS_DIR = os.tmpname() .. "_poker"
+
+local function serialize(value)
+    if type(value) ~= "table" then
+        return type(value) == "string" and string.format("%q", value) or tostring(value)
+    end
+    local parts = {}
+    for key, item in pairs(value) do
+        local key_text = type(key) == "string" and string.format("[%q]", key) or "[" .. key .. "]"
+        parts[#parts + 1] = key_text .. "=" .. serialize(item)
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function stub_koreader()
+    package.loaded["datastorage"] = { getSettingsDir = function() return SETTINGS_DIR end }
+    package.loaded["dump"] = serialize
+    package.loaded["libs/libkoreader-lfs"] = {
+        attributes = function(path)
+            local file = io.open(path, "r")
+            if not file then return nil end
+            file:close()
+            return "file"
+        end,
+    }
+    package.loaded["util"] = {
+        makePath = function(path) return os.execute("mkdir -p '" .. path .. "'") end,
+        writeToFile = function(text, path)
+            local file = assert(io.open(path, "w"))
+            file:write(text)
+            file:close()
+            return true
+        end,
+    }
+    -- Mirrors KOReader's LuaSettings:open, which loads the file with dofile.
+    package.loaded["luasettings"] = {
+        open = function(_, path)
+            local ok, data = pcall(dofile, path)
+            return { data = ok and type(data) == "table" and data or {} }
+        end,
+    }
+    package.loaded["poker/platform/storage"] = nil
+    return require("poker/platform/storage")
+end
+
+describe("platform storage", function()
+    it("writes files that KOReader's LuaSettings can read back", function()
+        local storage = stub_koreader()
+        local doc = { version = 2, career = { bankroll = 20000, venues = { "home_game" } } }
+        assert.is_true(storage.save("career", doc))
+        assert.are.same(doc, storage.load("career"))
+    end)
+end)
