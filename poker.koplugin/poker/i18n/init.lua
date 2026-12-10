@@ -33,11 +33,8 @@ function i18n.new(lang, extra)
     end
 end
 
-function i18n.language_from(setting)
-    if type(setting) == "string" and setting:sub(1, 2) == "es" then
-        return "es"
-    end
-    return FALLBACK
-end
+-- Venues, characters and coach notes exist only in Spanish, so the game stays in Spanish whatever
+-- language KOReader uses; mixing a translated interface with Spanish content reads as broken.
+i18n.GAME_LANGUAGE = "es"
 
 return i18n

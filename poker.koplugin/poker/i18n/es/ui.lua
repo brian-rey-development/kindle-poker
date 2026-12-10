@@ -231,7 +231,7 @@ return {
     ["ui.settings.pause"] = "Pausa entre rivales",
     ["ui.settings.pause_about"] = "Los rivales piensan un instante entre jugadas.",
     ["ui.settings.language"] = "Idioma",
-    ["ui.settings.language_about"] = "Sigue el idioma de KOReader.",
+    ["ui.settings.language_about"] = "Todo el juego está en español.",
     ["ui.settings.on"] = "Sí",
     ["ui.settings.off"] = "No",
     ["ui.settings.language_es"] = "Español",

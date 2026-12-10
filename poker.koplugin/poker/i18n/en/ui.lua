@@ -231,7 +231,7 @@ return {
     ["ui.settings.pause"] = "Pause between rivals",
     ["ui.settings.pause_about"] = "Rivals take a moment between moves.",
     ["ui.settings.language"] = "Language",
-    ["ui.settings.language_about"] = "Follows the KOReader language.",
+    ["ui.settings.language_about"] = "The whole game is in Spanish.",
     ["ui.settings.on"] = "On",
     ["ui.settings.off"] = "Off",
     ["ui.settings.language_es"] = "Español",

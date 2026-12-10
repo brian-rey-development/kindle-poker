@@ -26,7 +26,7 @@ end
 local function platform_env()
     return {
         storage = require("poker/platform/storage"), clock = require("poker/platform/clock"),
-        seed = fresh_seed, language = i18n.language_from(G_reader_settings:readSetting("language")),
+        seed = fresh_seed, language = i18n.GAME_LANGUAGE,
     }
 end
 
