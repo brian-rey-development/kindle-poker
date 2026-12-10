@@ -5,6 +5,9 @@ local util = require("poker/ui/draw/blocks/util")
 local media = {}
 
 local CARDS_PAD = 10
+local PICTURE_FRAME = 1
+local PICTURE_PAD = 14
+local DEFAULT_PICTURE_RATIO = 0.3
 local CHART_HEIGHT = 220
 local CHART_HEAD_GAP = 10
 local CHART_FOOT = 6
@@ -130,7 +133,27 @@ function chart.paint(canvas, l, block, rect)
     paint_series(canvas, l, block, plot)
 end
 
+local picture = {}
+
+local function picture_height(block, width)
+    return math.floor(width * (block.ratio or DEFAULT_PICTURE_RATIO) + 0.5)
+end
+
+function picture.measure(canvas, l, block, width)
+    if not canvas:has_illustration(block.illustration) then return 0, { shown = false } end
+    return picture_height(block, width) + l.px(PICTURE_PAD), { shown = true }
+end
+
+function picture.paint(canvas, l, block, rect, prep)
+    if not prep.shown then return end
+    local box = { x = rect.x, y = rect.y, w = rect.w, h = picture_height(block, rect.w) }
+    if canvas:illustration(block.illustration, box) then
+        canvas:frame(box, math.max(1, l.px(PICTURE_FRAME)), 0, ink.LIGHT)
+    end
+end
+
 media.cards = card_strip
+media.picture = picture
 media.chart = chart
 
 return media
