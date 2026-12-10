@@ -8,6 +8,8 @@ local SPANISH_ONLY = {
     "\194\191", "\194\161",
 }
 local PLURAL_SUFFIXES = { ".one", ".other" }
+-- A language is listed by its own name, so a player stuck in the wrong one can still find theirs.
+local NATIVE_NAMES = { ["ui.settings.language"] = true, ["ui.settings.language_es"] = true }
 
 local function strings_of(lang, prefix)
     return require("poker/i18n/" .. lang .. "/" .. prefix)
@@ -94,7 +96,7 @@ for _, prefix in ipairs(PREFIXES) do
 
         it("has no Spanish characters in English", function()
             for key, text in pairs(en) do
-                for _, mark in ipairs(SPANISH_ONLY) do
+                for _, mark in ipairs(NATIVE_NAMES[key] and {} or SPANISH_ONLY) do
                     assert.is_nil(text:find(mark, 1, true), key .. " has a Spanish character")
                 end
             end

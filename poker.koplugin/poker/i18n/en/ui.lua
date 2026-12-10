@@ -306,6 +306,12 @@ return {
     ["ui.settings.pause_about"] = "Rivals take a moment between moves.",
     ["ui.settings.on"] = "On",
     ["ui.settings.off"] = "Off",
+    ["ui.settings.language"] = "Language / Idioma",
+    ["ui.settings.language_about"] = "Changes the language of the whole game.",
+    ["ui.settings.language_locked"] = "Leave the table to change the language.",
+    ["ui.settings.language_auto"] = "Automatic",
+    ["ui.settings.language_es"] = "Español",
+    ["ui.settings.language_en"] = "English",
 
     ["ui.stage.recreational"] = "Recreational",
     ["ui.stage.local_regular"] = "Local regular",
