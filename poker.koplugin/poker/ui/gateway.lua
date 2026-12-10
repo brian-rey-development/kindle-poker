@@ -6,7 +6,7 @@ local stats = require("poker/ui/models/stats")
 local gateway = {}
 
 local HERO_SEAT = 1
-local HISTORY_LIMIT = 60
+local HISTORY_LIMIT = 400
 local WELCOMED = "welcomed"
 
 -- Screens get a character as the player can know it. The nickname, the profile and the difficulty
@@ -49,7 +49,7 @@ local function build_summary(record)
     return { id = record.id, hand_number = record.hand_number, net = run.net, hero = run.hero_cards or {},
         board = last.board, venue_id = record.venue_id, day = record.day, run_id = record.run_id,
         position = record.position, hero_hand = record.hero_hand, pot = record.pot or run.pot,
-        hero_all_in = record.hero_all_in == true }
+        hero_all_in = record.hero_all_in == true, big_blind = run.big_blind, flagged = replay.flagged(record) }
 end
 
 local function summary_of(record)
@@ -82,11 +82,26 @@ local function nets_oldest_first(records)
     return out
 end
 
+local SESSION_LIMIT = 300
+
+-- Records come newest first. A session saved without its run id falls back to the newest record's run, and
+-- hands saved without any run to the count the session reports.
+local function session_hands(game, last)
+    local records, out = game:records(), {}
+    local run_id = last.run_id or (records[1] and records[1].run_id)
+    for index = 1, math.min(#records, last.hands, SESSION_LIMIT) do
+        if run_id and records[index].run_id ~= run_id then break end
+        table.insert(out, 1, summary_of(records[index]))
+    end
+    return out
+end
+
 local function session_end_data(deps)
     local game, last = deps.game, deps.game:last_session()
     if not last then return nil, { code = "no_session" } end
     return { venue = deps.venues.get(last.venue_id), bought_in = last.bought_in, chips = last.chips,
-        hands = last.hands, bankroll = game:career().bankroll, placement = last.placement, players = last.players,
+        session_hands = session_hands(game, last), hands = last.hands, bankroll = game:career().bankroll,
+        placement = last.placement, players = last.players,
         over = game:is_over(), forfeited = last.forfeited, backer = last.backer, backer_share = last.backer_share,
         reputation_gain = last.reputation_gain, stake_offered = staking.is_offered(game:career()),
         by_id = characters_by_id(deps.library) }
@@ -112,7 +127,7 @@ local function home_loaders(deps)
     return {
         home = function()
             return { career = game:career(), venues = venues.all(), resume = game:resume_info(),
-                by_id = characters_by_id(library) }
+                by_id = characters_by_id(library), last_session = game:last_session() }
         end,
         venue = function(args)
             return { venue = venues.get(args.venue_id), career = game:career(),
@@ -157,11 +172,12 @@ local function history_loaders(deps)
             return { metrics = deps.metrics.compute(records, HERO_SEAT),
                 series = stats.cumulative(nets_oldest_first(records)) }
         end,
-        history = function() return { summaries = summaries_of(game:records(), game) } end,
+        history = function() return { summaries = summaries_of(game:records(), game), venues = deps.venues.all() } end,
         hand = function(args)
             local record = game:record(args.id)
             if not record then return nil, { code = "unknown_hand", detail = args.id } end
-            return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id) }
+            return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
+                venue = record.venue_id and deps.venues.get(record.venue_id) or nil }
         end,
     }
 end
