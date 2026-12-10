@@ -176,7 +176,9 @@ end
 function Run:settle()
     local roster = roster_of(self.session)
     local finished, events = finish_hand(self)
-    local record = hand_record.build(self.game:career().hands + 1, self.hand, self.venue.kind, roster)
+    local record = hand_record.build(self.game:career().hands + 1, self.hand, self.venue.kind, roster, {
+        venue_id = self.venue.id, day = self.game:career().day, run_id = self.run_id, hero_seat = HERO,
+    })
     local updated, career_events = career.record_hand(self.game:career(), record, events)
     self.session = refill(self, finished, events)
     self.pending, self.hands = record, self.hands + 1

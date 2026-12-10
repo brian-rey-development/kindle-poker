@@ -3,13 +3,14 @@ local venues = require("poker/career/venues")
 
 local store = {}
 
-local CAREER, HALL, SETTINGS = "career", "hall", "settings"
-local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1 }
+local CAREER, HALL, SETTINGS, BOOKMARKS = "career", "hall", "settings", "bookmarks"
+local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1, [BOOKMARKS] = 1 }
 local DAMAGED_NAME = "career_bad"
 local STAKE_PHASES = { offered = true, active = true }
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false }
 local AMOUNT_MODES = { money = true, chips = true }
 local MAX_HALL = 50
+local MAX_BOOKMARKS = 200
 
 local Store = {}
 Store.__index = Store
@@ -110,6 +111,16 @@ local function clean_settings(doc)
     }
 end
 
+local function clean_bookmarks(doc)
+    local ids = {}
+    for _, id in ipairs(type(doc.ids) == "table" and doc.ids or {}) do
+        if is_count(id) and id > 0 then
+            ids[#ids + 1] = id
+        end
+    end
+    return { ids = ids }
+end
+
 local READERS = {
     [CAREER] = function(doc)
         return valid_career_doc(doc) and doc or nil
@@ -118,6 +129,7 @@ local READERS = {
         return type(doc.careers) == "table" and clean_hall(doc) or nil
     end,
     [SETTINGS] = clean_settings,
+    [BOOKMARKS] = clean_bookmarks,
 }
 
 function store.new(backend)
@@ -190,6 +202,18 @@ end
 function Store:save_hall(careers)
     local kept = { unpack(careers, 1, MAX_HALL) }
     return write(self, HALL, { careers = kept })
+end
+
+-- Hand ids only grow, so when the list is full the oldest bookmarks go first.
+function Store:load_bookmarks()
+    return (read(self, BOOKMARKS) or { ids = {} }).ids
+end
+
+function Store:save_bookmarks(ids)
+    local sorted = { unpack(ids) }
+    table.sort(sorted)
+    local first = math.max(#sorted - MAX_BOOKMARKS + 1, 1)
+    return write(self, BOOKMARKS, { ids = { unpack(sorted, first) } })
 end
 
 function Store:load_settings()
