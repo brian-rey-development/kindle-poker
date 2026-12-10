@@ -17,6 +17,7 @@ local BIG_BLIND_DEFENSE = 1.4
 local FREE_PRICE_BB = 3
 local PRICE_SCALE_BB = 8
 local FLOOR_BASE, FLOOR_SPAN = 0.04, 0.12
+local POSITION_STEEPNESS = 1.0
 
 local TAIL_WEIGHT = 0.03
 local EDGE_FUZZ = 0.04
@@ -60,11 +61,12 @@ function preflop.equity(class, opponents)
     return equity_table[class][column]
 end
 
-local function scale_of(position, players)
+-- A reader leans harder on position at a full table, where it is worth the most.
+local function scale_of(profile, position, players)
     if players == HEADS_UP then
         return HEADS_UP_SCALE[position] or 1
     end
-    return POSITION_SCALE[position] or 1
+    return (POSITION_SCALE[position] or 1) ^ (1 + profile.balance * POSITION_STEEPNESS)
 end
 
 local function cap(fraction)
@@ -72,13 +74,13 @@ local function cap(fraction)
 end
 
 local function thresholds(profile, position, players)
-    local scale = scale_of(position, players)
+    local scale = scale_of(profile, position, players)
     local open = cap(profile.pfr * scale * OPEN_BOOST)
     return {
         scale = scale,
         open = open,
         play = cap(math.max(profile.vpip * scale * PLAY_BOOST, open)),
-        three_bet = cap(profile.three_bet),
+        three_bet = cap(profile.three_bet * (1 + profile.balance * (scale - 1))),
         four_bet = profile.three_bet * FOUR_BET_SHARE,
     }
 end
@@ -122,7 +124,11 @@ function preflop.band(profile, position, players, kind, raises, price_bb)
     if kind == "check" then
         return raise_hi, 1
     end
-    return raise_hi, math.max(raise_hi, call_limit(profile, t, position, raises, price_bb))
+    local call_hi = math.max(raise_hi, call_limit(profile, t, position, raises, price_bb))
+    if raises == 0 then
+        return raise_hi * (1 - profile.limp), call_hi
+    end
+    return raise_hi, call_hi
 end
 
 function preflop.choose(profile, position, players, raises, price_bb, strength, can_check)

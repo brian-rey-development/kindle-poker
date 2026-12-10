@@ -14,6 +14,7 @@ return {
     ["ai.reason.cbet"] = "Sigue apostando porque subió antes del flop y el tablero pudo errarle a los demás.",
     ["ai.reason.semi_bluff"] = "Apuesta con proyecto porque puede ganar ahora o mejorar con la próxima carta.",
     ["ai.reason.bluff"] = "Apuesta de farol porque cree que el rival puede retirarse.",
+    ["ai.reason.splash"] = "Tira una apuesta grande sin pensarlo mucho porque le gusta la acción.",
     ["ai.reason.trap"] = "Pasa a propósito porque su mano es muy fuerte y espera que otro apueste.",
     ["ai.reason.check_weak"] = "Pasa porque su mano no da para apostar.",
     ["ai.reason.check_medium"] = "Pasa para ver la próxima carta sin inflar el pozo con una mano mediana.",

@@ -61,6 +61,7 @@ end
 
 local function bot_decision(s, hand, seat, generator, clock, budget_ms)
     local profile, level = brain_of(s.seats[seat].info)
+    profile = profiles.tilted(profile, session.mood(s, seat))
     local seat_view = view.for_seat(hand, seat, roster_of(s))
     return decide.decide(seat_view, profile, level, generator, clock, budget_ms)
 end

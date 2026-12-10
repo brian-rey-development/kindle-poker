@@ -5,9 +5,7 @@ local profiles = require("poker/ai/profiles")
 
 local CHARACTER_COUNT = 100
 local PLAYERS = 6
-local PROFILE_FIELDS = {
-    "vpip", "pfr", "three_bet", "aggression", "bluff", "cbet", "call_down", "fold_to_pressure", "tilt",
-}
+local PROFILE_FIELDS = profiles.fields()
 
 local function in_unit_range(profile)
     for _, field in ipairs(PROFILE_FIELDS) do
@@ -40,9 +38,9 @@ local function plays_at(character, venue_id)
 end
 
 describe("profiles", function()
-    it("define every field in 0..1 for the five base profiles", function()
+    it("define every field in 0..1 for every base profile", function()
         local list = profiles.list()
-        assert.are.equal(5, #list)
+        assert.are.equal(#profiles.ids(), #list)
         for _, profile in ipairs(list) do
             assert.is_true(in_unit_range(profile), profile.id)
             assert.are.equal(profile, profiles.get(profile.id))

@@ -15,9 +15,14 @@ local BUDGET_MS = 8
 local CLOCK_STEP_MS = 1
 local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
+local TABLE_HANDS = 60
+local TILTED_HEAT = 0.5
+local DEFAULT_LEVEL = "normal"
 local DEFAULT_DUEL = "tag/hard,station/easy"
+local SPLIT_BY_MOOD = { tilter = true }
 
-local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--duel [profile/level,profile/level]] [--seed N]"
+local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--level easy|normal|hard]"
+    .. " [--duel [profile/level,profile/level]] [--seed N]"
 
 local mode = assert(cash.config({ seats = SEATS }))
 local big_blind = mode.levels[1].big_blind
@@ -36,6 +41,9 @@ local function apply_flag(options, argv, i)
     local word = argv[i]
     if word == "--base" then
         options.roster = "base"
+    elseif word == "--level" then
+        i = i + 1
+        options.level = assert(argv[i], USAGE)
     elseif word == "--duel" then
         options.roster = "duel"
         if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
@@ -52,7 +60,10 @@ local function apply_flag(options, argv, i)
 end
 
 local function parse_args(argv)
-    local options = { hands = DEFAULT_HANDS, seed = SEED, roster = "characters", duel = parse_duel(DEFAULT_DUEL) }
+    local options = {
+        hands = DEFAULT_HANDS, seed = SEED, roster = "characters", level = DEFAULT_LEVEL,
+        duel = parse_duel(DEFAULT_DUEL),
+    }
     local i = 1
     while i <= #argv do
         i = apply_flag(options, argv, i) + 1
@@ -90,11 +101,14 @@ local function character_roster(generator)
     return roster
 end
 
-local function base_roster(generator)
-    local list, roster = profiles.list(), {}
-    for seat = 1, SEATS do
-        local profile = list[rng.next_int(generator, #list)]
-        roster[seat] = { seat = seat, name = "Bot " .. seat, profile_id = profile.id, difficulty = "normal" }
+-- Distinct profiles at every table while there are enough of them, so each one meets all the others.
+local function base_roster(generator, options)
+    local ids, roster = profiles.ids(), {}
+    for seat, index in ipairs(shuffled_indices(#ids, generator)) do
+        if seat > SEATS then
+            break
+        end
+        roster[seat] = { seat = seat, name = "Bot " .. seat, profile_id = ids[index], difficulty = options.level }
     end
     return roster
 end
@@ -112,76 +126,144 @@ end
 
 local ROSTERS = { characters = character_roster, base = base_roster, duel = duel_roster }
 
-local function label_of(info, options)
+local function label_of(info, options, heat)
     if options.roster == "duel" then
         return info.profile_id .. "/" .. info.difficulty
     end
-    return info.profile_id
+    local hot = SPLIT_BY_MOOD[info.profile_id] and heat >= TILTED_HEAT
+    return hot and info.profile_id .. " (hot)" or info.profile_id
 end
 
 local function new_line()
-    return { hands = 0, vpip = 0, pfr = 0, aggressive = 0, calls = 0, showdowns = 0, net = 0 }
+    return {
+        hands = 0, vpip = 0, pfr = 0, limps = 0, flops = 0, showdowns = 0, aggressive = 0, calls = 0,
+        folds = 0, net = 0,
+    }
 end
 
 local function new_flags()
-    return { vpip = false, pfr = false, aggressive = 0, calls = 0, shown = false }
+    return {
+        vpip = false, pfr = false, limp = false, flop = false, shown = false, aggressive = 0, calls = 0, folds = 0,
+    }
 end
 
-local function note_action(flags, street, kind)
+local function note_preflop(flags, kind, raised)
     local raising = kind == "bet" or kind == "raise"
-    if street == "preflop" then
-        flags.vpip = flags.vpip or raising or kind == "call"
-        flags.pfr = flags.pfr or raising
-    elseif raising then
+    flags.vpip = flags.vpip or raising or kind == "call"
+    flags.pfr = flags.pfr or raising
+    flags.limp = flags.limp or (kind == "call" and not raised)
+end
+
+local function note_postflop(flags, kind)
+    if kind == "bet" or kind == "raise" then
         flags.aggressive = flags.aggressive + 1
     elseif kind == "call" then
         flags.calls = flags.calls + 1
+    elseif kind == "fold" then
+        flags.folds = flags.folds + 1
     end
 end
 
-local function read_events(events, roster)
-    local flags, street, started, ended = {}, "preflop", nil, nil
-    for _, info in ipairs(roster) do
-        flags[info.seat] = new_flags()
-    end
-    for _, e in ipairs(events) do
-        if e.type == "street_dealt" then
-            street = e.street
-        elseif e.type == "acted" then
-            note_action(flags[e.seat], street, e.action)
-        elseif e.type == "shown" then
-            flags[e.seat].shown = true
-        elseif e.type == "hand_started" then
-            started = e.stacks
-        elseif e.type == "hand_ended" then
-            ended = e.stacks
+local function on_street(reader, e)
+    reader.street = e.street
+    if e.street == "flop" then
+        for seat, flags in pairs(reader.flags) do
+            flags.flop = not reader.folded[seat]
         end
     end
-    return flags, started, ended
+end
+
+local function on_acted(reader, e)
+    local flags, raising = reader.flags[e.seat], e.action == "bet" or e.action == "raise"
+    if reader.street == "preflop" then
+        note_preflop(flags, e.action, reader.raised)
+        reader.raised = reader.raised or raising
+    else
+        note_postflop(flags, e.action)
+    end
+    reader.folded[e.seat] = reader.folded[e.seat] or e.action == "fold"
+end
+
+local HANDLERS = {
+    street_dealt = on_street,
+    acted = on_acted,
+    shown = function(reader, e)
+        reader.flags[e.seat].shown = true
+    end,
+    hand_started = function(reader, e)
+        reader.started = e.stacks
+    end,
+    hand_ended = function(reader, e)
+        reader.ended = e.stacks
+    end,
+}
+
+local function read_events(events, roster)
+    local reader = { flags = {}, folded = {}, street = "preflop", raised = false }
+    for _, info in ipairs(roster) do
+        reader.flags[info.seat] = new_flags()
+    end
+    for _, e in ipairs(events) do
+        local handler = HANDLERS[e.type]
+        if handler then
+            handler(reader, e)
+        end
+    end
+    return reader.flags, reader.started, reader.ended
 end
 
 local function add_to_line(line, flags, net)
     line.hands = line.hands + 1
     line.vpip = line.vpip + (flags.vpip and 1 or 0)
     line.pfr = line.pfr + (flags.pfr and 1 or 0)
+    line.limps = line.limps + (flags.limp and 1 or 0)
+    line.flops = line.flops + (flags.flop and 1 or 0)
+    line.showdowns = line.showdowns + (flags.shown and 1 or 0)
     line.aggressive = line.aggressive + flags.aggressive
     line.calls = line.calls + flags.calls
-    line.showdowns = line.showdowns + (flags.shown and 1 or 0)
+    line.folds = line.folds + flags.folds
     line.net = line.net + net
 end
 
-local function tally(lines, roster, events, options)
+local function tally(lines, roster, events, heats, options)
     local flags, started, ended = read_events(events, roster)
     for _, info in ipairs(roster) do
-        local label = label_of(info, options)
+        local label = label_of(info, options, heats[info.seat])
         lines[label] = lines[label] or new_line()
         add_to_line(lines[label], flags[info.seat], (ended[info.seat] - started[info.seat]) / big_blind)
     end
 end
 
+local function heats_of(s, roster)
+    local heats = {}
+    for _, info in ipairs(roster) do
+        heats[info.seat] = session.mood(s, info.seat)
+    end
+    return heats
+end
+
+local function revive(s, roster)
+    for seat, entry in ipairs(s.seats) do
+        if entry.status == "open" then
+            s = assert(session.seat(s, roster[seat], mode.starting_stack))
+        elseif entry.status == "out" then
+            s = assert(session.rebuy(s, seat))
+        end
+    end
+    return s
+end
+
+-- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table.
+local function restack(s, roster)
+    local snapshot = session.snapshot(revive(s, roster))
+    for _, entry in ipairs(snapshot.seats) do
+        entry.stack = mode.starting_stack
+    end
+    return assert(session.restore(snapshot))
+end
+
 -- The driver swaps an illegal bot action for a safe one without a reason, so a missing reason counts as a bug.
-local function play_hand(roster, seed, deps)
-    local s, _, events = assert(session.start_hand(assert(session.new(mode, roster, seed))))
+local function play_out(s, events, deps)
     local fallbacks = 0
     while session.current_hand(s).to_act do
         local new_events
@@ -191,20 +273,38 @@ local function play_hand(roster, seed, deps)
             fallbacks = fallbacks + (event.type == "acted" and not event.reason and 1 or 0)
         end
     end
-    return events, fallbacks
+    return s, fallbacks
+end
+
+local function play_hand(tbl, deps)
+    local s = tbl.session
+    local heats = heats_of(s, tbl.roster)
+    local started, _, events = assert(session.start_hand(restack(s, tbl.roster)))
+    local finished, fallbacks = play_out(started, events, deps)
+    tbl.session = assert(session.finish_hand(finished, session.current_hand(finished)))
+    return events, heats, fallbacks
+end
+
+local function new_table(roster, seed)
+    local s = assert(session.new(mode, roster, seed))
+    return { session = s, roster = roster, left = TABLE_HANDS }
 end
 
 local function simulate(options)
     local generator, lines, problems = rng.new(options.seed), {}, { errors = 0, fallbacks = 0 }
-    local deps = { clock = step_clock(), budget_ms = BUDGET_MS }
+    local deps, tbl = { clock = step_clock(), budget_ms = BUDGET_MS }, nil
     for hand = 1, options.hands do
-        local roster = ROSTERS[options.roster](generator, options)
-        local ok, events, fallbacks = pcall(play_hand, roster, options.seed + hand, deps)
+        if not tbl or tbl.left == 0 then
+            tbl = new_table(ROSTERS[options.roster](generator, options), options.seed + hand)
+        end
+        tbl.left = tbl.left - 1
+        local ok, events, heats, fallbacks = pcall(play_hand, tbl, deps)
         if ok then
-            tally(lines, roster, events, options)
+            tally(lines, tbl.roster, events, heats, options)
             problems.fallbacks = problems.fallbacks + fallbacks
         else
             problems.errors = problems.errors + 1
+            tbl.left = 0
             io.stderr:write(string.format("engine error in hand %d: %s\n", hand, tostring(events)))
         end
     end
@@ -216,14 +316,17 @@ local function percent(part, whole)
 end
 
 local function print_line(label, line)
-    print(string.format("%-14s %8d %6.1f %6.1f %6.2f %6.1f %8.1f", label, line.hands,
+    print(string.format("%-14s %8d %6.1f %6.1f %6.2f %6.1f %6.1f %6.1f %8.1f", label, line.hands,
         percent(line.vpip, line.hands), percent(line.pfr, line.hands),
         line.calls > 0 and line.aggressive / line.calls or 0,
-        percent(line.showdowns, line.hands), HANDS_PER_REPORT_UNIT * line.net / line.hands))
+        percent(line.showdowns, line.flops), percent(line.limps, line.hands),
+        percent(line.folds, line.folds + line.calls + line.aggressive),
+        HANDS_PER_REPORT_UNIT * line.net / line.hands))
 end
 
 local function report(lines, problems)
-    print(string.format("%-14s %8s %6s %6s %6s %6s %8s", "group", "hands", "VPIP", "PFR", "AF", "SD%", "bb/100"))
+    print(string.format("%-14s %8s %6s %6s %6s %6s %6s %6s %8s", "group", "hands", "VPIP", "PFR", "AF", "WTSD",
+        "limp%", "fold%", "bb/100"))
     local labels = {}
     for label in pairs(lines) do
         labels[#labels + 1] = label
