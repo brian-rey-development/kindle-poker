@@ -12,8 +12,8 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [ ] B4 `language` preference auto, es or en, existing careers keep es (lane 1)
 - [ ] B5 Settings row and runtime switch that reopens the hub (lane 1)
 - [ ] B6 Overlay accessors for English character and venue data (lane 1)
-- [ ] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
-- [ ] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
+- [x] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
+- [x] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
 - [ ] B9 Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
 
 ### Draw layer (lane A)
