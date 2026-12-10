@@ -1,4 +1,5 @@
 local demo = require("support/demo/frames")
+local gen = require("support/gen")
 local koreader_stub = require("support/koreader_stub")
 local translator = require("support/demo/translator")
 
@@ -10,6 +11,24 @@ local HANDS_PER_FLASH = 10
 
 local function area(box)
     return box.w * box.h
+end
+
+local function inside(rect, region)
+    return rect.x >= region.x and rect.y >= region.y
+        and rect.x + rect.w <= region.x + region.w and rect.y + rect.h <= region.y + region.h
+end
+
+local function inside_some(rect, regions)
+    for _, region in ipairs(regions) do
+        if inside(rect, region) then return true end
+    end
+    return false
+end
+
+local function assert_contained(rects, regions)
+    for _, rect in ipairs(rects) do
+        assert.is_true(inside_some(rect, regions), "a changed zone is outside every dirty region")
+    end
 end
 
 describe("the table refreshes", function()
@@ -93,6 +112,40 @@ describe("the table refreshes", function()
         for _, request in ipairs(requests) do covered = covered + area(request.region) end
         assert.are.equal(2, #requests)
         assert.is_true(covered / SCREEN_AREA < 0.65, covered / SCREEN_AREA)
+        local regions = {}
+        for _, request in ipairs(requests) do regions[#regions + 1] = request.region end
+        assert_contained(app.screen:zone_rects({ "seat:1", "seat:2", "pot", "bottom" }), regions)
+    end)
+
+    it("repaints every changed zone and never more than two regions, whatever zones changed", function()
+        local zones = { "header", "board", "pot", "hero", "bottom" }
+        for seat = 1, #app.screen.model.seats do zones[#zones + 1] = "seat:" .. seat end
+        gen.property("changed table zones", { cases = 200 }, function(r, ctx)
+            local changed = {}
+            for _, zone in ipairs(zones) do
+                if gen.int(r, 0, 1) == 1 then changed[#changed + 1] = zone end
+            end
+            ctx.case = table.concat(changed, ",")
+            local rects = app.screen:zone_rects(changed)
+            local regions = require("poker/ui/refresh").regions(rects)
+            assert.is_true(#regions <= 2, #regions .. " regions")
+            assert_contained(rects, regions)
+        end)
+    end)
+
+    it("repaints every rectangle it is given, including empty and repeated ones", function()
+        gen.property("random rectangles", { cases = 200 }, function(r, ctx)
+            local rects = {}
+            for index = 1, gen.int(r, 1, 9) do
+                rects[index] = {
+                    x = gen.int(r, 0, 560), y = gen.int(r, 0, 760), w = gen.int(r, 0, 200), h = gen.int(r, 0, 200),
+                }
+            end
+            ctx.case = gen.inspect(rects)
+            local regions = require("poker/ui/refresh").regions(rects)
+            assert.is_true(#regions <= 2, #regions .. " regions")
+            assert_contained(rects, regions)
+        end)
     end)
 end)
 
