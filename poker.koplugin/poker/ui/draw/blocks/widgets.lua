@@ -42,9 +42,8 @@ end
 
 local function paint_track(canvas, l, rect, ratio)
     local border = l.px(TRACK_BORDER)
-    canvas:round_fill(rect, math.floor(rect.h / 2), ink.BLACK)
-    local inner = { x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border }
-    canvas:round_fill(inner, math.floor(inner.h / 2), ink.WHITE)
+    util.bordered(canvas, rect, math.floor(rect.h / 2), border, ink.BLACK, ink.WHITE)
+    local inner = util.inset(rect, border)
     if ratio <= 0 then return end
     local fill = { x = inner.x, y = inner.y, w = math.max(math.floor(inner.w * share_of(ratio)), inner.h),
         h = inner.h }
@@ -99,9 +98,8 @@ end
 
 local function paint_tab(canvas, l, item, cell, edge, size)
     local pad, radius = l.px(TAB_PAD), l.px(TAB_RADIUS)
-    local box = { x = cell.x + edge, y = cell.y + edge, w = cell.w - 2 * edge, h = cell.h - 2 * edge }
     if item.selected then
-        canvas:round_fill(box, math.max(radius - edge, 0), ink.BLACK)
+        canvas:round_fill(util.inset(cell, edge), math.max(radius - edge, 0), ink.BLACK)
     end
     util.put(canvas, item.label, { x = cell.x + pad, w = cell.w - 2 * pad, align = "center", size = size,
         bold = true, ink = item.selected and "white" or "black", baseline = util.baseline(cell.y, cell.h, size) })
@@ -110,9 +108,7 @@ end
 function tabs.paint(canvas, l, block, rect)
     local cells, box = tab_cells(l, block, rect)
     local edge, size = l.px(TAB_BORDER), tab_size(canvas, l, block, cells)
-    canvas:round_fill(box, l.px(TAB_RADIUS), ink.BLACK)
-    canvas:round_fill({ x = box.x + edge, y = box.y + edge, w = box.w - 2 * edge, h = box.h - 2 * edge },
-        math.max(l.px(TAB_RADIUS) - edge, 0), ink.WHITE)
+    util.bordered(canvas, box, l.px(TAB_RADIUS), edge, ink.BLACK, ink.WHITE)
     for index, item in ipairs(block.items) do
         if index > 1 and not item.selected and not block.items[index - 1].selected then
             canvas:fill({ x = cells[index].x, y = box.y + edge, w = l.px(2), h = box.h - 2 * edge }, ink.BLACK)

@@ -1,5 +1,6 @@
 local ink = require("poker/ui/draw/ink")
 local typeset = require("poker/ui/draw/typeset")
+local util = require("poker/ui/draw/blocks/util")
 
 local buttons = {}
 
@@ -21,10 +22,11 @@ end
 
 local function paint_body(canvas, l, control)
     local rect, radius, border = control.rect, l.px(RADIUS), l.px(BORDER)
-    canvas:round_fill(rect, radius, edge_ink(control))
-    if is_filled(control) then return end
-    canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
-        math.max(radius - border, 0), ink.WHITE)
+    if is_filled(control) then
+        canvas:round_fill(rect, radius, edge_ink(control))
+        return
+    end
+    util.bordered(canvas, rect, radius, border, edge_ink(control), ink.WHITE)
 end
 
 local function draw_glyph(canvas, l, control, shade)

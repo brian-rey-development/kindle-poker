@@ -27,6 +27,15 @@ function util.put(canvas, text, spec)
     })
 end
 
+function util.inset(box, amount)
+    return { x = box.x + amount, y = box.y + amount, w = box.w - 2 * amount, h = box.h - 2 * amount }
+end
+
+function util.bordered(canvas, box, radius, border, edge, fill)
+    canvas:round_fill(box, radius, edge)
+    canvas:round_fill(util.inset(box, border), math.max(radius - border, 0), fill)
+end
+
 function util.hairline(canvas, l, x, y, w)
     canvas:fill({ x = x, y = y, w = w, h = math.max(1, l.px(HAIRLINE)) }, ink.LIGHT)
 end

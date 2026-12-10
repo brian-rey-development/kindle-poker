@@ -3,6 +3,7 @@ local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local typeset = require("poker/ui/draw/typeset")
+local util = require("poker/ui/draw/blocks/util")
 
 local seats = {}
 
@@ -28,9 +29,7 @@ seats.SEAT_LOOK, seats.HERO_LOOK = SEAT_LOOK, HERO_LOOK
 
 local function paint_frame(canvas, l, box, look, inverted, header_h)
     local border, radius = l.px(look.border), l.px(RADIUS)
-    canvas:round_fill(box, radius, look.edge)
-    canvas:round_fill({ x = box.x + border, y = box.y + border, w = box.w - 2 * border, h = box.h - 2 * border },
-        math.max(radius - border, 0), ink.WHITE)
+    util.bordered(canvas, box, radius, border, look.edge, ink.WHITE)
     if not inverted then return end
     canvas:round_fill({ x = box.x, y = box.y, w = box.w, h = 2 * radius }, radius, ink.BLACK)
     canvas:fill({ x = box.x, y = box.y + radius, w = box.w, h = header_h - radius }, ink.BLACK)

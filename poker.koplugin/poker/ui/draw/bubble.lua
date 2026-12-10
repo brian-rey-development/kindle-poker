@@ -126,9 +126,7 @@ end
 
 function bubble.draw(canvas, l, built)
     local rect, border, radius = built.rect, l.px(BORDER), l.px(RADIUS)
-    canvas:round_fill(rect, radius, ink.BLACK)
-    canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
-        math.max(radius - border, 0), ink.WHITE)
+    util.bordered(canvas, rect, radius, border, ink.BLACK, ink.WHITE)
     draw_pointer(canvas, l, built)
     draw_items(canvas, l, built)
 end
