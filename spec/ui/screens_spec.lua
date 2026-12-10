@@ -89,6 +89,25 @@ describe("every new screen", function()
         end
     end)
 
+    it("covers the shared primitives page, with every tab and row a tap target", function()
+        local t, found = TRANSLATORS.es, {}
+        for _, entry in ipairs(gallery.scenes()) do
+            if entry.name == "primitives" then found = entry end
+        end
+        assert.are.equal("primitives", found.name)
+        for _, screen in ipairs(render.SCREENS) do
+            local controls = 0
+            for _, rendered in ipairs(render.all_pages(found, t, screen)) do
+                for _, control in ipairs(page_layout.tappable(rendered.arranged)) do
+                    controls = controls + 1
+                    local touch = rendered.layout.touch_min
+                    assert.is_true(control.rect.h >= touch and control.rect.w >= touch)
+                end
+            end
+            assert.is_true(controls >= 10, screen.name)
+        end
+    end)
+
     it("keeps the touch target at 9 mm on the reference Kindle", function()
         local l = page_layout.compute({ width = 600, height = 800, dpi = 167 })
         assert.are.equal(layout.min_touch_px(167), l.touch_min)

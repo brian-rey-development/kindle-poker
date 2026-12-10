@@ -8,7 +8,8 @@ local CARDS_PAD = 10
 local CHART_HEIGHT = 220
 local CHART_HEAD_GAP = 10
 local CHART_FOOT = 6
-local LINE_THICKNESS = 3
+local LINE_THICKNESS = 4
+local LABEL_GAP = 10
 local COLUMN_WIDTH = 2
 local MIN_SPAN = 1
 local EMPTY_LINES = 2
@@ -68,19 +69,51 @@ local function paint_head(canvas, l, block, rect)
         baseline = baseline })
 end
 
-local function paint_series(canvas, l, series, plot)
+local function label_room(canvas, l, block)
+    local widest = math.max(block.min_text and canvas:measure(block.min_text, l.text.s, true) or 0,
+        block.max_text and canvas:measure(block.max_text, l.text.s, true) or 0)
+    return widest > 0 and widest + l.px(LABEL_GAP) or 0
+end
+
+local function extreme_of(series, better)
+    local best = 1
+    for index, value in ipairs(series) do
+        if better(value, series[best]) then best = index end
+    end
+    return series[best]
+end
+
+local function paint_label(canvas, l, text, y, plot, room)
+    if not text then return end
+    local line_h = util.line_height(l.text.s)
+    local top = math.max(plot.y, math.min(y - math.floor(line_h / 2), plot.y + plot.h - line_h))
+    util.put(canvas, text, { x = plot.x + plot.w - room + l.px(LABEL_GAP), w = room - l.px(LABEL_GAP),
+        align = "right", size = l.text.s, bold = true, baseline = util.baseline(top, line_h, l.text.s) })
+end
+
+local function paint_series(canvas, l, block, plot)
+    local series = block.series
+    local room = label_room(canvas, l, block)
+    local area = { x = plot.x, y = plot.y, w = plot.w - room, h = plot.h }
     local low, high = bounds_of(series)
     local thick, col_w = l.px(LINE_THICKNESS), l.px(COLUMN_WIDTH)
-    local usable = plot.h - thick
-    local function y_of(value) return plot.y + math.floor((high - value) / (high - low) * usable) end
-    canvas:fill({ x = plot.x, y = y_of(0) + math.floor(thick / 2), w = plot.w, h = math.max(1, l.px(1)) }, ink.LIGHT)
-    local columns = math.max(math.floor(plot.w / col_w), 2)
+    local usable = area.h - thick
+    local function y_of(value) return area.y + math.floor((high - value) / (high - low) * usable) end
+    canvas:fill({ x = area.x, y = y_of(0) + math.floor(thick / 2) - 1, w = area.w, h = math.max(2, l.px(2)) },
+        ink.MID)
+    local columns = math.max(math.floor(area.w / col_w), 2)
     local previous = y_of(series[1])
     for column = 0, columns - 1 do
         local y = y_of(value_at(series, column / (columns - 1)))
         local top, bottom = math.min(previous, y), math.max(previous, y)
-        canvas:fill({ x = plot.x + column * col_w, y = top, w = col_w, h = bottom - top + thick }, ink.BLACK)
+        canvas:fill({ x = area.x + column * col_w, y = top, w = col_w, h = bottom - top + thick }, ink.BLACK)
         previous = y
+    end
+    local top_y = y_of(extreme_of(series, function(a, b) return a > b end)) + math.floor(thick / 2)
+    local bottom_y = y_of(extreme_of(series, function(a, b) return a < b end)) + math.floor(thick / 2)
+    paint_label(canvas, l, block.max_text, top_y, plot, room)
+    if math.abs(bottom_y - top_y) >= util.line_height(l.text.s) then
+        paint_label(canvas, l, block.min_text, bottom_y, plot, room)
     end
 end
 
@@ -94,7 +127,7 @@ function chart.paint(canvas, l, block, rect)
             w = plot.w }, { line_h = line_h, size = l.text.m, ink = "mid", align = "center" })
         return
     end
-    paint_series(canvas, l, block.series, plot)
+    paint_series(canvas, l, block, plot)
 end
 
 media.cards = card_strip
