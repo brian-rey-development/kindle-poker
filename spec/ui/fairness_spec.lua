@@ -1,3 +1,6 @@
+local format = require("poker/ui/format")
+local gallery = require("support/gallery")
+local ladder = require("support/ladder")
 local live_source = require("poker/ui/live_source")
 local library = require("poker/ai/library")
 local play_env = require("support/play_env")
@@ -21,7 +24,8 @@ end
 local function public_texts()
     local texts, names = {}, {}
     for _, character in ipairs(library.all()) do
-        texts[character.bio], names[#names + 1] = true, character.name
+        texts[character.bio], texts[character.origin] = true, true
+        names[#names + 1], names[#names + 2] = character.name, format.first_name(character.name)
     end
     return texts, names
 end
@@ -36,7 +40,7 @@ local function without_names(text)
 end
 
 local function has_word(text, word)
-    return text:lower():find("%f[%w]" .. escaped(word:lower()) .. "%f[%W]") ~= nil
+    return text:lower():find("%f[%w\128-\255]" .. escaped(word:lower()) .. "%f[^%w\128-\255]") ~= nil
 end
 
 local function hidden_words()
@@ -74,7 +78,7 @@ end
 
 local function table_models(hands)
     local game = play_env.new_game(play_env.backend(20000))
-    local run = assert(game:sit("bar", 5000))
+    local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
     local source = live_source.new(run, function() return true end)
     local policy = play_env.policy(21, "mixed")
     local models = {}
@@ -106,7 +110,7 @@ describe("what the player is allowed to know", function()
 
     it("keeps the bot's reason out of every event the table receives", function()
         local game = play_env.new_game(play_env.backend(20000))
-        local run = assert(game:sit("bar", 5000))
+        local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
         local source = live_source.new(run, function() return false end)
         for _ = 1, 30 do
             local frame = source:advance()
@@ -132,7 +136,7 @@ describe("what the player is allowed to know", function()
         for _, name in ipairs(pages) do
             assert.are.same({}, leaks_in(ui_env.page(api, name), PAGE_KEYS), name)
         end
-        for _, venue_id in ipairs({ "bar", "club", "casino_1_2" }) do
+        for _, venue_id in ipairs({ ladder.HOME, ladder.RAKED, ladder.TOURNAMENT, "westbourne_private" }) do
             assert.are.same({}, leaks_in(ui_env.page(api, "venue", { venue_id = venue_id }), PAGE_KEYS), venue_id)
         end
         local record = game:records()[2]
@@ -140,6 +144,18 @@ describe("what the player is allowed to know", function()
             local nav = ui_env.navigator(api, "hand", { id = record.id })
             for _ = 2, street do nav:press({ id = "street_next" }) end
             assert.are.same({}, leaks_in(nav:page(), PAGE_KEYS), "street " .. street)
+        end
+    end)
+
+    it("keeps the stake offer from a real game free of them", function()
+        local api = ui_env.gateway(play_env.new_game(play_env.offered_backend("ch_001")))
+        assert.are.same({}, leaks_in(ui_env.page(api, "stake"), PAGE_KEYS))
+        assert.are.same({}, leaks_in(ui_env.page(api, "home"), PAGE_KEYS))
+    end)
+
+    it("keeps every scene of the gallery free of them, the career pages with news and invitations included", function()
+        for _, entry in ipairs(gallery.scenes()) do
+            assert.are.same({}, leaks_in(gallery.page_of(entry, ui_env.t), PAGE_KEYS), entry.name)
         end
     end)
 

@@ -11,6 +11,9 @@ local session = require("poker/core/engine/session")
 local venues = require("poker/career/venues")
 
 local SEED = 77
+local HOME = "home_game"
+local LOW_RAKE_VENUE, CAPPED_RAKE_VENUE = "westbury_arms", "fremont_room"
+local ALL_IN_STACK = 100000
 local HERO, VILLAIN = 1, 2
 
 local function build(venue_id, current)
@@ -87,10 +90,11 @@ describe("career.build_table", function()
     end)
 
     it("seats the human with exactly the chips of the buy-in", function()
-        local seated = assert(career.sit(career.new(1), "bar", 3000))
-        local mode, roster = build("bar", seated)
+        local amount = venues.get(HOME).buy_in.min + 500
+        local seated = assert(career.sit(career.new(1), HOME, amount))
+        local mode, roster = build(HOME, seated)
         local created = assert(session.new(mode, roster, SEED))
-        assert.are.equal(3000, created.seats[1].stack)
+        assert.are.equal(amount, created.seats[1].stack)
     end)
 
     it("reports an unknown venue", function()
@@ -102,7 +106,7 @@ end)
 
 describe("career.replace_busted", function()
     local function table_with_open_seat()
-        local mode, roster = build("bar")
+        local mode, roster = build(HOME)
         local created = assert(session.new(mode, roster, SEED))
         local seats = {}
         for i, entry in ipairs(created.seats) do
@@ -119,9 +123,9 @@ describe("career.replace_busted", function()
 
     it("picks a character of the venue that is not already at the table", function()
         local open = table_with_open_seat()
-        local allowed = ids_of(library.for_venue("bar"))
+        local allowed = ids_of(library.for_venue(HOME))
         for seed = 1, 30 do
-            local info, stack = career.replace_busted(career.new(1), open, "bar", rng.new(seed))
+            local info, stack = career.replace_busted(career.new(1), open, HOME, rng.new(seed))
             assert.are.equal(3, info.seat)
             assert.are.equal(open.mode.starting_stack, stack)
             assert.is_true(allowed[info.character_id])
@@ -133,9 +137,9 @@ describe("career.replace_busted", function()
     end)
 
     it("fails when no seat is open", function()
-        local mode, roster = build("bar")
+        local mode, roster = build(HOME)
         local full = assert(session.new(mode, roster, SEED))
-        local info, err = career.replace_busted(career.new(1), full, "bar", rng.new(SEED))
+        local info, err = career.replace_busted(career.new(1), full, HOME, rng.new(SEED))
         assert.is_nil(info)
         assert.are.equal("no_open_seat", err.code)
     end)
@@ -145,7 +149,8 @@ describe("rake at career venues", function()
     local function rake_of_showdown(venue_id, steps)
         local venue = venues.get(venue_id)
         local st = harness.hand({
-            stacks = { [HERO] = 100000, [VILLAIN] = 100000 }, holes = { [HERO] = "Ah Kh", [VILLAIN] = "2c 7d" },
+            stacks = { [HERO] = ALL_IN_STACK, [VILLAIN] = ALL_IN_STACK },
+            holes = { [HERO] = "Ah Kh", [VILLAIN] = "2c 7d" },
             board = "Qh Jh Th 3c 4d", button = HERO,
             config = { seats = 2, small_blind = venue.small_blind, big_blind = venue.big_blind, rake = venue.rake },
         })
@@ -160,15 +165,19 @@ describe("rake at career venues", function()
 
     local CHECK_DOWN = { "1 call", "2 check", "2 check", "1 check", "2 check", "1 check", "2 check", "1 check" }
 
-    it("takes a tenth of a small pot and passes the rest to the winner", function()
-        local rake, paid = rake_of_showdown("casino_1_2", CHECK_DOWN)
-        assert.are.equal(40, rake)
-        assert.are.equal(360, paid)
+    it("takes the venue percent of a small pot and passes the rest to the winner", function()
+        local venue = venues.get(LOW_RAKE_VENUE)
+        local pot = 2 * venue.big_blind
+        local expected = math.floor(pot * venue.rake.percent / 100)
+        local rake, paid = rake_of_showdown(LOW_RAKE_VENUE, CHECK_DOWN)
+        assert.are.equal(expected, rake)
+        assert.are.equal(pot - expected, paid)
     end)
 
     it("stops at the cap of the venue on a big pot", function()
-        local rake, paid = rake_of_showdown("casino_2_5", { "1 all_in", "2 call" })
-        assert.are.equal(500, rake)
-        assert.are.equal(200000 - 500, paid)
+        local venue = venues.get(CAPPED_RAKE_VENUE)
+        local rake, paid = rake_of_showdown(CAPPED_RAKE_VENUE, { "1 all_in", "2 call" })
+        assert.are.equal(venue.rake.cap, rake)
+        assert.are.equal(2 * ALL_IN_STACK - venue.rake.cap, paid)
     end)
 end)

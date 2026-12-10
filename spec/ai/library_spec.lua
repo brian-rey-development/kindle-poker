@@ -72,10 +72,10 @@ describe("library", function()
     end)
 
     it("lists only the characters who play at a venue", function()
-        local bar = library.for_venue("bar")
-        assert.is_true(#bar > 0)
-        for _, character in ipairs(bar) do
-            assert.is_true(plays_at(character, "bar"), character.id)
+        local home = library.for_venue("home_game")
+        assert.is_true(#home > 0)
+        for _, character in ipairs(home) do
+            assert.is_true(plays_at(character, "home_game"), character.id)
         end
         assert.are.same({}, library.for_venue("nowhere"))
     end)
@@ -86,8 +86,8 @@ describe("library", function()
             assert.is_true(in_unit_range(profile), character.id)
             assert.are.equal(character.profile_id, profile.id)
         end
-        local contador = library.get("ch_001")
-        local expected = profiles.get("rock").vpip + contador.tweaks.vpip
-        assert.is_true(math.abs(library.profile_for(contador).vpip - expected) < 1e-9)
+        local hugo = library.get("ch_001")
+        local expected = profiles.get(hugo.profile_id).vpip + hugo.tweaks.vpip
+        assert.is_true(math.abs(library.profile_for(hugo).vpip - expected) < 1e-9)
     end)
 end)

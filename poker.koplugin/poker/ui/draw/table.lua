@@ -12,10 +12,22 @@ local table_view = {}
 local HEADER_RULE = 1
 local HEADER_PAD = 16
 
+local FIELD_BASELINES = { main = 19, field = 40 }
+
+local function header_lines(canvas, l, header, width)
+    if not header.field_text then
+        canvas:text(header.text, { x = l.left, w = width, align = "left", size = l.text.m, ink = ink.DARK,
+            baseline = typeset.baseline_in(l.header, l.text.m) })
+        return
+    end
+    canvas:text(header.text, { x = l.left, w = width, align = "left", size = l.text.s, ink = ink.DARK,
+        baseline = l.px(FIELD_BASELINES.main) })
+    canvas:text(header.field_text, { x = l.left, w = width, align = "left", size = l.text.m, bold = true,
+        ink = ink.BLACK, baseline = l.px(FIELD_BASELINES.field) })
+end
+
 local function draw_header(canvas, l, model)
-    local baseline = typeset.baseline_in(l.header, l.text.m)
-    canvas:text(model.header.text, { x = l.left, w = l.menu.x - l.left, align = "left",
-        baseline = baseline, size = l.text.m, bold = false, ink = ink.DARK })
+    header_lines(canvas, l, model.header, l.menu.x - l.left)
     local thickness = math.max(1, l.px(HEADER_RULE))
     canvas:fill({ x = l.left, y = l.header.h - thickness, w = l.content_width, h = thickness }, ink.LIGHT)
 end

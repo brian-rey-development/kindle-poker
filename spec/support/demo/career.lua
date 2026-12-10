@@ -1,10 +1,18 @@
 local cards = require("poker/core/cards")
 local characters = require("poker/ai/data/characters")
+local payouts = require("poker/career/payouts")
+local state = require("poker/career/state")
+local venue_data = require("poker/career/venues")
 local venues = require("poker/career/data/venues")
 
 local demo_career = {}
 
-local FIRST_MET_VENUES = { bar = true, club = true, casino_1_2 = true }
+local FIRST_MET_VENUES = { home_game = true, westbury_arms = true, sunday_deepstack = true }
+local HOST = "ch_046"
+local HOST_HANDS = 180
+local DEMO_DAY = 24
+local RESULT_PLACE = 4
+local RESULT_VENUE = venue_data.get("sunday_deepstack")
 local MET_LIMIT = 16
 local SERIES_HANDS = 320
 local LCG_MUL, LCG_ADD, LCG_MOD = 1103515245, 12345, 2147483648
@@ -40,19 +48,27 @@ local function met_records()
             met[character.id] = { hands = 12 + (index * 37) % 240, net = ((index * 7919) % 9000) - 3500 }
         end
     end
+    met[HOST] = { hands = HOST_HANDS, net = 2400 }
     return met
 end
 
 function demo_career.career()
-    return {
-        version = 1, id = "demo", seed = 7, bankroll = 78500, peak_bankroll = 124050, hands = 812,
-        biggest_pot = 31200, unlocked_venues = { bar = true, club = true, casino_1_2 = true, torneo_casino = true },
-        met = met_records(), trophies = {}, busted_by = { ch_002 = 4, ch_004 = 2 }, over = false,
-    }
+    return state.with(state.new(7), {
+        id = "demo", bankroll = 78500, peak_bankroll = 124050, hands = 812, biggest_pot = 31200, day = DEMO_DAY,
+        reputation = 34, unlocked_venues = { home_game = true, westbury_arms = true, sunday_deepstack = true,
+            central_club = true },
+        met = met_records(), busted_by = { ch_002 = 4, ch_004 = 2 },
+        news = {
+            { day = DEMO_DAY - 1, type = "invited", venue_id = "westbourne_private", character_id = HOST },
+            { day = DEMO_DAY, type = "tournament_result", venue_id = RESULT_VENUE.id, placement = RESULT_PLACE,
+                field = RESULT_VENUE.field, prize = payouts.prize(RESULT_VENUE, RESULT_PLACE), backer_share = 0 },
+        },
+        invitations = { westbourne_private = HOST },
+    })
 end
 
 function demo_career.resume()
-    return { venue_id = "club", venue_name = "Club Social 9 de Julio", chips = 9840, hand_number = 24 }
+    return { venue_id = "central_club", venue_name = "Central Club", chips = 9840, hand_number = 24 }
 end
 
 function demo_career.observed()

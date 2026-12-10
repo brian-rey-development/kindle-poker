@@ -6,10 +6,9 @@ local demo_gateway = {}
 
 local DEFAULT_PREFERENCES = { coach = true, pause = true }
 local MINIMUM_BUY_IN = 2000
-local DAYS = 14
 local SESSION = { bought_in = 10000, chips = 12850, hands = 47 }
 
-local function venue_by_id(id)
+function demo_gateway.venue_by_id(id)
     for _, venue in ipairs(demo_career.venues()) do
         if venue.id == id then return venue end
     end
@@ -35,18 +34,29 @@ local function drill_data(args)
     return { drill = drill, check = demo_records.check(drill) }
 end
 
+local function characters_index()
+    return demo_career.character_map()
+end
+
 local function loaders(state)
-    local career = demo_career.career()
     return {
         home = function()
-            return { career = career, venues = demo_career.venues(), resume = demo_career.resume(), days = DAYS }
+            return { career = demo_career.career(), venues = demo_career.venues(), resume = demo_career.resume(),
+                by_id = characters_index() }
         end,
         venue = function(args)
-            return { venue = venue_by_id(args.venue_id), career = career, characters = characters_of(args.venue_id) }
+            return { venue = demo_gateway.venue_by_id(args.venue_id), career = demo_career.career(),
+                characters = characters_of(args.venue_id), by_id = characters_index() }
         end,
         session_end = function()
-            return { venue = venue_by_id("club"), bought_in = SESSION.bought_in, chips = SESSION.chips,
-                hands = SESSION.hands, bankroll = career.bankroll + SESSION.chips }
+            return { venue = demo_gateway.venue_by_id("central_club"), bought_in = SESSION.bought_in,
+                chips = SESSION.chips, hands = SESSION.hands, bankroll = demo_career.career().bankroll + SESSION.chips,
+                by_id = characters_index() }
+        end,
+        stake = function()
+            local venue = demo_gateway.venue_by_id("sunday_deepstack")
+            return { stake = { phase = "offered", backer = "ch_046", venue_id = venue.id, entry = venue.buy_in.min },
+                venue = venue, by_id = characters_index() }
         end,
         career_over = function()
             return { summary = demo_career.over_summary(), characters = demo_career.character_map(),
@@ -54,11 +64,13 @@ local function loaders(state)
         end,
         hall = function() return { careers = demo_career.hall(), characters = demo_career.character_map() } end,
         library = function()
-            return { characters = demo_career.characters(), met = career.met, venues = demo_career.venues() }
+            return { characters = demo_career.characters(), met = demo_career.career().met,
+                venues = demo_career.venues() }
         end,
         character = function(args)
             local character = character_by_id(args.character_id)
-            return { character = character, record = career.met[character.id], observed = demo_career.observed() }
+            return { character = character, record = demo_career.career().met[character.id],
+                observed = demo_career.observed() }
         end,
         training = function() return { progress = { pot_odds = { done = 12, correct = 9 } } } end,
         drill = drill_data,
@@ -75,6 +87,9 @@ local function effects(state)
     return {
         sit = function(outcome) return { exit = true, result = { sit = outcome } } end,
         resume = function() return { exit = true, result = { resume = true } } end,
+        rest = function() end,
+        accept_stake = function() return { reset = "home" } end,
+        decline_stake = function() return { reset = "career_over" } end,
         new_career = function() return { reset = "home" } end,
         next_drill = function(outcome)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }

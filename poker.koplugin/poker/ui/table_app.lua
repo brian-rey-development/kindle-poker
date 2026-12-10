@@ -144,7 +144,7 @@ function TableApp:on_off(value)
     return self.t(value and "ui.menu.on" or "ui.menu.off")
 end
 
-function TableApp:menu_items()
+function TableApp:settings_items()
     local t = self.t
     local amounts = self.preferences.amounts == "money" and "ui.menu.amounts_money" or "ui.menu.amounts_chips"
     return {
@@ -155,12 +155,44 @@ function TableApp:menu_items()
         { text = t("ui.menu.pause"), mandatory = self:on_off(self.preferences.pause),
             callback = self:menu_action(function() self:toggle("pause") end) },
         { text = t("ui.menu.resume"), callback = self:menu_action(function() self:close_menu() end) },
-        { text = t("ui.menu.leave"), callback = function() self:leave() end },
     }
 end
 
+-- Leaving a tournament that is still running forfeits the entry, so the menu asks twice.
+function TableApp:forfeits_on_leave()
+    return self.frame.session.field ~= nil and not self.source:is_over()
+end
+
+function TableApp:ask_to_leave()
+    self.confirming_leave = true
+    self.menu.set_items(self:menu_items())
+end
+
+function TableApp:stay()
+    self.confirming_leave = false
+    self.menu.set_items(self:menu_items())
+end
+
+function TableApp:leave_confirmation_items()
+    local t = self.t
+    return {
+        { text = t("ui.menu.leave_warning"), dim = true, select_enabled = false },
+        { text = t("ui.menu.leave_confirm"), callback = function() self:leave() end },
+        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:stay() end) },
+    }
+end
+
+function TableApp:menu_items()
+    if self.confirming_leave then return self:leave_confirmation_items() end
+    local items = self:settings_items()
+    local forfeits = self:forfeits_on_leave()
+    items[#items + 1] = { text = self.t("ui.menu.leave"),
+        callback = forfeits and self:menu_action(function() self:ask_to_leave() end) or function() self:leave() end }
+    return items
+end
+
 function TableApp:menu_closed()
-    self.menu = nil
+    self.menu, self.confirming_leave = nil, false
     self.screen:show_model(self:model_of(self.frame), "full")
 end
 

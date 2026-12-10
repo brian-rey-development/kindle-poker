@@ -18,7 +18,7 @@ local function serialize(value, depth)
     end
     if kind == "number" then
         assert(value == value and math.abs(value) ~= math.huge, "number a file cannot hold")
-        return tostring(value)
+        return string.format("%.17g", value)
     end
     if kind == "boolean" then
         return tostring(value)

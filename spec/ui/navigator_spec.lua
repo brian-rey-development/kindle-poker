@@ -4,6 +4,7 @@ local navigator = require("poker/ui/navigator")
 local page_layout = require("poker/ui/page_layout")
 local registry = require("poker/ui/models/registry")
 local svg_canvas = require("support/svg_canvas")
+local venues = require("poker/career/venues")
 
 local t = translator.new("es")
 local SCREEN = { width = 600, height = 800, dpi = 167 }
@@ -53,13 +54,14 @@ describe("navigator", function()
     end)
 
     it("changes the buy-in in place and sits down by leaving with the choice", function()
-        local nav = open("venue", { venue_id = "club" })
+        local nav = open("venue", { venue_id = "central_club" })
         local before = nav:frame().state.amount
+        local step = venues.get("central_club").big_blind * 10
         assert.are.equal("state", nav:tap(control_with(arrange(nav), by_id("buyin_down"))))
-        assert.are.equal(before - 2000, nav:frame().state.amount)
+        assert.are.equal(before - step, nav:frame().state.amount)
         local kind, result = nav:tap(control_with(arrange(nav), by_id("sit")))
         assert.are.equal("exit", kind)
-        assert.are.same({ sit = { effect = "sit", venue_id = "club", amount = before - 2000 } }, result)
+        assert.are.same({ sit = { effect = "sit", venue_id = "central_club", amount = before - step } }, result)
     end)
 
     it("flips a setting through the gateway and reloads the screen with the new value", function()

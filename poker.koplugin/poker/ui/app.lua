@@ -9,6 +9,7 @@ local library = require("poker/ai/library")
 local live_source = require("poker/ui/live_source")
 local metrics = require("poker/stats/metrics")
 local rng = require("poker/core/rng")
+local staking = require("poker/career/staking")
 local TableApp = require("poker/ui/table_app")
 local venues = require("poker/career/venues")
 
@@ -24,7 +25,7 @@ end
 
 local function platform_env()
     return {
-        storage = require("poker/platform/storage"), clock = require("poker/platform/clock"), now = os.time,
+        storage = require("poker/platform/storage"), clock = require("poker/platform/clock"),
         seed = fresh_seed, language = i18n.language_from(G_reader_settings:readSetting("language")),
     }
 end
@@ -53,7 +54,8 @@ function App:show_hub(start)
 end
 
 function App:default_start()
-    return self.game:is_over() and "career_over" or HOME
+    if self.game:is_over() then return "career_over" end
+    return staking.is_offered(self.game:career()) and "stake" or HOME
 end
 
 function App:play(run)
@@ -92,7 +94,7 @@ end
 function App.open(env)
     env = env or platform_env()
     local self = setmetatable({ t = i18n.new(env.language), language = env.language }, App)
-    self.game = game.new({ storage = env.storage, clock = env.clock, now = env.now, seed = env.seed })
+    self.game = game.new({ storage = env.storage, clock = env.clock, seed = env.seed })
     self:show_hub(self:default_start())
     if self.game.save_error then guard.say(self.t, "ui.app.save_failed") end
     return self

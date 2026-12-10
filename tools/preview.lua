@@ -44,7 +44,7 @@ local function preview_table(index, frame, screen)
     local canvas = svg_canvas.new(screen.width, screen.height, nil, ASSET_REF)
     local state = interaction.new()
     table_view.paint(canvas, l, model, state, controls.build(l, model, state))
-    write(string.format("%s/table_%d_%s.svg", out_dir, index, screen.name), canvas:to_svg())
+    write(string.format("%s/table_%s_%s.svg", out_dir, index, screen.name), canvas:to_svg())
 end
 
 os.execute('mkdir -p "' .. out_dir .. '/assets"')
@@ -54,5 +54,8 @@ for _, entry in ipairs(gallery.scenes()) do
 end
 for index, frame in ipairs(demo_frames.frames()) do
     for _, screen in ipairs(render.SCREENS) do preview_table(index, frame, screen) end
+end
+for index, frame in ipairs(demo_frames.tournament_frames()) do
+    for _, screen in ipairs(render.SCREENS) do preview_table("t" .. index, frame, screen) end
 end
 print("wrote previews to " .. out_dir)

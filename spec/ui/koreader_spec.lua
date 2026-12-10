@@ -1,6 +1,7 @@
 local career_module = require("poker/career/career")
 local facts = require("poker/stats/facts")
 local koreader_stub = require("support/koreader_stub")
+local ladder = require("support/ladder")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
@@ -76,10 +77,10 @@ describe("the plugin on KOReader's screens", function()
         assert.are.same({}, ko.messages)
     end)
 
-    it("sits at the bar from the venue sheet and lands on the table", function()
+    it("sits at the home game from the venue sheet and lands on the table", function()
         local hub = ko.driver.top()
         assert.is_true(ko.driver.tap(hub, function(control)
-            return control.go and control.go.args and control.go.args.venue_id == "bar"
+            return control.go and control.go.args and control.go.args.venue_id == ladder.HOME
         end))
         assert.is_true(ko.driver.tap(ko.driver.top(), "sit"))
         local seat = ko.driver.top()
@@ -175,16 +176,16 @@ describe("the plugin on KOReader's screens", function()
         return require("poker/ui/app").open(env)
     end
 
-    local function sit_at_bar()
+    local function sit_at_home()
         local hub = ko.driver.top()
         ko.driver.tap(hub, function(control) return control.go and control.go.args
-            and control.go.args.venue_id == "bar" end)
+            and control.go.args.venue_id == ladder.HOME end)
         ko.driver.tap(ko.driver.top(), "sit")
     end
 
     it("picks a table up where it was left after the app is killed mid hand", function()
         local live = open_app(backend)
-        sit_at_bar()
+        sit_at_home()
         play_turns(5)
         local seated, hand = live.game:career().seated, live.game:resume_info().hand_number
         local killed = memory_storage.copy_of(backend)
