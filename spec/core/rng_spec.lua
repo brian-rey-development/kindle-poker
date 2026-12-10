@@ -24,6 +24,14 @@ describe("rng", function()
         assert.are_not.equal(deal:next_u32(), bots:next_u32())
     end)
 
+    it("draws below n on the same stream as next_int", function()
+        local checked, unchecked = rng.new(11), rng.new(11)
+        for _, n in ipairs({ 1, 2, 7, 52, 1000, 2 ^ 32 }) do
+            assert.are.equal(checked:next_int(n), unchecked:draw_below(n))
+        end
+        assert.are.same(rng.snapshot(checked), rng.snapshot(unchecked))
+    end)
+
     it("draws next_int uniformly within range", function()
         local r, counts, draws, n = rng.new(1), {}, 60000, 6
         for _ = 1, draws do

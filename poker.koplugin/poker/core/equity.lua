@@ -6,7 +6,7 @@ local rng_module = require("poker/core/rng")
 local equity = {}
 
 local evaluate7 = evaluator.evaluate7
-local next_int, next_float = rng_module.next_int, rng_module.next_float
+local draw_below, next_float = rng_module.draw_below, rng_module.next_float
 
 local DECK_SIZE = 52
 local BOARD_SIZE = 5
@@ -153,7 +153,7 @@ end
 local function draw_live(p, rng)
     local live, stamps, stamp = p.live, p.stamps, p.stamp
     while true do
-        local card = live[next_int(rng, p.live_size)]
+        local card = live[draw_below(rng, p.live_size)]
         if stamps[card] ~= stamp then
             stamps[card] = stamp
             return card

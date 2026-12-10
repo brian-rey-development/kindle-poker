@@ -70,16 +70,21 @@ function rng.next_u32(r)
     return unsigned(result)
 end
 
-function rng.next_int(r, n)
-    if not (n >= 1 and n <= TWO_32) then
-        error("rng.next_int needs a range from 1 to 2^32, got " .. tostring(n), 2)
-    end
+-- Draws from 1 to n without checking n, for hot loops whose caller has already proved 1 <= n <= 2^32.
+function rng.draw_below(r, n)
     local limit = TWO_32 - TWO_32 % n
     local u = rng.next_u32(r)
     while u >= limit do
         u = rng.next_u32(r)
     end
     return u % n + 1
+end
+
+function rng.next_int(r, n)
+    if not (n >= 1 and n <= TWO_32) then
+        error("rng.next_int needs a range from 1 to 2^32, got " .. tostring(n), 2)
+    end
+    return rng.draw_below(r, n)
 end
 
 function rng.next_float(r)
