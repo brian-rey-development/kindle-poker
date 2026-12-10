@@ -10,6 +10,8 @@ local DAMAGED_ACADEMY = "academy_bad"
 local MAX_BOOKMARKS = 200
 
 store.UNSYNCED = { sync = false }
+-- For the save the player is waiting on: the copy and its fsync follow once the screen is painted.
+store.COPY_LATER = { copy_later = true }
 
 local Store = {}
 Store.__index = Store
@@ -47,6 +49,8 @@ function Store:load_career()
     local ok, doc = pcall(self.backend.load, documents.CAREER)
     local clean = ok and documents.parse(documents.CAREER, doc) or nil
     if clean then
+        -- The app may have been killed before it made the copy.
+        self.owes_copy = true
         return clean, false
     end
     local damaged = not ok or doc ~= nil or file_exists(self.backend, documents.CAREER)
@@ -57,11 +61,27 @@ function Store:load_career()
     return restored, restored == nil and damaged
 end
 
+function Store:pay_copy()
+    if not self.owes_copy then
+        return
+    end
+    local ok, copied = pcall(self.backend.backup, documents.CAREER, SYNCED_NAME)
+    self.owes_copy = not (ok and copied)
+end
+
 -- Hero actions skip the fsync, so every fsynced save also leaves a copy that a torn main file cannot reach.
+-- An owed copy is made before an unsynced save can replace the file it has to copy.
 function Store:save_career(doc, options)
+    local synced = not (options and options.sync == false)
+    if not synced then
+        self:pay_copy()
+    end
     local saved, err = write(self, documents.CAREER, doc, options)
-    if saved and not (options and options.sync == false) then
-        pcall(self.backend.backup, documents.CAREER, SYNCED_NAME)
+    if saved and synced then
+        self.owes_copy = true
+        if not (options and options.copy_later) then
+            self:pay_copy()
+        end
     end
     return saved, err
 end

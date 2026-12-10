@@ -56,7 +56,7 @@ local function settle_hand(self)
     self.session, self.field = outcome.session, outcome.field
     self.pending, self.hands = outcome.record, self.hands + 1
     self.result = outcome.result or self.result
-    return table_save.write(self, outcome.career)
+    return table_save.write(self, outcome.career, store.COPY_LATER)
 end
 
 -- A bot move is only marked here and waits for the next hero action or for the Kindle to sleep, because the
@@ -109,6 +109,7 @@ end
 
 -- Review and history come after the money is safe, so a slow review never delays the table.
 function Run:annotate(with_review)
+    self.game:pay_copy()
     if hand_review.file(self, with_review) then
         self.pending = nil
     end

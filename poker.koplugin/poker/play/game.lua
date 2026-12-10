@@ -13,7 +13,7 @@ local game = {}
 -- The screens talk to one Game. Each call goes to the piece that owns it, as { game call = piece call }.
 local FORWARDS = {
     ledger = {
-        commit = "commit", career = "career", last_session = "last_session",
+        commit = "commit", pay_copy = "pay_copy", career = "career", last_session = "last_session",
         recovered_from_damage = "was_damaged",
     },
     lifecycle = {

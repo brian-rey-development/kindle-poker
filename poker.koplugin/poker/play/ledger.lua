@@ -77,6 +77,10 @@ function Ledger:persist(changes)
     return true
 end
 
+function Ledger:pay_copy()
+    self.store:pay_copy()
+end
+
 function Ledger:commit(career_state, entry, options)
     return write(self, { career = career_state or self.doc.career, table = entry }, options)
 end
