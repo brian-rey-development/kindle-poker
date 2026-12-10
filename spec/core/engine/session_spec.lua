@@ -141,6 +141,31 @@ describe("tournament elimination", function()
         assert.is_true(finished.over)
     end)
 
+    it("counts the players still alive at other tables when the human busts", function()
+        local s = with_stacks(tournament_session(4, 4), { [1] = 300 })
+        local ready = played(s, { [1] = 300, [2] = 1000, [3] = 1000, [4] = 1000 },
+            { [1] = "Kh Kd", [2] = "Ah Ad", [3] = "Qh Qd", [4] = "Jh Jd" },
+            { "3 fold", "4 fold", "1 all_in", "2 call" }, 4)
+        local _, events = session.finish_hand(ready, session.current_hand(ready), { elsewhere = 10 })
+        assert.are.equal(14, of_type(events, "game_over")[1].placement)
+    end)
+
+    it("does not crown the last player at the table while others wait elsewhere, and opens their seats", function()
+        local mode = assert(tournament.config({ seats = 3, starting_stack = 1000 }))
+        mode.replace_busted = true
+        local s = with_stacks(assert(session.new(mode, roster(3), 4)), { [1] = 2000, [2] = 300, [3] = 700 })
+        local ready = played(s, { [1] = 2000, [2] = 300, [3] = 700 }, holes, { "1 all_in", "2 all_in", "3 all_in" })
+        local finished, events = session.finish_hand(ready, session.current_hand(ready), { elsewhere = 4 })
+        assert.are.equal(0, #of_type(events, "game_over"))
+        assert.are.equal(2, #of_type(events, "seat_opened"))
+        local out = of_type(events, "eliminated")
+        assert.are.same({ 2, 7, 3, 6 }, { out[1].seat, out[1].placement, out[2].seat, out[2].placement })
+        assert.is_false(finished.over)
+        local again, last = session.finish_hand(ready, session.current_hand(ready), { elsewhere = 0 })
+        assert.is_true(again.over)
+        assert.are.equal(1, of_type(last, "game_over")[1].placement)
+    end)
+
     it("raises the blinds after the configured number of hands", function()
         local mode = assert(tournament.config({ seats = 4, starting_stack = 1000, hands_per_level = 2 }))
         local s = assert(session.new(mode, roster(4), 11))
