@@ -1,6 +1,7 @@
 local dice = require("poker/ai/dice")
 local profiles = require("poker/ai/profiles")
 local state = require("poker/core/engine/state")
+local util = require("poker/core/util")
 
 local balance = {}
 
@@ -43,7 +44,7 @@ local function neighbour_size(ctx, fraction)
     for i, size in ipairs(SIZES) do
         nearest = math.abs(size - fraction) < math.abs(SIZES[nearest] - fraction) and i or nearest
     end
-    return SIZES[math.min(#SIZES, math.max(1, nearest + dice.pick(ctx.roll, STEPS)))]
+    return SIZES[util.clamp(nearest + dice.pick(ctx.roll, STEPS), 1, #SIZES)]
 end
 
 -- Sizes grow against callers, and now and then a pro steps to the size next to the one it would use.
@@ -59,7 +60,7 @@ function balance.mix_size(ctx, fraction)
 end
 
 local function fold_lean(ctx)
-    return math.min(MAX_LEAN, math.max(MIN_LEAN, read_table(ctx).fold / FOLD_BASELINE))
+    return util.clamp(read_table(ctx).fold / FOLD_BASELINE, MIN_LEAN, MAX_LEAN)
 end
 
 -- Continuation bets without a hand only pay against a field that folds, so a pro scales them to it.

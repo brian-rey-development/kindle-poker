@@ -1,16 +1,9 @@
 local metrics = require("poker/stats/metrics")
+local util = require("poker/core/util")
 
 local summary = {}
 
 local WEAK_KEYS = { __mode = "k" }
-
-local function copy(map)
-    local out = {}
-    for key, value in pairs(map) do
-        out[key] = value
-    end
-    return out
-end
 
 -- A saved hand record is never edited. A review is attached by saving a copy, which is a new key.
 local function delta_reader(cache)
@@ -55,7 +48,7 @@ local function cached(cache, name, records, build)
         hit = { stamp = stamp, value = build() }
         cache.results[name] = hit
     end
-    return copy(hit.value)
+    return util.copy(hit.value)
 end
 
 -- Same result as metrics.compute. It is recomputed only when the history grows, shrinks or turns over.

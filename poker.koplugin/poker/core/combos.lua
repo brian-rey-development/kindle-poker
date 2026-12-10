@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local util = require("poker/core/util")
 
 local combos = {}
 
@@ -107,7 +108,7 @@ end
 function combos.parse_class(name)
     local class = resolve_class(name)
     if not class then
-        return nil, { code = "invalid_class", detail = name }
+        return util.fail("invalid_class", name)
     end
     return class
 end

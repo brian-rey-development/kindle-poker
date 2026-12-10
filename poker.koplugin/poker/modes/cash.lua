@@ -1,4 +1,5 @@
 local common = require("poker/modes/common")
+local util = require("poker/core/util")
 
 local cash = {}
 
@@ -24,7 +25,7 @@ local CHECKS = {
 }
 
 function cash.config(opts)
-    local o = common.merge(DEFAULTS, opts)
+    local o = util.merge(DEFAULTS, opts)
     o.starting_stack = o.starting_stack or STARTING_BIG_BLINDS * (tonumber(o.big_blind) or 0)
     local err = common.validate(o, CHECKS)
     if err then

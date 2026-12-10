@@ -1,4 +1,5 @@
 local evaluator = require("poker/core/evaluator")
+local util = require("poker/core/util")
 local view = require("poker/core/engine/view")
 
 local hand_record = {}
@@ -133,10 +134,7 @@ end
 -- A review that cannot be computed leaves the record as it was. It keeps what the screens read, and
 -- numbers that a file cannot hold become zero.
 function hand_record.with_review(record, review)
-    local out = {}
-    for key, value in pairs(record) do
-        out[key] = value
-    end
+    local out = util.copy(record)
     if review then
         out.review = {}
         for index, decision in ipairs(review) do

@@ -1,4 +1,5 @@
 local pots = require("poker/core/engine/pots")
+local util = require("poker/core/util")
 
 local state = {}
 
@@ -16,20 +17,12 @@ function state.slice(list, first, last)
     return out
 end
 
-local function copy_table(source)
-    local out = {}
-    for k, v in pairs(source) do
-        out[k] = v
-    end
-    return out
-end
-
 -- The only place a state is copied. Callers mutate the draft and return it as the new state.
 function state.draft(st)
-    local out = copy_table(st)
+    local out = util.copy(st)
     out.players = {}
     for i, p in ipairs(st.players) do
-        out.players[i] = copy_table(p)
+        out.players[i] = util.copy(p)
     end
     out.log = state.slice(st.log, 1)
     return out

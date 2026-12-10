@@ -4,17 +4,6 @@ local MIN_SEATS = 2
 local MAX_SEATS = 6
 local MAX_PERCENT = 100
 
-function common.merge(defaults, opts)
-    local merged = {}
-    for k, v in pairs(defaults) do
-        merged[k] = v
-    end
-    for k, v in pairs(opts or {}) do
-        merged[k] = v
-    end
-    return merged
-end
-
 function common.is_count(value, minimum)
     return type(value) == "number" and value == math.floor(value) and value >= minimum
         and value < math.huge

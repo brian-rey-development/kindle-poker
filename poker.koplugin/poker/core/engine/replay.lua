@@ -1,13 +1,10 @@
 local state = require("poker/core/engine/state")
 local reducer = require("poker/core/engine/reducer")
+local util = require("poker/core/util")
 
 local replay = {}
 
 local DECK_SIZE = 52
-
-local function failure(code, detail)
-    return nil, { code = code, detail = detail }
-end
 
 local function push_all(deck, used, cards)
     for _, card in ipairs(cards) do
@@ -47,12 +44,12 @@ end
 local function start(events)
     local first = events[1]
     if type(first) ~= "table" or first.type ~= "hand_started" then
-        return failure("invalid_record")
+        return util.fail("invalid_record")
     end
     local ok, st = pcall(state.new_hand, first.config, seat_stacks(first.stacks), first.button,
         build_deck(events), first.hand_number)
     if not ok then
-        return failure("invalid_record", st)
+        return util.fail("invalid_record", st)
     end
     return st
 end
@@ -88,7 +85,7 @@ local function step(before, group)
     local recorded = group[1]
     local after, produced = reducer.apply(before, recorded.seat, action_of(recorded))
     if not after or not same_outcome(recorded, produced) then
-        return failure("replay_mismatch", recorded)
+        return util.fail("replay_mismatch", recorded)
     end
     return { before = before, after = after, events = group, acted = recorded }
 end

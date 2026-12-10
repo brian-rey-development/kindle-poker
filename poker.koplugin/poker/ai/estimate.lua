@@ -4,6 +4,7 @@ local equity = require("poker/core/equity")
 local ranges = require("poker/ai/ranges")
 local rng_module = require("poker/core/rng")
 local state = require("poker/core/engine/state")
+local util = require("poker/core/util")
 
 local estimate = {}
 
@@ -66,7 +67,7 @@ end
 -- Equity as this bot reads it, with the error its difficulty allows.
 function estimate.equity(ctx)
     local noisy = raw_equity(ctx) + dice.gauss(ctx.roll, ctx.setting.equity_noise)
-    return math.min(1, math.max(0, noisy))
+    return util.clamp(noisy, 0, 1)
 end
 
 return estimate

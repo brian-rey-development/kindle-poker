@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local cards = {}
 
 local RANKS = "23456789TJQKA"
@@ -19,12 +21,12 @@ end
 
 function cards.parse(text)
     if type(text) ~= "string" or #text ~= 2 then
-        return nil, { code = "invalid_card", detail = text }
+        return util.fail("invalid_card", text)
     end
     local rank = RANKS:find(text:sub(1, 1):upper(), 1, true)
     local suit = SUITS:find(text:sub(2, 2):lower(), 1, true)
     if not rank or not suit then
-        return nil, { code = "invalid_card", detail = text }
+        return util.fail("invalid_card", text)
     end
     return cards.make(rank - 1, suit - 1)
 end

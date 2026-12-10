@@ -1,6 +1,7 @@
 local balance = require("poker/ai/balance")
 local dice = require("poker/ai/dice")
 local intent = require("poker/ai/intent")
+local util = require("poker/core/util")
 
 local sizing = {}
 
@@ -47,7 +48,7 @@ end
 -- Street total for a bet or raise of `fraction` of the pot once the call is counted.
 function sizing.total(ctx, fraction)
     local owed = ctx.to_call
-    return ctx.committed + owed + math.floor(fraction * (ctx.pot + owed) + 0.5)
+    return ctx.committed + owed + util.round(fraction * (ctx.pot + owed))
 end
 
 -- A bet that leaves little behind is a shove, since the rest of the stack is committed anyway.

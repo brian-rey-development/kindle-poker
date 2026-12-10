@@ -1,4 +1,5 @@
 local common = require("poker/modes/common")
+local util = require("poker/core/util")
 
 local tournament = {}
 
@@ -41,7 +42,7 @@ local function build_levels(hands_per_level)
 end
 
 function tournament.config(opts)
-    local o = common.merge(DEFAULTS, opts)
+    local o = util.merge(DEFAULTS, opts)
     local err = common.validate(o, CHECKS)
     if err then
         return nil, err

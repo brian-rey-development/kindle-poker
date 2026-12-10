@@ -1,5 +1,6 @@
 local combos = require("poker/core/combos")
 local equity_table = require("poker/ai/data/preflop_equity")
+local util = require("poker/core/util")
 
 local preflop = {}
 
@@ -26,7 +27,7 @@ local KEY_STRIDE = 1000
 local MAX_CACHED_BANDS = 64
 
 local percentile = {}
-local band_cache, cached_bands = {}, 0
+local band_cache = util.memo(MAX_CACHED_BANDS)
 
 local function build_percentiles()
     local order = {}
@@ -57,7 +58,7 @@ function preflop.percentile(class)
 end
 
 function preflop.equity(class, opponents)
-    local column = math.min(math.max(opponents, 1), MAX_OPPONENTS)
+    local column = util.clamp(opponents, 1, MAX_OPPONENTS)
     return equity_table[class][column]
 end
 
@@ -98,7 +99,7 @@ local function priced(limit, profile, price_bb)
     end
     local shrink = 1 / (1 + (price_bb - FREE_PRICE_BB) / PRICE_SCALE_BB)
     local floor = FLOOR_BASE + FLOOR_SPAN * profile.call_down
-    return math.min(limit, math.max(floor, limit * shrink))
+    return util.clamp(limit * shrink, floor, limit)
 end
 
 local function call_limit(profile, t, position, raises, price_bb)
@@ -163,23 +164,13 @@ local function build_band(lo, hi)
 end
 
 local function quantize(fraction)
-    return math.floor(fraction * KEY_STEPS + 0.5)
+    return util.round(fraction * KEY_STEPS)
 end
 
 -- The returned array is shared by every caller, so it must be copied before any change.
 function preflop.combo_weights(lo, hi)
     local qlo, qhi = quantize(lo), quantize(hi)
-    local key = qlo * KEY_STRIDE + qhi
-    local hit = band_cache[key]
-    if hit then
-        return hit
-    end
-    if cached_bands >= MAX_CACHED_BANDS then
-        band_cache, cached_bands = {}, 0
-    end
-    band_cache[key] = build_band(qlo / KEY_STEPS, qhi / KEY_STEPS)
-    cached_bands = cached_bands + 1
-    return band_cache[key]
+    return band_cache.fetch(qlo * KEY_STRIDE + qhi, build_band, qlo / KEY_STEPS, qhi / KEY_STEPS)
 end
 
 build_percentiles()

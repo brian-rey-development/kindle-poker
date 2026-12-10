@@ -2,6 +2,7 @@ local bit = require("bit")
 local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 local evaluator = require("poker/core/evaluator")
+local util = require("poker/core/util")
 
 local strength = {}
 
@@ -23,7 +24,7 @@ local CACHE_SIZE = 4
 local INDEX_STRIDE = 2048
 
 local has_straight = {}
-local cache, cache_order = {}, {}
+local cache = util.memo(CACHE_SIZE)
 
 local function build_straight_table()
     for mask = 0, MASK_COUNT - 1 do
@@ -156,31 +157,16 @@ local function analyze(board, size)
     return { pct = percentiles(values), draw = draw }
 end
 
-local function remember(key, result)
-    cache[key] = result
-    cache_order[#cache_order + 1] = key
-    if #cache_order > CACHE_SIZE then
-        cache[table.remove(cache_order, 1)] = nil
-    end
-end
-
 -- The cached analysis of the first `size` cards of `board`, or nil when it has not been worked out yet.
 function strength.peek(board, size)
-    return cache[table.concat(board, ",", 1, size)]
+    return cache.peek(table.concat(board, ",", 1, size))
 end
 
 -- Made-hand percentile (1 is the nuts, false for a combo that holds a board card) and draw equity of every
 -- combo on the first `size` cards of `board` (all of it by default), cached across calls.
 function strength.for_board(board, size)
     size = size or #board
-    local key = table.concat(board, ",", 1, size)
-    local hit = cache[key]
-    if hit then
-        return hit
-    end
-    local result = analyze(board, size)
-    remember(key, result)
-    return result
+    return cache.fetch(table.concat(board, ",", 1, size), analyze, board, size)
 end
 
 -- Chance of completing a flush or straight draw by the river, without analysing the whole board.

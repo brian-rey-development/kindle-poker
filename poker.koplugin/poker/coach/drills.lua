@@ -2,6 +2,7 @@ local best_hand = require("poker/coach/drills/best_hand")
 local equity_guess = require("poker/coach/drills/equity_guess")
 local pot_odds = require("poker/coach/drills/pot_odds")
 local preflop_open = require("poker/coach/drills/preflop_open")
+local util = require("poker/core/util")
 
 local drills = {}
 
@@ -21,7 +22,7 @@ end
 function drills.generate(kind, rng)
     local drill_kind = KINDS[kind]
     if not drill_kind then
-        return nil, { code = "unknown_drill", detail = kind }
+        return util.fail("unknown_drill", kind)
     end
     return drill_kind.generate(rng)
 end
@@ -40,10 +41,10 @@ end
 function drills.check(drill, option_id, translate)
     local drill_kind = KINDS[drill.kind]
     if not drill_kind then
-        return nil, { code = "unknown_drill", detail = drill.kind }
+        return util.fail("unknown_drill", drill.kind)
     end
     if not has_option(drill, option_id) then
-        return nil, { code = "unknown_option", detail = option_id }
+        return util.fail("unknown_option", option_id)
     end
     return {
         correct = option_id == drill.answer,

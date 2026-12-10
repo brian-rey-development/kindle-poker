@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local intent = {}
 
 -- The only place a wish becomes an action, so every decision ends in something the engine accepts.
@@ -28,7 +30,7 @@ function intent.aggress(legal, total)
     if not range then
         return intent.shove(legal)
     end
-    local amount = math.min(range.max, math.max(range.min, math.floor(total + 0.5)))
+    local amount = util.clamp(util.round(total), range.min, range.max)
     if amount >= range.max then
         return { type = "all_in" }
     end

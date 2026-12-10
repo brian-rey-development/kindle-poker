@@ -3,6 +3,7 @@ local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local strength = require("poker/ai/strength")
+local util = require("poker/core/util")
 
 local ranges = {}
 
@@ -166,7 +167,7 @@ local function without_dead(weights, view)
     return out
 end
 
-local hand_memos = setmetatable({}, { __mode = "k" })
+local hand_memos = util.memo(nil, true)
 
 -- A hand is told apart by its first logged event, which every seat's view shares.
 -- Each profile id has its own memo because the weights depend on who the seat is read as.
@@ -175,18 +176,8 @@ local function memo_of(view, seat)
     if not token then
         return nil
     end
-    local by_profile = hand_memos[token]
-    if not by_profile then
-        by_profile = {}
-        hand_memos[token] = by_profile
-    end
-    local profile_id = view.seats[seat].profile_id or UNKNOWN_PROFILE
-    local memo = by_profile[profile_id]
-    if not memo then
-        memo = {}
-        by_profile[profile_id] = memo
-    end
-    return memo
+    local by_profile = hand_memos.fetch(token, util.memo)
+    return by_profile.fetch(view.seats[seat].profile_id or UNKNOWN_PROFILE, util.memo)
 end
 
 local function memo_key(seat, scan, board_size)
@@ -207,12 +198,12 @@ function ranges.estimate(view, seat, scan, limit)
     scan = scan or facts.scan(view)
     local memo = memo_of(view, seat)
     local key = memo_key(seat, scan, #view.board)
-    local weights = memo and memo[key]
+    local weights = memo and memo.peek(key)
     if not weights then
         local complete
         weights, complete = narrowed(view, seat, scan, limit)
         if memo and complete then
-            memo[key] = weights
+            memo.put(key, weights)
         end
     end
     return without_dead(weights, view)

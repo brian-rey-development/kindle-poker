@@ -3,6 +3,7 @@ local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local mood = require("poker/core/engine/mood")
 local reducer = require("poker/core/engine/reducer")
+local util = require("poker/core/util")
 
 local session = {}
 
@@ -13,31 +14,11 @@ local RNG_LABELS = { "deal", "bots", "coach" }
 local RNG_WORDS = 4
 local CLEAR = {}
 
-local function failure(code, detail)
-    return nil, { code = code, detail = detail }
-end
-
-local function deep_copy(value)
-    if type(value) ~= "table" then
-        return value
-    end
-    local out = {}
-    for k, v in pairs(value) do
-        out[k] = deep_copy(v)
-    end
-    return out
-end
-
 local function update(s, changes)
-    local out = {}
-    for k, v in pairs(s) do
-        out[k] = v
-    end
-    for k, v in pairs(changes) do
-        if v == CLEAR then
-            out[k] = nil
-        else
-            out[k] = v
+    local out = util.merge(s, changes)
+    for key, value in pairs(changes) do
+        if value == CLEAR then
+            out[key] = nil
         end
     end
     return out
@@ -90,7 +71,7 @@ local function build_seats(mode, roster)
     for _, info in ipairs(roster) do
         seats[info.seat] = {
             seat = info.seat,
-            info = deep_copy(info),
+            info = util.deep_copy(info),
             stack = mode.starting_stack,
             status = "active",
         }
@@ -99,10 +80,7 @@ local function build_seats(mode, roster)
 end
 
 local function store_rng(rngs, label, generator)
-    local out = {}
-    for k, v in pairs(rngs) do
-        out[k] = v
-    end
+    local out = util.copy(rngs)
     out[label] = generator:snapshot()
     return out
 end
@@ -118,7 +96,7 @@ end
 local function fresh_session(mode, roster, rngs, previous_button)
     return {
         version = VERSION,
-        mode = deep_copy(mode),
+        mode = util.deep_copy(mode),
         seats = build_seats(mode, roster),
         button = previous_button,
         hand_number = 0,
@@ -340,7 +318,7 @@ end
 -- the end of the game follow the whole field.
 function session.finish_hand(s, hand, opts)
     if not reducer.is_over(hand) then
-        return failure("hand_not_over")
+        return util.fail("hand_not_over")
     end
     local events, elsewhere = {}, opts and opts.elsewhere or 0
     local cooled = update(copy_stacks(s, hand), { moods = mood.after_hand(s.moods, hand) })
@@ -351,14 +329,14 @@ end
 
 function session.rebuy(s, seat)
     if s.over then
-        return failure("game_over")
+        return util.fail("game_over")
     end
     if not s.mode.rebuy then
-        return failure("rebuy_disabled")
+        return util.fail("rebuy_disabled")
     end
     local entry = s.seats[seat]
     if not entry or entry.status ~= "out" then
-        return failure("not_busted", seat)
+        return util.fail("not_busted", seat)
     end
     local amount = s.mode.starting_stack
     return update_seat(s, seat, { stack = amount, status = "active" }),
@@ -368,19 +346,19 @@ end
 function session.seat(s, seat_info, stack)
     local entry = s.seats[seat_info.seat]
     if not entry or entry.status ~= "open" then
-        return failure("seat_not_open", seat_info.seat)
+        return util.fail("seat_not_open", seat_info.seat)
     end
     if type(stack) ~= "number" or stack < 1 or stack ~= math.floor(stack) then
-        return failure("invalid_stack", stack)
+        return util.fail("invalid_stack", stack)
     end
-    local info = deep_copy(seat_info)
+    local info = util.deep_copy(seat_info)
     return update_seat(without_mood(s, seat_info.seat), seat_info.seat,
         { info = info, stack = stack, status = "active" }),
         { { type = "seated", seat = seat_info.seat, seat_info = info, stack = stack } }
 end
 
 function session.snapshot(s)
-    return deep_copy(s)
+    return util.deep_copy(s)
 end
 
 local function valid_rngs(rngs)
@@ -416,9 +394,9 @@ function session.restore(t)
         and type(t.seats) == "table" and #t.seats == t.mode.seats and valid_rngs(t.rngs)
         and valid_moods(t.moods)
     if not valid then
-        return failure("invalid_snapshot")
+        return util.fail("invalid_snapshot")
     end
-    local restored = deep_copy(t)
+    local restored = util.deep_copy(t)
     restored.moods = restored.moods or {}
     return restored
 end
