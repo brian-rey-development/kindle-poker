@@ -6,6 +6,7 @@ local SHARD_PREFIX = "history_"
 local SHARD_SIZE = 3
 local LEGACY_SHARD_SIZE = 10
 local RING_HANDS = 500
+local UNSYNCED = { sync = false }
 
 local History = {}
 History.__index = History
@@ -26,8 +27,8 @@ local function guarded_load(backend, name)
     end
 end
 
-local function guarded_save(backend, name, doc)
-    local ok, saved, err = pcall(backend.save, name, doc)
+local function guarded_save(backend, name, doc, options)
+    local ok, saved, err = pcall(backend.save, name, doc, options)
     if not ok then
         return nil, { code = "save_failed", detail = saved }
     end
@@ -105,7 +106,7 @@ function History:append(record)
     if self.all then
         self.all[#self.all + 1] = record
     end
-    return guarded_save(self.backend, SHARD_PREFIX .. index, { version = VERSION, records = self.tail })
+    return guarded_save(self.backend, SHARD_PREFIX .. index, { version = VERSION, records = self.tail }, UNSYNCED)
 end
 
 -- Oldest first. The full ring is read the first time a screen asks for it.

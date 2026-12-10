@@ -84,6 +84,17 @@ function TableApp:schedule_review()
     end)
 end
 
+-- A save takes a while on the device, so it waits until the hero action is on the screen.
+function TableApp:schedule_flush()
+    UIManager:tickAfterNext(function()
+        if not self.alive then return end
+        self:guarded(function()
+            self.source:flush()
+            self:warn_if_unsaved()
+        end)
+    end)
+end
+
 -- The advice takes a while to work out, so the turn is on the screen before it starts and only the coach
 -- zone is painted again when it is ready.
 function TableApp:schedule_advice(frame)
@@ -124,6 +135,7 @@ function TableApp:submit(action)
             return
         end
         self:show(frame, "batch")
+        self:schedule_flush()
     end)
 end
 
@@ -137,7 +149,7 @@ function TableApp:next_hand()
 end
 
 function TableApp:suspend_timer()
-    self:guarded(function() self.source:save() end)
+    self:guarded(function() self.source:flush() end)
     if not self.timer then return end
     UIManager:unschedule(self.timer)
     self.timer_waiting = true

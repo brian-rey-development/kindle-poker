@@ -64,7 +64,16 @@ function Run:entry()
 end
 
 function Run:save(career_state)
-    return self.game:commit(career_state, self:entry())
+    local ok, err = self.game:commit(career_state, self:entry())
+    if ok then self.unsaved = false end
+    return ok, err
+end
+
+function Run:flush()
+    if not self.unsaved then
+        return true
+    end
+    return self:save()
 end
 
 function Run:is_over()
@@ -186,15 +195,15 @@ function Run:settle()
     return self:save(updated)
 end
 
--- A hero action is saved at once, before the bots answer, so a kill cannot let the player redo it. Bot
--- turns replay from the seed, so only the end of a hand is written for them.
+-- A hero action is only marked here, so the screen can show it first. `flush` writes it before any bot
+-- answers, so a kill cannot let the player redo it. Bot turns replay from the seed.
 function Run:step(next_session, events, by_hero)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
         self:settle()
     elseif by_hero then
-        self:save()
+        self.unsaved = true
     end
     return events
 end
@@ -211,6 +220,7 @@ function Run:advance()
     if not session.current_hand(self.session) then
         return {}
     end
+    self:flush()
     local next_session, events = driver.advance(self.session, { clock = self.clock, budget_ms = self.budgets.bot_ms })
     return self:step(next_session, events)
 end

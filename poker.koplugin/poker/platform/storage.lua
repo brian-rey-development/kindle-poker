@@ -9,7 +9,7 @@ local storage = {}
 local DIRECTORY_NAME = "poker"
 local FILE_EXTENSION = ".lua"
 local TEMP_SUFFIX = ".tmp"
-local FORCE_FLUSH, DOFILE_READY = true, true
+local FORCE_FLUSH, DOFILE_READY, ORDERED = true, true, false
 local VALID_NAME = "^[%w_]+$"
 
 local function directory()
@@ -29,9 +29,9 @@ function storage.load(name)
     return data
 end
 
-local function write_temp(path, data)
+local function write_temp(path, data, sync)
     local temp = path .. TEMP_SUFFIX
-    local ok, err = util.writeToFile(dump(data, nil, true), temp, FORCE_FLUSH, DOFILE_READY)
+    local ok, err = util.writeToFile(dump(data, nil, ORDERED), temp, sync, DOFILE_READY)
     if not ok then return nil, { code = "write_failed", detail = err } end
     return temp
 end
@@ -64,12 +64,13 @@ function storage.remove(name)
     return true
 end
 
-function storage.save(name, data)
+-- `options.sync = false` skips the fsync, for files whose loss on a power cut costs little.
+function storage.save(name, data, options)
     local path = path_of(name)
     if not util.makePath(directory()) then
         return nil, { code = "directory_failed", detail = directory() }
     end
-    local temp, err = write_temp(path, data)
+    local temp, err = write_temp(path, data, not options or options.sync ~= false)
     if not temp then return nil, err end
     local renamed, rename_err = os.rename(temp, path)
     if not renamed then return nil, { code = "rename_failed", detail = rename_err } end

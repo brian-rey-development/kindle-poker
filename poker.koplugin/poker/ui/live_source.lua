@@ -81,8 +81,8 @@ function LiveSource:is_over()
     return self.run:is_over()
 end
 
-function LiveSource:save()
-    return self.run:save()
+function LiveSource:flush()
+    return self.run:flush()
 end
 
 function LiveSource:leave()

@@ -86,21 +86,48 @@ describe("resuming a table", function()
         assert.are.equal(g:career().seated.chips, info.chips)
     end)
 
-    it("writes once for each hero action and once when the bots end a hand, never for a bot action", function()
+    it("writes a hero action before the bots answer and when a hand ends, never for a bot action", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.policy(3, "mixed")
         run:advance()
-        local expected = backend.saves
         while not run:hand_finished() do
-            assert(run:human_act(policy.choose(run:legal())))
-            expected = expected + 1
-            assert.are.equal(expected, backend.saves)
             local before = backend.saves
-            run:advance()
-            assert.are.equal(run:hand_finished() and before + 1 or before, backend.saves)
-            expected = backend.saves
+            assert(run:human_act(policy.choose(run:legal())))
+            if run:hand_finished() then
+                assert.are.equal(before + 1, backend.saves)
+            else
+                assert.are.equal(before, backend.saves)
+                run:advance()
+                assert.are.equal(before + (run:hand_finished() and 2 or 1), backend.saves)
+            end
         end
+    end)
+
+    it("saves the hero action before any bot answers it", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        assert(run:human_act({ type = "all_in" }))
+        local actions_at_shove, first_write = #run.hand.log, nil
+        local save = backend.save
+        backend.save = function(name, data)
+            local ok = save(name, data)
+            first_write = first_write or memory_storage.copy_of(backend)
+            return ok
+        end
+        run:advance()
+        local resumed = assert(play_env.new_game(first_write):resume())
+        assert.are.equal(actions_at_shove, #resumed.hand.log)
+    end)
+
+    it("writes nothing on a flush when nothing changed", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        local before = backend.saves
+        assert.is_true(run:flush())
+        assert.are.equal(before, backend.saves)
     end)
 
     it("keeps a shove that was made before the bots acted, so a kill cannot undo it", function()
@@ -109,6 +136,7 @@ describe("resuming a table", function()
         run:advance()
         assert.is_true(run:hero_turn())
         assert(run:human_act({ type = "all_in" }))
+        assert(run:flush())
         local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
         assert.are.equal(0, resumed.hand.players[1].stack)
         assert.are.same(run.session, resumed.session)
