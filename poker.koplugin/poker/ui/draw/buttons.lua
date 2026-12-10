@@ -4,6 +4,7 @@ local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
+local core_util = require("poker/core/util")
 
 local buttons = {}
 
@@ -13,6 +14,8 @@ local TEXT_PAD = 8
 local GLYPH_BAR = 4
 local GLYPH_RATIO = 0.36
 local DISABLED_TEXT = ink.MID
+local PICTURE_GAP = 8
+local PICTURE_HALO = 3
 
 local function edge_ink(control)
     return control.disabled and ink.LIGHT or ink.BLACK
@@ -52,23 +55,67 @@ local function fitted(canvas, text, size, smaller, width, bold)
     return size
 end
 
+local function picture_of(canvas, control)
+    local id = control.action_icon
+    return id and canvas:has_image("action", id) and id or nil
+end
+
+-- The pictures have a white background, so a filled button frames them in white instead of leaving a hard square.
+local function draw_picture(canvas, l, control, id, box)
+    if is_filled(control) then
+        local halo = l.px(PICTURE_HALO)
+        canvas:round_fill({ x = box.x - halo, y = box.y - halo, w = box.w + 2 * halo, h = box.h + 2 * halo },
+            l.px(RADIUS), ink.WHITE)
+    end
+    canvas:image("action", id, box)
+end
+
+-- The picture and the label are centred as one. A button too narrow for both keeps only the label.
+local function draw_title(canvas, l, control, spec)
+    local id = picture_of(canvas, control)
+    local size, gap = l.px(metrics.ACTION_SIZE), l.px(PICTURE_GAP)
+    local width = canvas:measure(control.label, spec.size, true)
+    if not id or size + gap + width > spec.w then
+        canvas:text(control.label, spec)
+        return
+    end
+    local x = spec.x + geometry.centered(spec.w, size + gap + width)
+    local middle = spec.baseline - geometry.half(typeset.cap(spec.size))
+    draw_picture(canvas, l, control, id, { x = x, y = middle - geometry.half(size), w = size, h = size })
+    canvas:text(control.label, core_util.merge(spec, { x = x + size + gap, w = width, align = "left" }))
+end
+
+-- A picture is taller than the letters, so the title line makes room for it above the detail.
+local function draw_two_lines(canvas, l, control, title, detail_size)
+    local rect = control.rect
+    local row = picture_of(canvas, control) and l.px(metrics.ACTION_SIZE) or typeset.cap(title.size)
+    local block = row + l.px(metrics.LINE_GAP) + typeset.cap(detail_size)
+    local top = rect.y + geometry.centered(rect.h, block)
+    title.baseline = top + geometry.half(row + typeset.cap(title.size))
+    draw_title(canvas, l, control, title)
+    canvas:text(control.detail, { x = title.x, w = title.w, align = "center", ink = title.ink,
+        baseline = top + block, size = detail_size, bold = false })
+end
+
+-- Beside a picture the label may go down one more size before the picture is given up.
+local function title_size(canvas, l, control, size, width)
+    if not picture_of(canvas, control) then return fitted(canvas, control.label, size, l.text.m, width, true) end
+    local room = width - l.px(metrics.ACTION_SIZE + PICTURE_GAP)
+    local medium = fitted(canvas, control.label, size, l.text.m, room, true)
+    return fitted(canvas, control.label, medium, l.text.s, room, true)
+end
+
 local function draw_label(canvas, l, control, shade)
     local rect, pad = control.rect, l.px(TEXT_PAD)
     local label_size, detail_size = label_sizes(l, control)
-    local spec = { x = rect.x + pad, w = rect.w - 2 * pad, align = "center", ink = shade }
-    label_size = fitted(canvas, control.label, label_size, l.text.m, spec.w, true)
-    if control.detail then detail_size = fitted(canvas, control.detail, detail_size, l.text.s, spec.w, false) end
+    local x, w = rect.x + pad, rect.w - 2 * pad
+    local size = title_size(canvas, l, control, label_size, w)
+    local title = { x = x, w = w, align = "center", ink = shade, size = size, bold = true }
     if not control.detail then
-        canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
-            baseline = typeset.baseline_in(rect, label_size), size = label_size, bold = true })
-        return
+        title.baseline = typeset.baseline_in(rect, size)
+        return draw_title(canvas, l, control, title)
     end
-    local block = typeset.cap(label_size) + l.px(metrics.LINE_GAP) + typeset.cap(detail_size)
-    local top = rect.y + geometry.centered(rect.h, block)
-    canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
-        baseline = top + typeset.cap(label_size), size = label_size, bold = true })
-    canvas:text(control.detail, { x = spec.x, w = spec.w, align = "center", ink = shade,
-        baseline = top + block, size = detail_size, bold = false })
+    draw_two_lines(canvas, l, control, title, fitted(canvas, control.detail, detail_size, l.text.s, w, false))
 end
 
 -- The icon and the label are centred as one.

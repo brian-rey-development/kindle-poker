@@ -20,7 +20,8 @@ local function action_controls(l, model)
     local out = {}
     for index, button in ipairs(model.actions) do
         out[index] = { id = button.id, rect = cells[index], label = button.label, detail = button.detail,
-            style = style_of(button.primary), disabled = button.disabled, button = button }
+            style = style_of(button.primary), disabled = button.disabled, button = button,
+            action_icon = not button.disabled and button.id or nil }
     end
     return out
 end

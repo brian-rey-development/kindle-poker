@@ -6,9 +6,12 @@ local presenter = require("poker/ui/presenter")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
 local translator = require("support/demo/translator")
+local typeset = require("poker/ui/draw/typeset")
 
 local SETTINGS = { t = translator.new("es"), coach = true }
 local SCREEN = { width = 600, height = 800, dpi = 167 }
+-- The white edge a filled button puts around its icon.
+local ICON_FRAME = 3
 
 local function scene(frame_index)
     local frame = demo.frames()[frame_index]
@@ -36,6 +39,40 @@ describe("table painting", function()
         for _, text in ipairs(partial.texts) do
             assert.is_true(text.baseline >= zone.y, text.text)
         end
+    end)
+
+    it("draws an icon on every button the player can press, and none on a disabled one", function()
+        for index = 1, #demo.frames() do
+            local model = scene(index)
+            local canvas = paint(index)
+            local expected = {}
+            for _, button in ipairs(model.actions) do
+                if not button.disabled and canvas:has_image("action", button.id) then
+                    expected[#expected + 1] = button.id
+                end
+            end
+            local drawn = {}
+            for _, image in ipairs(canvas.images.action) do drawn[#drawn + 1] = image.id end
+            assert.are.same(expected, drawn)
+        end
+        assert.are.equal(3, #paint(1).images.action)
+    end)
+
+    it("keeps the icon of a two line button clear of the amount under it", function()
+        local canvas, l = paint(1)
+        local amount
+        for _, button in ipairs(scene(1).actions) do
+            if button.id == "call" then amount = button.detail end
+        end
+        local icon, below
+        for _, image in ipairs(canvas.images.action) do
+            if image.id == "call" then icon = image.box end
+        end
+        for _, text in ipairs(canvas.texts) do
+            if text.text == amount and text.baseline > icon.y then below = text end
+        end
+        local framed_bottom = icon.y + icon.h + l.px(ICON_FRAME)
+        assert.is_true(framed_bottom <= below.baseline - typeset.cap(below.size))
     end)
 
     it("puts a suit on every face up card", function()
