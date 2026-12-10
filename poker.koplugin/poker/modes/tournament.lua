@@ -25,7 +25,6 @@ local CHECKS = {
     { "seats", common.is_seat_count },
     { "starting_stack", common.is_positive },
     { "levels", is_ladder },
-    { "replace_busted", common.is_boolean },
 }
 
 -- The blind ladder comes from the caller, because the career owns the blind rules.

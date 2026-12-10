@@ -40,7 +40,7 @@ end
 -- Takes the tournament options and also hands_per_level, and fills in what the career would pass.
 function structure.tournament(opts)
     local given = opts or {}
-    local base = { seats = DEFAULT_SEATS, starting_stack = DEFAULT_STARTING_STACK, replace_busted = false }
+    local base = { seats = DEFAULT_SEATS, starting_stack = DEFAULT_STARTING_STACK }
     base.levels = structure.levels(given.hands_per_level or DEFAULT_HANDS_PER_LEVEL)
     local merged = util.merge(base, given)
     merged.hands_per_level = nil

@@ -69,7 +69,6 @@ describe("tables.build", function()
             assert.are.equal(venue.small_blind, level.small_blind)
             assert.are.equal(venue.big_blind, level.big_blind)
             assert.are.same(venue.rake, mode.rake)
-            assert.is_true(mode.replace_busted)
             assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
         end
     end)

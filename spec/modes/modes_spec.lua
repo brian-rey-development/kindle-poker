@@ -15,14 +15,12 @@ local function cash_with(changes)
 end
 
 describe("cash.config", function()
-    it("builds one level from the blinds and replaces busted bots unless told otherwise", function()
+    it("builds one level from the blinds", function()
         local mode = assert(cash_with({ starting_stack = 5000 }))
         assert.are.equal("cash", mode.kind)
         assert.are.equal(6, mode.seats)
         assert.are.equal(5000, mode.starting_stack)
         assert.are.same({ { small_blind = 25, big_blind = 50, ante = 0, hands = 0 } }, mode.levels)
-        assert.is_true(mode.replace_busted)
-        assert.is_false(assert(cash_with({ replace_busted = false })).replace_busted)
         assert.is_nil(mode.rake)
     end)
 
@@ -55,17 +53,10 @@ describe("cash.config", function()
 end)
 
 describe("tournament.config", function()
-    it("takes the blind ladder and the replacement rule from the caller", function()
-        local mode = assert(tournament.config({
-            seats = 6, starting_stack = 1500, levels = LADDER, replace_busted = false,
-        }))
+    it("takes the blind ladder from the caller", function()
+        local mode = assert(tournament.config({ seats = 6, starting_stack = 1500, levels = LADDER }))
         assert.are.equal("tournament", mode.kind)
         assert.are.equal(LADDER, mode.levels)
-        assert.is_false(mode.replace_busted)
-        local field = assert(tournament.config({
-            seats = 6, starting_stack = 1500, levels = LADDER, replace_busted = true,
-        }))
-        assert.is_true(field.replace_busted)
     end)
 
     it("rejects a missing or broken ladder and other bad options", function()
@@ -77,7 +68,6 @@ describe("tournament.config", function()
             { { seats = 6, starting_stack = 1500, levels = {} }, "levels" },
             { { seats = 6, starting_stack = 1500, levels = ladder_without_end }, "levels" },
             { { seats = 6, starting_stack = 1500, levels = { { big_blind = 20, ante = 0, hands = 0 } } }, "levels" },
-            { { seats = 6, starting_stack = 1500, levels = LADDER }, "replace_busted" },
         }
         for _, case in ipairs(cases) do
             local mode, err = tournament.config(case[1])

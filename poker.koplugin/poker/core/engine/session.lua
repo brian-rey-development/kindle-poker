@@ -233,10 +233,6 @@ local function copy_stacks(s, hand)
     return update(s, { seats = seats })
 end
 
-local function replaces_bot(s, seat)
-    return s.mode.replace_busted and seat ~= HUMAN_SEAT
-end
-
 local function without_mood(s, seat)
     local moods = {}
     for other, heat in pairs(s.moods) do
@@ -248,7 +244,7 @@ end
 local function eliminate(s, events, seat, placement)
     events[#events + 1] = { type = "eliminated", seat = seat, placement = placement }
     s = without_mood(s, seat)
-    if not replaces_bot(s, seat) then
+    if seat == HUMAN_SEAT then
         return update_seat(s, seat, { stack = 0, status = "out" })
     end
     events[#events + 1] = { type = "seat_opened", seat = seat }
@@ -292,8 +288,7 @@ local function sole_survivor(s)
 end
 
 local function last_standing(s, alive, elsewhere)
-    local ends_without_refills = kinds.is_tournament(s.mode) or not s.mode.replace_busted
-    return alive == 1 and elsewhere == 0 and ends_without_refills
+    return alive == 1 and elsewhere == 0 and kinds.is_tournament(s.mode)
 end
 
 local function game_result(s, placements, elsewhere)

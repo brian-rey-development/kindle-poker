@@ -92,7 +92,7 @@ end
 
 local function tournament_mode(venue, seats)
     return tournament.config({
-        seats = seats, starting_stack = venue.starting_stack, levels = blinds.ladder(venue), replace_busted = true,
+        seats = seats, starting_stack = venue.starting_stack, levels = blinds.ladder(venue),
     })
 end
 

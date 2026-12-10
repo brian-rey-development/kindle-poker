@@ -19,10 +19,6 @@ function common.is_seat_count(value)
     return util.is_count(value, state.MIN_PLAYERS) and value <= MAX_SEATS
 end
 
-function common.is_boolean(value)
-    return type(value) == "boolean"
-end
-
 function common.is_rake(value)
     if value == nil then
         return true
@@ -55,7 +51,6 @@ function common.build(kind, opts, checks)
         kind = kind,
         seats = opts.seats,
         starting_stack = opts.starting_stack,
-        replace_busted = opts.replace_busted,
     }
 end
 

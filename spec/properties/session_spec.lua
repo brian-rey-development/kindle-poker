@@ -1,6 +1,7 @@
 local cash = require("poker/modes/cash")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
+local kinds = require("poker/core/engine/kinds")
 local session = require("poker/core/engine/session")
 local sessions = require("support/sessions")
 local structure = require("support/structure")
@@ -17,7 +18,7 @@ local function random_mode(r)
     local level = gen.blind_level(r)
     return assert(cash.config({
         seats = seats, starting_stack = gen.int(r, 2, 120) * level.big_blind, small_blind = level.small_blind,
-        big_blind = level.big_blind, ante = level.ante, replace_busted = gen.chance(r, 60),
+        big_blind = level.big_blind, ante = level.ante,
         rake = gen.chance(r, 30) and { percent = gen.int(r, 1, 10), cap = gen.int(r, 1, 100) } or nil,
     }))
 end
@@ -39,7 +40,7 @@ local function advance(s, r)
         return reducer_step(s, r)
     end
     local seat = sessions.open_seat(s)
-    if seat then
+    if seat and not kinds.is_tournament(s.mode) then
         return assert(session.seat(s, sessions.bot(seat), s.mode.starting_stack))
     end
     local started, _, events = assert(session.start_hand(s))
@@ -96,7 +97,7 @@ describe("session properties", function()
             local expected = sessions.total_stacks(s)
             ctx.case = function()
                 return gen.inspect({ kind = mode.kind, seats = mode.seats, stack = mode.starting_stack,
-                    replace = mode.replace_busted, rake = mode.rake })
+                    rake = mode.rake })
             end
             for _ = 1, STEP_LIMIT do
                 local events, ended

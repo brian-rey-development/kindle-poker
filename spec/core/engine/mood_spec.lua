@@ -53,7 +53,7 @@ describe("seat moods", function()
     it("do not pass to the player who replaces a busted seat", function()
         local holes = { [1] = "6c 2d", [VICTIM] = "As Ad", [WINNER] = "Ks Kd" }
         local steps = { "1 fold", "2 all_in", "3 call" }
-        local played = moods.hand_of(new_session({ replace_busted = true }), holes, "Kh 3d 9s 4c 5h", steps)
+        local played = moods.hand_of(new_session(), holes, "Kh 3d 9s 4c 5h", steps)
         local after = moods.finish(played)
         assert.are.equal("open", after.seats[VICTIM].status)
         assert.are.equal(0, session.mood(after, VICTIM))

@@ -4,7 +4,7 @@ local util = require("poker/core/util")
 
 local cash = {}
 
-local DEFAULTS = { ante = 0, replace_busted = true }
+local DEFAULTS = { ante = 0 }
 
 local function small_blind_fits(small_blind, opts)
     return small_blind <= opts.big_blind
@@ -16,7 +16,6 @@ local CHECKS = {
     { "big_blind", common.is_positive },
     { "starting_stack", common.is_positive },
     { "ante", common.is_non_negative },
-    { "replace_busted", common.is_boolean },
     { "rake", common.is_rake },
     { "small_blind", small_blind_fits },
 }

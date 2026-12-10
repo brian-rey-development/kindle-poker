@@ -24,7 +24,6 @@ local function random_mode(seed)
         small_blind = 5,
         big_blind = 10,
         ante = seed % 3,
-        replace_busted = seed % 3 ~= 0,
         rake = seed % 5 == 0 and { percent = 5, cap = 20 } or nil,
     }))
 end

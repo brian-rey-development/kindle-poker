@@ -156,7 +156,6 @@ describe("tournament elimination", function()
 
     it("does not crown the last player at the table while others wait elsewhere, and opens their seats", function()
         local mode = assert(structure.tournament({ seats = 3, starting_stack = 1000 }))
-        mode.replace_busted = true
         local s = with_stacks(assert(session.new(mode, roster(3), 4)), { [1] = 2000, [2] = 300, [3] = 700 })
         local ready = played(s, { [1] = 2000, [2] = 300, [3] = 700 }, holes, { "1 all_in", "2 all_in", "3 all_in" })
         local finished, events = session.finish_hand(ready, session.current_hand(ready), { elsewhere = 4 })
