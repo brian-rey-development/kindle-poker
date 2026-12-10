@@ -97,30 +97,44 @@ local function paint_label(canvas, l, text, y, plot, room)
         align = "right", size = l.text.s, bold = true, baseline = util.baseline(top, line_h, l.text.s) })
 end
 
-local function paint_series(canvas, l, block, plot)
-    local series = block.series
-    local room = label_room(canvas, l, block)
-    local area = { x = plot.x, y = plot.y, w = plot.w - room, h = plot.h }
-    local low, high = bounds_of(series)
-    local thick, col_w = l.px(LINE_THICKNESS), l.px(COLUMN_WIDTH)
-    local usable = area.h - thick
-    local function y_of(value) return area.y + math.floor((high - value) / (high - low) * usable) end
-    local zero_h = math.max(metrics.MIN_STROKE, l.px(ZERO_LINE))
-    canvas:fill({ x = area.x, y = y_of(0) + math.floor(thick / 2) - 1, w = area.w, h = zero_h }, ink.MID)
+local function paint_curve(canvas, series, area, scale)
+    local thick, col_w = scale.thick, scale.col_w
     local columns = math.max(math.floor(area.w / col_w), MIN_COLUMNS)
-    local previous = y_of(series[1])
+    local previous = scale.y_of(series[1])
     for column = 0, columns - 1 do
-        local y = y_of(value_at(series, column / (columns - 1)))
+        local y = scale.y_of(value_at(series, column / (columns - 1)))
         local top, bottom = math.min(previous, y), math.max(previous, y)
         canvas:fill({ x = area.x + column * col_w, y = top, w = col_w, h = bottom - top + thick }, ink.BLACK)
         previous = y
     end
-    local top_y = y_of(extreme_of(series, function(a, b) return a > b end)) + math.floor(thick / 2)
-    local bottom_y = y_of(extreme_of(series, function(a, b) return a < b end)) + math.floor(thick / 2)
+end
+
+local function paint_extremes(canvas, l, block, plot, room, scale)
+    local half = math.floor(scale.thick / 2)
+    local top_y = scale.y_of(extreme_of(block.series, function(a, b) return a > b end)) + half
+    local bottom_y = scale.y_of(extreme_of(block.series, function(a, b) return a < b end)) + half
     paint_label(canvas, l, block.max_text, top_y, plot, room)
     if math.abs(bottom_y - top_y) >= util.line_height(l.text.s) then
         paint_label(canvas, l, block.min_text, bottom_y, plot, room)
     end
+end
+
+local function scale_of(l, series, area)
+    local low, high = bounds_of(series)
+    local thick = l.px(LINE_THICKNESS)
+    local usable = area.h - thick
+    return { thick = thick, col_w = l.px(COLUMN_WIDTH),
+        y_of = function(value) return area.y + math.floor((high - value) / (high - low) * usable) end }
+end
+
+local function paint_series(canvas, l, block, plot)
+    local room = label_room(canvas, l, block)
+    local area = { x = plot.x, y = plot.y, w = plot.w - room, h = plot.h }
+    local scale = scale_of(l, block.series, area)
+    local zero_h = math.max(metrics.MIN_STROKE, l.px(ZERO_LINE))
+    canvas:fill({ x = area.x, y = scale.y_of(0) + math.floor(scale.thick / 2) - 1, w = area.w, h = zero_h }, ink.MID)
+    paint_curve(canvas, block.series, area, scale)
+    paint_extremes(canvas, l, block, plot, room, scale)
 end
 
 function chart.paint(canvas, l, block, rect)

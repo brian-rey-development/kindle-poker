@@ -24,56 +24,54 @@ local function decode(spec, path, width, height)
     return ok and image or false
 end
 
-local function free_all(cache)
-    for _, image in pairs(cache) do
+local function path_of(source, id)
+    local name = file_of(source.spec, id)
+    return name and source.root .. name .. "." .. source.spec.ext
+end
+
+local function exists(source, id)
+    local path = path_of(source, id)
+    if not path then return false end
+    if source.present[path] == nil then
+        local file = io.open(path, "rb")
+        source.present[path] = file ~= nil
+        if file then file:close() end
+    end
+    return source.present[path]
+end
+
+local function image_for(source, path, width, height)
+    local key = path .. ":" .. width .. "x" .. height
+    if source.images[key] == nil then source.images[key] = decode(source.spec, path, width, height) end
+    return source.images[key]
+end
+
+local function blit(source, bb, id, box)
+    local spec = source.spec
+    local path = path_of(source, id)
+    local width, height = box.w, box.h
+    if spec.square then width, height = math.min(width, height), math.min(width, height) end
+    if not path or width < 1 or height < 1 then return false end
+    local image = image_for(source, path, width, height)
+    if not image then return false end
+    bb[spec.decoder.blit](bb, image, box.x, box.y, 0, 0, image:getWidth(), image:getHeight())
+    return true
+end
+
+local function clear(source)
+    for _, image in pairs(source.images) do
         if image then image:free() end
     end
+    source.images = {}
 end
 
 function assets.new(spec)
-    local root = PLUGIN_DIR .. "/" .. spec.dir
-    local cache, present = {}, {}
-    local instance = {}
-
-    local function path_of(id)
-        local name = file_of(spec, id)
-        return name and root .. name .. "." .. spec.ext
-    end
-
-    local function image_for(path, width, height)
-        local key = path .. ":" .. width .. "x" .. height
-        if cache[key] == nil then cache[key] = decode(spec, path, width, height) end
-        return cache[key]
-    end
-
-    function instance.exists(id)
-        local path = path_of(id)
-        if not path then return false end
-        if present[path] == nil then
-            local file = io.open(path, "rb")
-            present[path] = file ~= nil
-            if file then file:close() end
-        end
-        return present[path]
-    end
-
-    function instance.blit(bb, id, box)
-        local path = path_of(id)
-        local width, height = box.w, box.h
-        if spec.square then width, height = math.min(width, height), math.min(width, height) end
-        if not path or width < 1 or height < 1 then return false end
-        local image = image_for(path, width, height)
-        if not image then return false end
-        bb[spec.decoder.blit](bb, image, box.x, box.y, 0, 0, image:getWidth(), image:getHeight())
-        return true
-    end
-
-    function instance.clear()
-        free_all(cache)
-        cache = {}
-    end
-
-    return instance
+    local source = { spec = spec, root = PLUGIN_DIR .. "/" .. spec.dir, images = {}, present = {} }
+    return {
+        exists = function(id) return exists(source, id) end,
+        blit = function(bb, id, box) return blit(source, bb, id, box) end,
+        clear = function() clear(source) end,
+    }
 end
 
 return assets
