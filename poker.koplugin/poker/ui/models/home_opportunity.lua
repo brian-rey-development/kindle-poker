@@ -18,37 +18,36 @@ local function can_enter(career, venue)
     return career.bankroll >= venue.buy_in.min * TOURNAMENT_SHARE
 end
 
-local function resume_button(t, data)
+local function card(caption, title, left, right, action, go)
+    return { kind = "session", caption = caption, title = title, left = left, right = right, action = action, go = go }
+end
+
+local function venue_go(venue)
+    return common.go("venue", { venue_id = venue.id })
+end
+
+local function resume_card(t, data)
     local resume = data.resume
     if not resume then return nil end
-    return {
-        kind = "button", style = "filled", label = t("ui.home.resume", { venue = resume.venue_name }),
-        detail = t("ui.home.resume_detail", { hand = resume.hand_number, chips = common.money(resume.chips) }),
-        go = { effect = "resume" },
-    }
+    return card("current", resume.venue_name, t("ui.home.hand_line", { hand = resume.hand_number }),
+        t("ui.home.chips_line", { chips = common.money(resume.chips) }), t("ui.home.act.continue"),
+        { effect = "resume" })
 end
 
-local function stake_button(t, data)
+local function stake_card(t, data)
     if not staking.is_offered(data.career) then return nil end
-    return {
-        kind = "button", style = "filled", label = t("ui.home.stake_offer"), detail = t("ui.home.stake_offer_detail"),
-        go = common.go("stake"),
-    }
+    return card("next", t("ui.home.stake_offer"), t("ui.home.stake_offer_detail"), nil, t("ui.home.act.stake"),
+        common.go("stake"))
 end
 
-local function invited_button(t, data)
+local function invited_card(t, data)
     local by_venue = common.index_by(data.venues, "id")
     for _, event in ipairs(news.recent(data.career)) do
         local venue = event.type == "invited" and by_venue[event.venue_id]
         if venue and opportunity.is_unlocked(data.career, venue) and data.career.bankroll >= venue.buy_in.min then
-            return {
-                kind = "button", style = "filled", label = t("ui.home.opp.invited", { venue = venue.name }),
-                detail = t("ui.home.opp.invited_detail", {
-                    name = lines.full_name(data.by_id, event.character_id), stakes = common.stakes(venue),
-                    low = common.money(venue.buy_in.min),
-                }),
-                go = common.go("venue", { venue_id = venue.id }),
-            }
+            local name = lines.full_name(data.by_id, event.character_id)
+            return card("next", venue.name, t("ui.home.card.invited_by", { name = name }),
+                t("ui.home.card.stakes", { stakes = common.stakes(venue) }), t("ui.home.act.accept"), venue_go(venue))
         end
     end
     return nil
@@ -77,16 +76,12 @@ function opportunity.todays_tournament(data)
     return best
 end
 
-local function tournament_button(t, data)
+local function tournament_card(t, data)
     local venue = opportunity.todays_tournament(data)
     if not venue then return nil end
-    return {
-        kind = "button", style = "filled", label = t("ui.home.opp.enter", { venue = venue.name }),
-        detail = t("ui.home.tournament_field", {
-            amount = entry_amount(t, data.career, venue), players = common.players(venue.field),
-        }),
-        go = common.go("venue", { venue_id = venue.id }),
-    }
+    return card("next", venue.name, t("ui.home.card.today", { players = common.players(venue.field) }),
+        t("ui.home.card.entry", { amount = entry_amount(t, data.career, venue) }), t("ui.home.act.enter"),
+        venue_go(venue))
 end
 
 local function better_table(career, candidate, best)
@@ -125,24 +120,19 @@ function opportunity.next_tournament(data)
     return best
 end
 
-local function table_button(t, data)
+local function table_card(t, data)
     local venue = opportunity.best_table(data)
     if not venue then return nil end
-    return {
-        kind = "button", style = "filled", label = t("ui.home.sit", { venue = venue.name }),
-        detail = t("ui.home.sit_detail", {
-            stakes = common.stakes(venue), low = common.money(venue.buy_in.min), high = common.money(venue.buy_in.max),
-        }),
-        go = common.go("venue", { venue_id = venue.id }),
-    }
+    return card("next", venue.name, t("ui.home.card.stakes", { stakes = common.stakes(venue) }),
+        t("ui.home.card.buy_in", { low = common.money(venue.buy_in.min) }), t("ui.home.act.play"), venue_go(venue))
 end
 
 local PICKERS = {
-    { id = "resume", build = resume_button },
-    { id = "stake", build = stake_button },
-    { id = "invited", build = invited_button },
-    { id = "tournament", build = tournament_button },
-    { id = "table", build = table_button },
+    { id = "resume", build = resume_card },
+    { id = "stake", build = stake_card },
+    { id = "invited", build = invited_card },
+    { id = "tournament", build = tournament_card },
+    { id = "table", build = table_card },
 }
 
 function opportunity.pick(t, data)

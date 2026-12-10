@@ -58,12 +58,16 @@ end
 -- model is rebuilt whenever its data or state changes, so the model itself is the cache key.
 local measured = setmetatable({}, { __mode = "k" })
 
+local function dock_handler(page)
+    return blocks[page.dock.kind or "dock"]
+end
+
 local function measurements(canvas, l, page)
     local cached = measured[page]
     if cached and cached.layout == l then return cached end
     cached = {
         layout = l, items = measure_all(canvas, l, page),
-        dock_h = page.dock and blocks.dock.measure(canvas, l, page.dock, l.content_width) or 0,
+        dock_h = page.dock and dock_handler(page).measure(canvas, l, page.dock, l.content_width) or 0,
     }
     measured[page] = cached
     return cached
@@ -168,7 +172,9 @@ local function chrome_of(l, page, zone, labels, index, count)
     if page.back then
         local label = type(page.back) == "string" and page.back or nil
         local rect = { x = l.left - l.px(BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
+        if page.header then rect.x = l.left + l.content_width - rect.w + l.px(BACK_OVERHANG) end
         chrome.back = { id = "back", go = { back = true }, label = label, rect = rect }
+        chrome.title = page.header and page.header.title
         extra[#extra + 1] = chrome.back
     end
     if zone.pager then
@@ -188,7 +194,7 @@ function page_layout.arrange(canvas, l, page, index, labels)
     local pages, zone = split_pages(l, measure.items, page, measure.dock_h)
     local current = math.max(FIRST_PAGE, math.min(index or FIRST_PAGE, #pages))
     local placed = place(pages[current], zone.body, #pages == 1)
-    if zone.dock then placed[#placed + 1] = { block = page.dock, handler = blocks.dock, rect = zone.dock } end
+    if zone.dock then placed[#placed + 1] = { block = page.dock, handler = dock_handler(page), rect = zone.dock } end
     local chrome, extra = chrome_of(l, page, zone, labels, current, #pages)
     return { items = placed, controls = collect_controls(l, placed, extra), pages = #pages, index = current,
         chrome = chrome }

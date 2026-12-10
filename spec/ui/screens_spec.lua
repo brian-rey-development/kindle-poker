@@ -5,6 +5,7 @@ local page_layout = require("poker/ui/page_layout")
 local render = require("support/render")
 
 local MAX_TEXT_SIZES = 3
+local HOME_TEXT_SIZES = 4 -- the home mockup pairs a very large bankroll with a title, labels and body text
 local TRANSLATORS = { es = translator.new("es") }
 
 local function overlaps(a, b)
@@ -68,7 +69,8 @@ local function check_entry(entry, screen, t)
         check_texts(rendered, screen, label)
         check_controls(rendered, screen, label)
         check_items(rendered, screen, label)
-        assert.is_true(distinct_sizes(rendered) <= MAX_TEXT_SIZES, label .. " uses more than three type sizes")
+        local allowed = entry.screen == "home" and HOME_TEXT_SIZES or MAX_TEXT_SIZES
+        assert.is_true(distinct_sizes(rendered) <= allowed, label .. " uses more type sizes than allowed")
     end
 end
 

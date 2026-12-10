@@ -53,27 +53,26 @@ describe("home", function()
         return out
     end
 
-    it("opens with the stage, the bar to the next one and the bankroll, and keeps the exit header", function()
+    it("opens with the title, the bankroll and the stage bar, and keeps the exit header", function()
         local page = home.page(home.initial({}), load("home"), t)
-        assert.are.equal("Recreativo", page.blocks[1].text)
-        assert.are.equal("Te faltan USD 1.215,00 para Habitual local", page.blocks[3].note)
-        assert.are.equal("USD 785,00", blocks_of(page, "hero")[1].value)
+        assert.are.equal("CARRERA DE PÓKER", page.header.title)
         assert.are.equal("Salir", page.back)
-        assert.are.equal(6, #page.dock.items)
+        assert.are.equal("USD 785,00", blocks_of(page, "amount")[1].value)
+        assert.are.equal("39%", blocks_of(page, "segments")[1].value_text)
+        assert.are.equal(4, #page.dock.items)
     end)
 
-    it("offers the table in progress as the one filled button", function()
-        local buttons = blocks_of(home.page(home.initial({}), load("home"), t), "button")
-        assert.are.equal(1, #buttons)
-        assert.are.equal("Seguir en Central Club", buttons[1].label)
-        assert.are.equal("Mano 24 · USD 98,40 en fichas", buttons[1].detail)
-        assert.are.same({ effect = "resume" }, buttons[1].go)
+    it("offers the table in progress as the session card", function()
+        local card = blocks_of(home.page(home.initial({}), load("home"), t), "session")[1]
+        assert.are.equal("Central Club", card.title)
+        assert.are.equal("Mano 24", card.left)
+        assert.are.same({ effect = "resume" }, card.go)
     end)
 
-    it("keeps resting and the full list one tap away", function()
-        local rows = rows_of(load("home"))
-        assert.are.same({ effect = "rest" }, rows["Descansar un día"].go)
-        assert.are.same({ to = "home", args = { view = "venues" } }, rows["Ver todas las mesas"].go)
+    it("keeps resting and the venue list one tap away", function()
+        local pair = blocks_of(home.page(home.initial({}), load("home"), t), "button_row")[1]
+        assert.are.same({ effect = "rest" }, pair.buttons[2].go)
+        assert.are.same({ to = "home", args = { view = "venues" } }, pair.buttons[1].go)
     end)
 
     it("puts a pending stake offer first", function()
@@ -81,9 +80,9 @@ describe("home", function()
             d.resume = nil
             d.career.stake = { phase = "offered", backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
         end)
-        local button = blocks_of(home.page(home.initial({}), offered, t), "button")[1]
-        assert.are.equal("Te ofrecen una entrada", button.label)
-        assert.are.same({ to = "stake" }, button.go)
+        local card = blocks_of(home.page(home.initial({}), offered, t), "session")[1]
+        assert.are.equal("Te ofrecen una entrada", card.title)
+        assert.are.same({ to = "stake" }, card.go)
     end)
 
     it("lists every venue in the full list, with the reason when one is out of reach", function()
@@ -305,7 +304,7 @@ describe("stake offer", function()
         assert.are.equal("50%", values["Tu parte del premio"])
         assert.are.equal("Si ganás USD 1.000,00, te llevás USD 500,00 y Julián USD 500,00.", texts[6])
         assert.are.equal("Si no cobrás premio, no le debés nada.", texts[7])
-        assert.are.equal("Si la rechazás, la carrera termina.", texts[8])
+        assert.are.equal("Tu banca ya no alcanza para ninguna mesa. Si la rechazás, la carrera termina.", texts[8])
         assert.are.same({ effect = "decline_stake" }, page.footer[1].go)
         assert.are.same({ effect = "accept_stake" }, page.footer[2].go)
     end)
@@ -414,8 +413,9 @@ describe("stats", function()
         local page = stats.page({}, data, t)
         local values = {}
         for _, block in ipairs(blocks_of(page, "stat")) do values[block.label] = block.value end
-        assert.are.same({ ["bb/100"] = "+4,8", VPIP = "26%", PFR = "19%", ["Agresión"] = "2,4", WTSD = "27%",
-            ["Precisión"] = "71%" }, values)
+        for _, block in ipairs(blocks_of(page, "bar")) do values[block.label] = block.value_text end
+        assert.are.same({ ["USD por 100 manos"] = "+USD 55,12", VPIP = "26%", PFR = "19%", ["Agresión"] = "2,4",
+            WTSD = "27%", ["Precisión"] = "71%" }, values)
         data.metrics = { hands = 0 }
         assert.are.equal("-", blocks_of(stats.page({}, data, t), "stat")[1].value)
     end)
