@@ -9,8 +9,9 @@ local DYNAMIC_FAMILIES = {
     "hand.", "ui.action.", "ui.hand.verb.", "ui.hand_name.", "ui.history.about.", "ui.history.empty.",
     "ui.history.tab.", "ui.home.caption.", "ui.home.menu.", "ui.home.required_", "ui.home.row.need_",
     "ui.home.tab.", "ui.last.", "ui.replay.act.", "ui.replay.you.", "ui.settings.", "ui.stage.", "ui.stats.label.",
-    "ui.stats.note.", "ui.stats.usual.", "ui.street.", "ui.table.position.", "ui.train.about.", "ui.train.kind.",
-    "ui.train.kind_inline.", "ui.venue.need_", "ui.verdict.", "ui.weekday.", "ui.welcome.",
+    "ui.stats.note.", "ui.stats.usual.", "ui.street.", "ui.table.position.", "ui.academy.about.",
+    "ui.academy.action.", "ui.academy.family.", "ui.academy.hand.", "ui.academy.mistake.", "ui.academy.module.",
+    "ui.academy.module_about.", "ui.academy.suit.", "ui.venue.need_", "ui.verdict.", "ui.weekday.", "ui.welcome.",
 }
 
 local function read(path)

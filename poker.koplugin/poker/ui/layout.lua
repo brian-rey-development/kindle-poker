@@ -11,6 +11,7 @@ local CARD_SIZES = {
     hero = { w = 92, h = 126, rank = 58, suit = 62, pad = 9, gap = 10 },
     board = { w = 80, h = 108, rank = 46, suit = 54, pad = 8, gap = CARD_GAP },
     mini = { w = 38, h = 52, rank = 22, suit = 20, pad = 4, gap = 4 },
+    puzzle = { w = 72, h = 96, rank = 40, suit = 46, pad = 7, gap = CARD_GAP },
 }
 local CARD_BORDER = 2.5
 local MIN_BORDER = 2
@@ -80,7 +81,7 @@ function layout.card_metrics(scale)
         out[kind] = {
             w = layout.scaled(size.w, scale), h = layout.scaled(size.h, scale),
             rank = layout.scaled(size.rank, scale), suit = layout.scaled(size.suit, scale),
-            pad = layout.scaled(size.pad, scale),
+            pad = layout.scaled(size.pad, scale), gap = layout.scaled(size.gap, scale),
             border = math.max(MIN_BORDER, layout.scaled(CARD_BORDER, scale)),
             radius = layout.scaled(size.w * CARD_RADIUS_RATIO, scale),
         }

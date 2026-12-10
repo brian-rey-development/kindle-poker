@@ -10,14 +10,15 @@ local ALLOWED = {
     ai = { "core" },
     stats = { "core" },
     coach = { "core", "ai" },
+    academy = { "core", "coach" },
     career = { "core", "modes", "ai", "stats" },
-    play = { "core", "modes", "ai", "coach", "stats", "career" },
+    play = { "core", "modes", "ai", "coach", "stats", "career", "academy" },
     i18n = { "i18n" },
     platform = { "i18n" },
-    ui = { "core", "ai", "coach", "stats", "career", "play", "platform", "i18n" },
+    ui = { "academy", "core", "ai", "coach", "stats", "career", "play", "platform", "i18n" },
     [MAIN] = { "i18n", "platform", "ui" },
-    [TOOLS] = { "core", "modes", "ai", "coach", "stats", "career", "play", "i18n", "ui" },
-    [SUPPORT] = { "core", "modes", "ai", "coach", "stats", "career", "play", "i18n", "ui" },
+    [TOOLS] = { "academy", "core", "modes", "ai", "coach", "stats", "career", "play", "i18n", "ui" },
+    [SUPPORT] = { "academy", "core", "modes", "ai", "coach", "stats", "career", "play", "i18n", "ui" },
 }
 local MODULE_EXCEPTIONS = { i18n = { ["poker/core/util"] = true } }
 local UI_SUBLAYERS = {

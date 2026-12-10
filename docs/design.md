@@ -183,7 +183,7 @@ Las estadísticas se calculan a partir del historial e incluyen manos jugadas, V
 
 `platform/storage.lua` usa `LuaSettings` de KOReader y escribe en `koreader/settings/poker/`, con un archivo para la configuración, otro para la sesión en curso y otro para el historial. La sesión se guarda después de cada acción, porque el Kindle se duerme sin avisar. El estado guardado incluye la semilla y la posición del generador, así que al volver la mano sigue exactamente igual. Cada archivo lleva un número de versión para poder migrar formatos.
 
-## Carrera, personajes y entrenamiento
+## Carrera, personajes y academia
 
 ### Carrera
 
@@ -207,9 +207,13 @@ Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo,
 
 Hay 100 personajes, cada uno con nombre, apodo, edad, de dónde viene, una biografía de dos líneas y una forma de jugar. Su forma de jugar es un perfil base con ajustes propios, así que dos agresivos no juegan igual. Cada personaje frecuenta ciertos lugares según su banca, y te lo cruzás ahí. La primera vez que te sentás con uno queda desbloqueado en la librería, con tu récord contra él.
 
-### Entrenamiento
+### Academia
 
-Son ejercicios cortos fuera de la mesa, con cuatro tipos. Decidir si pagar según las pot odds, elegir qué manos abrir desde cada posición, reconocer qué mano gana y estimar la equity de una mano. Cada respuesta muestra el número correcto y la cuenta que lo explica.
+Enseña desde cero a alguien que nunca jugó. Cada ejercicio dibuja la situación completa, con las cartas y la mesa, y la respuesta se da tocando una opción, unas cartas o un asiento. Al responder se marcan las cartas correctas y se explica el error. Se puede reintentar o ver la solución, y el ejercicio cuenta una sola vez, en el primer intento.
+
+Los ejercicios vienen generados desde la Mac en `poker/academy/data/`. Tres habilidades se generan en el Kindle con los drills del entrenador (pot odds, apertura preflop y equity). Cada habilidad tiene un rating que sube o baja según el nivel del ejercicio y decide el nivel del siguiente. Un ejercicio fallado vuelve al día siguiente, y cada vez que se resuelve tarda más en volver (3 y 7 días) hasta salir de la cola. Los módulos son lecciones en orden, y al leerlas todas se abre un examen de 10 ejercicios que se aprueba con el 80%.
+
+El detalle del formato de datos está en `docs/specs/2026-12-10-academy-design.md`.
 
 ## Interfaz
 

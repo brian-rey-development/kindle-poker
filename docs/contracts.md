@@ -346,11 +346,12 @@ game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
 game:summary()               --> CareerSummary
 game:records() / game:record(id) / game:observed(character_id) / game:toggle_bookmark(id)
 game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
-game:drill_progress() / game:note_drill(kind, correct) / game:hall_entries() / game:new_career()
+game:hall_entries() / game:new_career()
+game:academy_progress() / game:save_academy(progress)
 run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_review) / run:advice()
 ```
 
-`play/game.lua` es la fachada y reparte el trabajo: `play/settings.lua` guarda preferencias y drills, `play/hand_history.lua` el historial y las marcas, `play/hall.lua` el salón de la fama y `play/store.lua` lee y valida los archivos. La forma de la carrera la valida `career/state.valid`. Los métodos que guardan devuelven `true` o `nil, err`.
+`play/game.lua` es la fachada y reparte el trabajo: `play/settings.lua` guarda preferencias y drills, `play/hand_history.lua` el historial y las marcas, `play/hall.lua` el salón de la fama, `play/academy_record.lua` el progreso de la academia y `play/store.lua` lee y valida los archivos. La forma de la carrera la valida `career/state.valid`. Los métodos que guardan devuelven `true` o `nil, err`.
 
 Archivos con `version = 1`, salvo `career` con `version = 2`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto. Una carrera que no se puede leer se copia a `career_bad` antes de empezar otra.
 
@@ -361,8 +362,29 @@ Archivos con `version = 1`, salvo `career` con `version = 2`. Una versión desco
 | `hall` | salón de la fama, hasta 50 carreras |
 | `settings` | preferencias (entrenador, pausa, montos, bienvenida e idioma), progreso de los drills y carreras iniciadas |
 | `bookmarks` | ids de las manos marcadas, hasta 200 |
+| `academy` | rating por habilidad, lugar en cada nivel, cola de repaso, causas de error, lecciones leídas y exámenes. Se lee la primera vez que se abre la academia, y si no existe se arma con el progreso de los drills |
 
 El dinero va primero. Al terminar una mano `Run:settle` guarda la banca y la mesa juntas, y recién después corren la revisión del entrenador y el historial. El entrenador en vivo y la revisión leen la mano con `view.for_seat` sin roster, así que `ranges.estimate` usa `profiles.for_seat(nil)` y nunca el perfil oculto del rival.
+
+## academy/
+
+Lua puro, solo depende de `core` y `coach`. El formato de los datos está en `docs/specs/2026-12-10-academy-design.md`.
+
+```lua
+dataset.new(load?)                  --> Dataset   por defecto lee poker/academy/data/ y solo deja en memoria el nivel en uso
+data:families() / data:level(family, n) / data:find(id)
+data:modules() / data:module("01") / data:lesson("01", n)
+grade.check(step, answer)           --> { correct, mistake?, why? }
+grade.solution(step, picked)        --> { cards = set, seats = set }
+progress.answer(state, result)      --> state nuevo, cambio de rating
+progress.due(state, today)          --> ids para repasar
+live.exercise(family, rng, t)       --> un ejercicio con la forma del dataset
+schema.exercise(e, family, level)   --> lista de problemas, vacía si está bien
+```
+
+`schema` corre desde las specs sobre todos los datos, así que el plugin confía en lo que lee.
+
+Un archivo de datos que no existe se lee como vacío. Uno roto lanza error, para que el repaso no lo tome por ejercicios borrados.
 
 ## ui/
 

@@ -63,6 +63,7 @@ function Navigator:pop()
     if #self.stack <= 1 then return "exit" end
     self.stack[#self.stack] = nil
     self.cached = nil
+    if self:frame().screen.refresh_on_return then self:reload() end
     return "screen"
 end
 
@@ -105,17 +106,19 @@ function Navigator:effect(outcome)
     return self:apply(result)
 end
 
-local function settled(opened)
-    return opened and "screen" or "state"
+-- A screen that cannot open often means the one on show is out of date, so it is read again.
+local function settled(self, opened)
+    if opened then return "screen" end
+    return self:reload()
 end
 
 function Navigator:apply(outcome)
     if outcome.back then return self:pop() end
     if outcome.exit then return "exit", outcome.result end
     if outcome.effect then return self:effect(outcome) end
-    if outcome.replace then return settled(self:replace(outcome.replace, outcome.args)) end
-    if outcome.reset then return settled(self:reset(outcome.reset, outcome.args)) end
-    return settled(self:push(outcome.to, outcome.args))
+    if outcome.replace then return settled(self, self:replace(outcome.replace, outcome.args)) end
+    if outcome.reset then return settled(self, self:reset(outcome.reset, outcome.args)) end
+    return settled(self, self:push(outcome.to, outcome.args))
 end
 
 function Navigator:press(control)

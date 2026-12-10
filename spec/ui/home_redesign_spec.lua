@@ -76,10 +76,10 @@ describe("home as a career dashboard", function()
         assert.are.equal("tab_bar", dock.kind)
         local labels = {}
         for index, item in ipairs(dock.items) do labels[index] = item.label end
-        assert.are.same({ "Carrera", "Jugadores", "Entrenar", "Más" }, labels)
+        assert.are.same({ "Carrera", "Jugadores", "Academia", "Más" }, labels)
         assert.is_true(dock.items[1].selected)
         assert.are.same({ to = "library" }, dock.items[2].go)
-        assert.are.same({ to = "training" }, dock.items[3].go)
+        assert.are.same({ to = "academy" }, dock.items[3].go)
         local more = home.page(home.initial({ view = "more" }), data_with(), t)
         local titles = {}
         for _, row in ipairs(blocks_of(more, "chevron_row")) do titles[#titles + 1] = row.title end

@@ -1,4 +1,5 @@
 local demo_career = require("support/demo/career")
+local academy_scenes = require("support/academy_scenes")
 local common = require("poker/ui/models/common")
 local demo_gateway = require("support/demo/gateway")
 local payouts = require("poker/career/payouts")
@@ -23,12 +24,6 @@ end
 
 local function load(screen, args, change)
     return demo_gateway.new().load(screen, args, change)
-end
-
-local function pressed(id)
-    return function(model, state, data)
-        return (model.press(state, data, id))
-    end
 end
 
 local function with_bankroll(data, bankroll)
@@ -130,18 +125,6 @@ local function access_variants()
     }
 end
 
-local function training_variants()
-    local pot_odds = load("drill", { kind = "pot_odds" })
-    local best_hand = load("drill", { kind = "best_hand" })
-    return {
-        scene("training", "training", load("training")),
-        scene("drill_question", "drill", pot_odds, { kind = "pot_odds" }),
-        scene("drill_feedback", "drill", pot_odds, { kind = "pot_odds" }, pressed("opt:fold")),
-        scene("drill_best_hand", "drill", best_hand, { kind = "best_hand" }),
-        scene("drill_best_hand_feedback", "drill", best_hand, { kind = "best_hand" }, pressed("opt:a")),
-    }
-end
-
 local function history_variants()
     local streets = {}
     for index = 1, 4 do
@@ -212,8 +195,8 @@ end
 function gallery.scenes(source)
     return built_from(source, function()
         local groups = {
-            home_variants(), venue_variants(), access_variants(), training_variants(), history_variants(),
-            empty_variants(), career_variants(), { primitives.scene() },
+            home_variants(), venue_variants(), access_variants(), history_variants(), empty_variants(),
+            career_variants(), academy_scenes.scenes(), { primitives.scene() },
         }
         return common.append({}, unpack(groups))
     end)

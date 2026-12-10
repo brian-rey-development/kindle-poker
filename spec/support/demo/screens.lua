@@ -1,8 +1,8 @@
 local controls = require("poker/ui/controls")
-local drills = require("poker/coach/drills")
 local demo_frames = require("support/demo/frames")
 local gallery = require("support/gallery")
 local interaction = require("poker/ui/interaction")
+local live = require("poker/academy/live")
 local table_layout = require("poker/ui/table_layout")
 local play_env = require("support/play_env")
 local presenter = require("poker/ui/presenter")
@@ -14,7 +14,8 @@ local ui_env = require("support/ui_env")
 local screens = {}
 
 local HUB_PAGES = {
-    "home", "session_end", "career_over", "hall", "training", "stats", "history", "settings", "library",
+    "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "history", "settings",
+    "library",
 }
 local LIVE_HANDS = 6
 local STREETS = 4
@@ -26,7 +27,8 @@ local STAKE_BACKER = "ch_001"
 local NON_TEXT = {
     id = true, kind = true, style = true, align = true, size = true, ink = true, icon = true, illustration = true,
     portrait = true, character_id = true, venue_id = true, to = true, reset = true, effect = true, view = true,
-    key = true, label_key = true, glyph = true, type = true, state = true, status = true,
+    key = true, label_key = true, glyph = true, type = true, state = true, status = true, mode = true,
+    family = true, module = true, mark = true, stage = true,
 }
 -- A block's own id fields and the engine events a table model carries along.
 local NON_TEXT_OF_KIND = { session = { caption = true } }
@@ -88,14 +90,17 @@ local function replay_pages(env, api, game, out)
     end
 end
 
-local function drill_pages(env, api, out)
-    for _, kind in ipairs(drills.KINDS) do
-        local nav = env.navigator(api, "drill", { kind = kind })
-        add(out, "drill " .. kind, nav:page())
-        for _, option in ipairs(nav:frame().data.drill.options) do
-            local answered = env.navigator(api, "drill", { kind = kind })
+local function live_pages(env, api, out)
+    for _, family in ipairs(live.FAMILIES) do
+        local args = { mode = "skill", family = family }
+        local nav = env.navigator(api, "puzzle", args)
+        add(out, family, nav:page())
+        for _, option in ipairs(nav:frame().data.exercise.steps[1].options) do
+            local answered = env.navigator(api, "puzzle", { mode = "skill", family = family })
             answered:press({ id = "opt:" .. option.id })
-            add(out, "drill " .. kind .. " answered " .. option.id, answered:page())
+            add(out, family .. " answered " .. option.id, answered:page())
+            answered:press({ id = "solve" })
+            add(out, family .. " solved " .. option.id, answered:page())
         end
     end
 end
@@ -141,7 +146,7 @@ function screens.collect(env)
     local game = ui_env.played_game(LIVE_HANDS)
     local api = hub_pages(env, game, out)
     replay_pages(env, api, game, out)
-    drill_pages(env, api, out)
+    live_pages(env, api, out)
     add(out, "stake", env.page(env.gateway(play_env.new_game(play_env.offered_backend(STAKE_BACKER))), "stake"))
     gallery_pages(env, out)
     table_pages(env, out)

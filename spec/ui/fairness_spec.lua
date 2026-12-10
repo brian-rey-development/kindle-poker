@@ -156,7 +156,10 @@ for _, lang in ipairs(LANGUAGES) do
         it("keeps every other hub page free of them too, hand by hand through a reviewed hand", function()
             local game = ui_env.played_game(HANDS)
             local api = env.gateway(game)
-            local pages = { "home", "session_end", "career_over", "hall", "training", "stats", "history", "settings" }
+            local pages = {
+                "home", "session_end", "career_over", "hall", "academy", "practice", "profile", "stats", "history",
+                "settings",
+            }
             for _, name in ipairs(pages) do
                 assert.are.same({}, leaks_in(env.page(api, name), PAGE_KEYS), name)
             end

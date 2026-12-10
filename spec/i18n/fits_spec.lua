@@ -25,11 +25,11 @@ local HAND_PARAMS = {
 }
 
 -- These limits live as locals in the draw and model files: COACH_TEXT_LINES in ui/draw/status.lua, EXPLAIN_LINES
--- in ui/models/hand.lua and ui/models/drill.lua, and PROMPT_LINES in ui/models/drill.lua.
+-- in ui/models/hand.lua, and ASK_LINES and TEXT_LINES in ui/models/puzzle.lua.
 local COACH_BOX = { lines = 2, size = "s", bold = false, kind = "coach" }
 local REVIEW_BOX = { lines = 4, size = "m", bold = false, kind = "page" }
 local DRILL_PROMPT = { lines = 4, size = "m", bold = true, kind = "page" }
-local DRILL_EXPLAIN = { lines = 7, size = "m", bold = false, kind = "page" }
+local DRILL_EXPLAIN = { lines = 8, size = "m", bold = false, kind = "page" }
 local BUTTON_LABEL = { lines = 1, size = "l", bold = true, kind = "page" }
 
 local function box_of(key)

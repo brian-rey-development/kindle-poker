@@ -1,6 +1,5 @@
 local pages = require("support/pages")
 local stats = require("poker/ui/models/stats")
-local training = require("poker/ui/models/training")
 local translator = require("support/demo/translator")
 
 local t = translator.new("es")
@@ -86,52 +85,5 @@ describe("stats as three questions", function()
         local headers = {}
         for _, block in ipairs(blocks_of(page, "text")) do headers[#headers + 1] = block.text end
         assert.are.same({ "¿Estoy ganando?", "¿Cómo juego?" }, headers)
-    end)
-end)
-
-describe("training as a program", function()
-    local function progress_of(entries)
-        return { progress = entries }
-    end
-
-    it("points the first untried drill to next", function()
-        assert.are.equal("pot_odds", training.next_kind({}))
-        assert.are.equal("preflop_open", training.next_kind({ pot_odds = { done = 12, correct = 9 } }))
-    end)
-
-    it("points to the least accurate drill once every drill was tried", function()
-        local all = {
-            pot_odds = { done = 10, correct = 9 }, preflop_open = { done = 4, correct = 1 },
-            best_hand = { done = 5, correct = 4 }, equity_guess = { done = 2, correct = 1 },
-        }
-        assert.are.equal("preflop_open", training.next_kind(all))
-    end)
-
-    it("shows completed over attempts and the accuracy as a badge on each drill", function()
-        local rows = blocks_of(training.page({}, load("training"), t), "chevron_row")
-        assert.are.equal(4, #rows)
-        assert.are.equal("Pot odds", rows[1].title)
-        assert.are.equal("9/12", rows[1].value)
-        assert.are.equal("75%", rows[1].badge)
-    end)
-
-    it("marks a drill never tried as such, with no badge", function()
-        local rows = blocks_of(training.page({}, load("training"), t), "chevron_row")
-        assert.are.equal("Sin empezar", rows[2].value)
-        assert.is_nil(rows[2].badge)
-    end)
-
-    it("sends each drill row to its own exercise", function()
-        local rows = blocks_of(training.page({}, load("training"), t), "chevron_row")
-        assert.are.same({ to = "drill", args = { kind = "equity_guess" } }, rows[4].go)
-    end)
-
-    it("puts a filled Seguir button first, aimed at the next unfinished drill", function()
-        local page = training.page({}, progress_of({ pot_odds = { done = 12, correct = 9 } }), t)
-        local follow = blocks_of(page, "button")[1]
-        assert.are.equal("Seguir", follow.label)
-        assert.are.equal("filled", follow.style)
-        assert.are.equal("Sigue abrir según la posición", follow.detail)
-        assert.are.same({ to = "drill", args = { kind = "preflop_open" } }, follow.go)
     end)
 end)

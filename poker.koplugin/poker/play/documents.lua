@@ -1,3 +1,4 @@
+local academy_file = require("poker/play/academy_file")
 local state = require("poker/career/state")
 local util = require("poker/core/util")
 local venues = require("poker/career/venues")
@@ -7,9 +8,11 @@ local documents = {}
 local is_count = util.is_count
 
 documents.CAREER, documents.HALL, documents.SETTINGS, documents.BOOKMARKS = "career", "hall", "settings", "bookmarks"
+documents.ACADEMY = "academy"
 
 local VERSIONS = {
     [documents.CAREER] = state.VERSION, [documents.HALL] = 1, [documents.SETTINGS] = 1, [documents.BOOKMARKS] = 1,
+    [documents.ACADEMY] = 1,
 }
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
 local CHOICES = { amounts = { money = true, chips = true }, language = { auto = true, es = true, en = true } }
@@ -112,6 +115,7 @@ local READERS = {
     end,
     [documents.SETTINGS] = clean_settings,
     [documents.BOOKMARKS] = clean_bookmarks,
+    [documents.ACADEMY] = academy_file.clean,
 }
 
 function documents.empty_settings()

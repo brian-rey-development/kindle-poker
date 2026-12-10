@@ -30,11 +30,6 @@ local function character_by_id(id)
     return demo_career.character_map()[id]
 end
 
-local function drill_data(args)
-    local drill = demo_records.drill(args.kind)
-    return { drill = drill, check = demo_records.check(drill) }
-end
-
 local function characters_index()
     return demo_career.character_map()
 end
@@ -88,8 +83,6 @@ local function library_loaders()
             return { character = character, record = demo_career.career().met[character.id],
                 observed = demo_career.observed() }
         end,
-        training = function() return { progress = { pot_odds = { done = 12, correct = 9 } } } end,
-        drill = drill_data,
     }
 end
 
@@ -123,9 +116,6 @@ local function effects(state)
         accept_stake = function() return { reset = "home" } end,
         decline_stake = function() return { reset = "career_over" } end,
         new_career = function() return { reset = "home" } end,
-        next_drill = function(outcome)
-            return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
-        end,
         set_preference = function(outcome) state.preferences[outcome.key] = outcome.value end,
         set_language = function(outcome) state.preferences.language = outcome.value end,
     }

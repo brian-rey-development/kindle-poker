@@ -6,7 +6,9 @@ random_play.install_evaluator()
 
 local SCREENS = {
     { "home" }, { "venue", { venue_id = ladder.HOME } }, { "career_over" }, { "hall" }, { "library" },
-    { "training" }, { "drill", { kind = "pot_odds" } }, { "stats" }, { "history" }, { "settings" },
+    { "academy" }, { "practice" }, { "profile" }, { "module", { module = "01" } },
+    { "lesson", { module = "01", number = 1 } }, { "puzzle", { mode = "skill", family = "pot_odds" } },
+    { "stats" }, { "history" }, { "settings" },
 }
 local HANDS = 8
 
@@ -27,7 +29,7 @@ describe("the gateway over a real game", function()
             { __index = real })
         local env = ui_env.for_language("en")
         local lean = require("poker/ui/gateway").new({
-            game = game, library = counting, venues = env.venues, drills = require("poker/coach/drills"),
+            game = game, library = counting, venues = env.venues,
             metrics = require("poker/stats/metrics"), t = env.t, language = "en",
         })
         for _, name in ipairs({ "home", "session_end", "hall", "career_over" }) do

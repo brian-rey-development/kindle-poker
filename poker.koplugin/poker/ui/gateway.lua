@@ -1,3 +1,4 @@
+local academy = require("poker/ui/gateway/academy")
 local career_views = require("poker/ui/gateway/career_views")
 local characters = require("poker/ui/gateway/characters")
 local effects = require("poker/ui/gateway/effects")
@@ -40,15 +41,6 @@ local function stake_data(deps)
     if not (offer and staking.is_offered(deps.game:career())) then return util.fail("no_stake") end
     return career_views.stake({ stake = offer, venue = deps.venues.get(offer.venue_id, deps.language),
         by_id = characters.by_id(deps.library, deps.language) })
-end
-
-local function drill_data(deps, args)
-    local drill = deps.drills.generate(args.kind, deps.new_rng())
-    return { drill = drill, check = function(option_id)
-        local result = deps.drills.check(drill, option_id, deps.t)
-        if result then deps.game:note_drill(drill.kind, result.correct) end
-        return result
-    end }
 end
 
 local function welcome_data(deps)
@@ -104,8 +96,6 @@ local function library_loaders(deps)
             game:release_history()
             return data
         end,
-        training = function() return { progress = game:drill_progress() } end,
-        drill = function(args) return drill_data(deps, args) end,
     }
 end
 
@@ -145,7 +135,7 @@ end
 local function loaders(deps)
     local out = {}
     for _, group in ipairs({ career_loaders(deps), ending_loaders(deps), library_loaders(deps),
-        history_loaders(deps) }) do
+        history_loaders(deps), academy.loaders(deps) }) do
         out = util.merge(out, group)
     end
     return out
@@ -159,7 +149,7 @@ function gateway.new(deps)
             if not loader then return util.fail("unknown_screen", name) end
             return loader(args or {})
         end,
-        effects = effects.build(deps),
+        effects = util.merge(effects.build(deps), academy.effects(deps)),
     }
 end
 

@@ -1,3 +1,4 @@
+local academy_file = require("poker/play/academy_file")
 local documents = require("poker/play/documents")
 local util = require("poker/core/util")
 
@@ -5,6 +6,7 @@ local store = {}
 
 local DAMAGED_NAME = "career_bad"
 local SYNCED_NAME = "career_synced"
+local DAMAGED_ACADEMY = "academy_bad"
 local MAX_BOOKMARKS = 200
 
 store.UNSYNCED = { sync = false }
@@ -82,6 +84,20 @@ function Store:save_bookmarks(ids)
     table.sort(sorted)
     local first = math.max(#sorted - MAX_BOOKMARKS + 1, 1)
     return write(self, documents.BOOKMARKS, { ids = { unpack(sorted, first) } })
+end
+
+-- A file that cannot be read, or that a newer version wrote, is kept aside before the next save replaces it.
+function Store:load_academy(drills)
+    local saved = read(self, documents.ACADEMY)
+    if saved then return saved end
+    if file_exists(self.backend, documents.ACADEMY) then
+        pcall(self.backend.backup, documents.ACADEMY, DAMAGED_ACADEMY)
+    end
+    return academy_file.from_drills(drills)
+end
+
+function Store:save_academy(progress)
+    return write(self, documents.ACADEMY, progress)
 end
 
 function Store:load_settings()

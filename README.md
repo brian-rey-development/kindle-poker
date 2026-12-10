@@ -60,7 +60,7 @@ An optional poker coach helps you understand the mathematics behind your decisio
 
 Every hand is recorded and can be replayed street by street. Filter your history by wins, significant losses, questionable decisions, or bookmarked hands.
 
-Dedicated training exercises cover pot odds, preflop opening, hand recognition, and equity estimation.
+The academy teaches the game from zero. Interactive puzzles show the cards and the table, you tap your answer, and the right one is marked and explained. Each skill has a rating, missed exercises come back days later, and modules of lessons end in an exam.
 
 ## Designed for e-ink
 

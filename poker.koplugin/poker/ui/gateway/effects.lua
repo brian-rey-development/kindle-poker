@@ -6,9 +6,11 @@ local WELCOMED = "welcomed"
 local LANGUAGE_KEY = "language"
 
 -- A failed save leaves the game unchanged in memory, so raising lets the hub report it instead of moving on.
-local function assert_saved(ok, err)
+function effects.assert_saved(ok, err)
     if ok == nil and err ~= nil then error(err) end
 end
+
+local assert_saved = effects.assert_saved
 
 local function session_effects(deps)
     local game = deps.game
@@ -18,9 +20,6 @@ local function session_effects(deps)
         new_career = function()
             game:new_career()
             return { reset = "home" }
-        end,
-        next_drill = function(outcome)
-            return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
         set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
         set_language = function(outcome)

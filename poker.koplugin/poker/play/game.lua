@@ -1,3 +1,4 @@
+local academy_record = require("poker/play/academy_record")
 local hall_module = require("poker/play/hall")
 local hand_history = require("poker/play/hand_history")
 local ledger_module = require("poker/play/ledger")
@@ -26,10 +27,8 @@ local FORWARDS = {
         toggle_bookmark = "toggle_bookmark",
     },
     hall = { hall_entries = "entries" },
-    settings = {
-        preferences = "copy_preferences", set_preference = "set_preference", drill_progress = "drill_progress",
-        note_drill = "note_drill",
-    },
+    academy = { academy_progress = "progress", save_academy = "save" },
+    settings = { preferences = "copy_preferences", set_preference = "set_preference" },
 }
 
 local Game = {}
@@ -61,6 +60,7 @@ function game.new(deps)
     local lifecycle = lifecycle_module.new(ledger, hall, history)
     local self = setmetatable({
         deps = deps, settings = settings, ledger = ledger, history = history, hall = hall, lifecycle = lifecycle,
+        academy = academy_record.new(store, settings),
     }, Game)
     self.seating = seating_module.new(self, ledger, lifecycle)
     recovery.run(ledger, lifecycle, history)

@@ -14,18 +14,10 @@ function settings.new(store)
     }, Settings)
 end
 
--- The training screen keeps a reference to the drill progress, so that table is updated in place.
-local function adopt(self, changed)
-    for kind, progress in pairs(changed.drills) do
-        self.drills[kind] = progress
-    end
-    self.preferences, self.careers_started = changed.preferences, changed.careers_started
-end
-
 -- The change is made on a copy, so memory only moves once the file has.
 local function change(self, edit)
     local changed = {
-        preferences = util.copy(self.preferences), drills = util.copy(self.drills),
+        preferences = util.copy(self.preferences), drills = self.drills,
         careers_started = self.careers_started,
     }
     edit(changed)
@@ -33,7 +25,7 @@ local function change(self, edit)
     if not saved then
         return nil, err
     end
-    adopt(self, changed)
+    self.preferences, self.careers_started = changed.preferences, changed.careers_started
     return true
 end
 
@@ -41,6 +33,7 @@ function Settings:copy_preferences()
     return util.copy(self.preferences)
 end
 
+-- What was trained before the academy existed. It seeds the academy progress the first time.
 function Settings:drill_progress()
     return self.drills
 end
@@ -50,13 +43,6 @@ function Settings:set_preference(key, value)
         return util.fail("unknown_preference", key)
     end
     return change(self, function(changed) changed.preferences[key] = value end)
-end
-
-function Settings:note_drill(kind, correct)
-    return change(self, function(changed)
-        local progress = changed.drills[kind] or { done = 0, correct = 0 }
-        changed.drills[kind] = { done = progress.done + 1, correct = progress.correct + (correct and 1 or 0) }
-    end)
 end
 
 local function stamp_of(started)

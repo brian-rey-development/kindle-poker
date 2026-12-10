@@ -1,7 +1,8 @@
 local i18n = require("poker/i18n/init")
 
 local budget = require("poker/ai/budget")
-local drills = require("poker/coach/drills")
+local clock = require("poker/platform/clock")
+local dataset = require("poker/academy/dataset")
 local format = require("poker/ui/format")
 local game = require("poker/play/game")
 local gateway = require("poker/ui/gateway")
@@ -29,7 +30,7 @@ end
 
 local function platform_env()
     return {
-        storage = require("poker/platform/storage"), clock = require("poker/platform/clock"),
+        storage = require("poker/platform/storage"), clock = clock,
         seed = fresh_seed, koreader_language = language.koreader(),
     }
 end
@@ -37,8 +38,8 @@ end
 function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
-        game = self.game, library = library, venues = venues, drills = drills, metrics = stats_summary, t = self.t,
-        language = self.language,
+        game = self.game, library = library, venues = venues, metrics = stats_summary, t = self.t,
+        language = self.language, academy = dataset.new(), today = self.today,
         new_rng = function()
             seed = seed + SEED_STEP
             return rng.new(seed)
@@ -118,7 +119,7 @@ end
 -- env carries the storage, the clock and the language, so the same code runs on the device and in the specs.
 function App.open(env)
     env = env or platform_env()
-    local self = setmetatable({ koreader_language = env.koreader_language }, App)
+    local self = setmetatable({ koreader_language = env.koreader_language, today = env.today or clock.today }, App)
     self.game = assert(game.new({ storage = env.storage, clock = env.clock, seed = env.seed }))
     self:apply_language()
     self:show_hub(self:default_start())

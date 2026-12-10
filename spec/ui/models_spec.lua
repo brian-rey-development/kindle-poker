@@ -1,6 +1,5 @@
 local career_over = require("poker/ui/models/career_over")
 local demo_career = require("support/demo/career")
-local drill_model = require("poker/ui/models/drill")
 local hand_model = require("poker/ui/models/hand")
 local home = require("poker/ui/models/home")
 local format = require("poker/ui/format")
@@ -365,45 +364,6 @@ describe("library", function()
     end)
 end)
 
-describe("training", function()
-    local data = load("drill", { kind = "pot_odds" })
-
-    it("answers with the correct number and the explanation, and keeps a tally across drills", function()
-        local state = drill_model.initial({ done = 3, correct = 2 }, data)
-        local question = drill_model.page(state, data, t)
-        assert.are.equal(2, #blocks_of(question, "button"))
-        local after = drill_model.press(state, data, "opt:call")
-        assert.are.equal("feedback", after.phase)
-        assert.are.equal(4, after.done)
-        assert.are.equal(3, after.correct)
-        local feedback = drill_model.page(after, data, t)
-        local texts = {}
-        for _, block in ipairs(blocks_of(feedback, "text")) do texts[#texts + 1] = block.text end
-        assert.is_truthy(table.concat(texts, "|"):find("Correcto", 1, true))
-        assert.is_truthy(table.concat(texts, "|"):find("La respuesta era pagar", 1, true))
-        assert.is_truthy(table.concat(texts, "|"):find("21%", 1, true))
-        local _, outcome = drill_model.press(after, data, "next")
-        assert.are.same({ effect = "next_drill", kind = "pot_odds", done = 4, correct = 3 }, outcome)
-    end)
-
-    it("names the middle position HJ, as the table does", function()
-        local spot = { position = "mp", board = {} }
-        local drill = { kind = "preflop_open", spot = spot, prompt = { key = "ui.drill.position" }, options = {} }
-        local page = drill_model.page(drill_model.initial({}, {}), { drill = drill }, t)
-        local small = {}
-        for _, block in ipairs(blocks_of(page, "text")) do small[#small + 1] = block.text end
-        assert.is_truthy(table.concat(small, "|"):find("Posición HJ", 1, true))
-    end)
-
-    it("counts a wrong answer without raising the correct tally and ignores a second tap", function()
-        local state = drill_model.initial({}, data)
-        local wrong = drill_model.press(state, data, "opt:fold")
-        assert.are.equal(1, wrong.done)
-        assert.are.equal(0, wrong.correct)
-        assert.are.equal(wrong, drill_model.press(wrong, data, "opt:call"))
-    end)
-end)
-
 describe("stats", function()
     it("formats the metrics with one decimal for ratios and percent for rates, and a dash when missing", function()
         local data = load("stats")
@@ -517,7 +477,7 @@ describe("welcome", function()
         assert.is_truthy(texts[3]:find("USD 10,00", 1, true))
         assert.is_truthy(texts[3]:find("termina para siempre", 1, true))
         assert.is_truthy(texts[5]:find("La Cocina de Marta", 1, true))
-        assert.is_truthy(texts[7]:find("pot odds y equity", 1, true))
+        assert.is_truthy(texts[7]:find("lecciones y ejercicios", 1, true))
         assert.are.equal(1, #page.footer)
         assert.are.equal("Empezar", page.footer[1].label)
         assert.are.same({ effect = "welcome_done" }, page.footer[1].go)

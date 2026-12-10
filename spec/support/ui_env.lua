@@ -1,5 +1,6 @@
+local academy_sample = require("support/academy_sample")
+local dataset = require("poker/academy/dataset")
 local demo_strings = require("support/demo/strings")
-local drills = require("poker/coach/drills")
 local format = require("poker/ui/format")
 local gateway = require("poker/ui/gateway")
 local i18n = require("poker/i18n/init")
@@ -17,7 +18,8 @@ local venues = require("poker/career/venues")
 
 local ui_env = {}
 
-local DRILL_SEED = 7
+local EXERCISE_SEED = 7
+local TODAY = 20000
 local TABLE_SEED = 21
 local PLAY_SEED = 3
 local DEFAULT_HANDS = 6
@@ -37,8 +39,9 @@ local function environment(lang)
 
     function env.gateway(game)
         return gateway.new({
-            game = game, library = env.library, venues = env.venues, drills = drills, metrics = metrics, t = env.t,
-            language = language, new_rng = function() return rng.new(DRILL_SEED) end,
+            game = game, library = env.library, venues = env.venues, metrics = metrics, t = env.t,
+            language = language, new_rng = function() return rng.new(EXERCISE_SEED) end,
+            academy = dataset.new(academy_sample.load), today = function() return TODAY end,
         })
     end
 
