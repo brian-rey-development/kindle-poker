@@ -5,8 +5,6 @@ local i18n = {}
 
 local PREFIXES = { "hand", "coach", "ui" }
 
-i18n.PREFIXES = PREFIXES
-
 local function load_strings(lang)
     local merged = {}
     for _, prefix in ipairs(PREFIXES) do

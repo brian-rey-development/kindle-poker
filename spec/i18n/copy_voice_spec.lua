@@ -1,7 +1,7 @@
 local ui_env = require("support/ui_env")
 
 local PLUGIN = "poker.koplugin/poker/"
-local PREFIXES = require("poker/i18n/init").PREFIXES
+local PREFIXES = require("support/scan").prefixes()
 
 local function strings_files(lang)
     local files = {}

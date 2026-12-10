@@ -12,6 +12,17 @@ function scan.without(value, phrases, filler)
     return value
 end
 
+local STRINGS_DIR = "poker.koplugin/poker/i18n/es"
+
+function scan.prefixes()
+    local names = {}
+    local listing = io.popen('ls "' .. STRINGS_DIR .. '"')
+    for file in listing:lines() do names[#names + 1] = file:match("^(.+)%.lua$") end
+    listing:close()
+    table.sort(names)
+    return names
+end
+
 function scan.strings(lang, prefix)
     return require("poker/i18n/" .. lang .. "/" .. prefix)
 end

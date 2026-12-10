@@ -1,8 +1,9 @@
 local gen = require("support/gen")
 local i18n = require("poker/i18n/init")
+local scan = require("support/scan")
 local locale = require("poker/i18n/locale")
 
-local PREFIXES = i18n.PREFIXES
+local PREFIXES = scan.prefixes()
 local LANGUAGES = { "es", "en" }
 local MAX_REALISTIC = 99999999999999
 local ORDINAL_LIMIT = 1000000

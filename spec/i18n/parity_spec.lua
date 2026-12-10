@@ -1,5 +1,5 @@
-local PREFIXES = require("poker/i18n/init").PREFIXES
 local scan = require("support/scan")
+local PREFIXES = scan.prefixes()
 local LANGUAGES = { "es", "en" }
 local EM_DASH = "\226\128\148"
 local FORBIDDEN = { { "!", "exclamation mark" }, { ": ", "colon in prose" }, { EM_DASH, "em dash" } }

@@ -1,4 +1,4 @@
-local i18n = require("poker/i18n/init")
+local scan = require("support/scan")
 
 local PLUGIN = "poker.koplugin"
 local TRANSLATIONS = "/poker/i18n/"
@@ -51,7 +51,7 @@ describe("the translation keys", function()
 
     it("are all used by the code, so no text is kept that no screen can show", function()
         local unused = {}
-        for _, prefix in ipairs(i18n.PREFIXES) do
+        for _, prefix in ipairs(scan.prefixes()) do
             for key in pairs(require("poker/i18n/es/" .. prefix)) do
                 if not (mentioned(code, key) or mentioned(code, plural_base(key)) or in_family(key)) then
                     unused[#unused + 1] = key
