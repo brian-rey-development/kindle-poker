@@ -2,7 +2,6 @@ local history_store = require("poker/play/history_store")
 local memory_storage = require("support/memory_storage")
 
 local SHARD_SIZE = 3
-local LEGACY_SHARD_SIZE = 10
 local RING_HANDS = 500
 
 local function record(id)
@@ -70,20 +69,16 @@ describe("the history ring", function()
         assert.are.equal(30 - SHARD_SIZE, #ids)
     end)
 
-    it("keeps reading and extending a ring that was saved with shards of ten", function()
+    it("starts clean when the index spans more shards than a ring holds", function()
         local backend = memory_storage.new()
-        assert(backend.save("history", { version = 1, first = 0, last = 1 }))
-        local function shard(from, to)
-            local records = {}
-            for id = from, to do records[#records + 1] = record(id) end
-            return { version = 1, records = records }
-        end
-        assert(backend.save("history_0", shard(1, LEGACY_SHARD_SIZE)))
-        assert(backend.save("history_1", shard(11, 14)))
-        local store = history_store.new(backend)
-        store:append(record(15))
-        assert.are.equal(15, #history_store.new(backend):records())
-        assert.is_nil(backend.files.history_2)
+        filled(backend, 30)
+        local meta = backend.load("history")
+        meta.last = meta.first + math.ceil(RING_HANDS / SHARD_SIZE)
+        assert(backend.save("history", meta))
+        assert.are.equal(0, #history_store.new(backend):records())
+        meta.last = 1.5
+        assert(backend.save("history", meta))
+        assert.are.equal(0, #history_store.new(backend):records())
     end)
 
     local function counting(backend)

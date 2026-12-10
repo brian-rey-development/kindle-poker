@@ -1,13 +1,12 @@
+local util = require("poker/core/util")
+
 local common = {}
 
 local MIN_SEATS = 2
 local MAX_SEATS = 6
 local MAX_PERCENT = 100
 
-function common.is_count(value, minimum)
-    return type(value) == "number" and value == math.floor(value) and value >= minimum
-        and value < math.huge
-end
+common.is_count = util.is_count
 
 function common.is_positive(value)
     return common.is_count(value, 1)

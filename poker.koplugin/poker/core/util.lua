@@ -55,6 +55,15 @@ function util.clamp(value, low, high)
     return math.min(high, math.max(low, value))
 end
 
+function util.is_finite(value)
+    return type(value) == "number" and math.abs(value) < math.huge
+end
+
+-- A finite whole number of at least minimum, which is 0 when left out.
+function util.is_count(value, minimum)
+    return util.is_finite(value) and value == math.floor(value) and value >= (minimum or 0)
+end
+
 function util.fail(code, detail)
     return nil, { code = code, detail = detail }
 end

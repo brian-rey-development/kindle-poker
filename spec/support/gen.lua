@@ -117,19 +117,9 @@ function gen.property(name, opts, fn)
             fn(gen.rng(seed, name), ctx)
         end, handler)
         if not ok then
-            gen.last_failed_seed = seed
             error(failure_message(name, seed, file, ctx, err.message) .. "\n" .. err.trace, 0)
         end
     end
-end
-
--- Runs a property that is known to fail and returns the seed it failed on, or nil when it passes. A spec
--- uses it to mark the test pending with the seed while the bug is open, and the test turns green again
--- on its own once the bug is fixed.
-function gen.failing_seed(fn)
-    gen.last_failed_seed = nil
-    local ok = pcall(fn)
-    return (not ok) and gen.last_failed_seed or nil
 end
 
 -- Aborts fn with an error when it runs more than the given number of VM instructions, so a property

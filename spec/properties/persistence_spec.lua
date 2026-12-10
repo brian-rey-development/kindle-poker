@@ -207,23 +207,17 @@ describe("persistence properties", function()
     end)
 
     it("refuses an infinite count in the career", function()
-        local seed = gen.failing_seed(function()
-            gen.property("infinite counts in the career", { cases = 40 }, function(r, ctx)
-                local doc = gen.career_doc(r, ctx.seed)
-                local backend = device_like()
-                assert.is_true(store.new(backend):save_career(doc))
-                local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "1e999", "-1e999" })
-                local text = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
-                    '["' .. field .. '"]=' .. bad)
-                backend.files.career = text
-                ctx.case = field .. " = " .. bad
-                assert.is_nil(store.new(backend):load_career(), field .. " = " .. bad .. " was accepted")
-            end)
+        gen.property("infinite counts in the career", { cases = 40 }, function(r, ctx)
+            local doc = gen.career_doc(r, ctx.seed)
+            local backend = device_like()
+            assert.is_true(store.new(backend):save_career(doc))
+            local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "1e999", "-1e999" })
+            local text = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
+                '["' .. field .. '"]=' .. bad)
+            backend.files.career = text
+            ctx.case = field .. " = " .. bad
+            assert.is_nil(store.new(backend):load_career(), field .. " = " .. bad .. " was accepted")
         end)
-        if seed then
-            pending("BUG: store.is_count accepts math.huge, so a file with bankroll=1e999 loads as a valid career"
-                .. " seed=" .. seed .. " (play/store.lua:19)")
-        end
     end)
 
     local function damaged_field_property(name, check_usable, cases)
@@ -278,13 +272,7 @@ describe("persistence properties", function()
     end)
 
     it("only accepts a career the game can then use when one field was damaged", function()
-        local seed = gen.failing_seed(function()
-            damaged_field_property("one damaged field", true, 300)
-        end)
-        if seed then
-            pending("BUG: load_career checks only the top level of a career, so met.<id>.hands = {} loads and then"
-                .. " crashes staking.offer, seed=" .. seed .. " (play/store.lua valid_career, career/staking.lua:31)")
-        end
+        damaged_field_property("one damaged field", true, 300)
     end)
 
     it("loads the other files as empty or cleaned data when they are damaged, and never throws", function()
@@ -329,46 +317,34 @@ describe("persistence properties", function()
     end)
 
     it("reads a history with an absurd range in its index without spinning", function()
-        local seed = gen.failing_seed(function()
-            gen.property("history index with a wild range", { cases = 40 }, function(r, ctx)
-                local backend = device_like()
-                local ring = history_store.new(backend)
-                for _, record in ipairs(gen.hand_records(r, 5)) do
-                    ring:append(record)
-                end
-                local meta = backend.load("history")
-                meta.last = gen.pick(r, { 1000, 100000, 2 ^ 31, 2 ^ 52 })
-                assert.is_true(backend.save("history", meta))
-                ctx.case = "last = " .. meta.last
-                local finished, err = gen.with_budget(LOAD_BUDGET, function()
-                    return #history_store.new(backend):records()
-                end)
-                assert.is_true(finished, "reading the history did not end: " .. tostring(err))
+        gen.property("history index with a wild range", { cases = 40 }, function(r, ctx)
+            local backend = device_like()
+            local ring = history_store.new(backend)
+            for _, record in ipairs(gen.hand_records(r, 5)) do
+                ring:append(record)
+            end
+            local meta = backend.load("history")
+            meta.last = gen.pick(r, { 1000, 100000, 2 ^ 31, 2 ^ 52 })
+            assert.is_true(backend.save("history", meta))
+            ctx.case = "last = " .. meta.last
+            local finished, err = gen.with_budget(LOAD_BUDGET, function()
+                return #history_store.new(backend):records()
             end)
+            assert.is_true(finished, "reading the history did not end: " .. tostring(err))
         end)
-        if seed then
-            pending("BUG: a history index with last far above first makes records() walk billions of shards"
-                .. " seed=" .. seed .. " (play/history_store.lua:38 valid_meta and :122)")
-        end
     end)
 
     it("keeps every preference the player chose, including the ones turned off", function()
-        local seed = gen.failing_seed(function()
-            gen.property("preferences round trip", {}, function(r, ctx)
-                local preferences = { coach = gen.chance(r, 50), pause = gen.chance(r, 50),
-                    amounts = gen.pick(r, { "money", "chips" }), welcomed = gen.chance(r, 50),
-                    language = gen.pick(r, { "auto", "es", "en" }) }
-                ctx.case = gen.inspect(preferences)
-                local backend = device_like()
-                assert.is_true(store.new(backend):save_settings({ preferences = preferences, drills = {},
-                    careers_started = 0 }))
-                assert.are.same(preferences, store.new(reopened(backend)):load_settings().preferences)
-            end)
+        gen.property("preferences round trip", {}, function(r, ctx)
+            local preferences = { coach = gen.chance(r, 50), pause = gen.chance(r, 50),
+                amounts = gen.pick(r, { "money", "chips" }), welcomed = gen.chance(r, 50),
+                language = gen.pick(r, { "auto", "es", "en" }) }
+            ctx.case = gen.inspect(preferences)
+            local backend = device_like()
+            assert.is_true(store.new(backend):save_settings({ preferences = preferences, drills = {},
+                careers_started = 0 }))
+            assert.are.same(preferences, store.new(reopened(backend)):load_settings().preferences)
         end)
-        if seed then
-            pending("BUG: a preference saved as false comes back as its default, so pause=false loads as true"
-                .. " seed=" .. seed .. " (play/store.lua:97, the and/or pattern)")
-        end
     end)
 
     it("reports a failed save with a code and leaves the saved file as it was", function()

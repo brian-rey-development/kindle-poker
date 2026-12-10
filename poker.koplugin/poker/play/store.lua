@@ -1,12 +1,14 @@
 local state = require("poker/career/state")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
+
+local is_count = util.is_count
 
 local store = {}
 
 local CAREER, HALL, SETTINGS, BOOKMARKS = "career", "hall", "settings", "bookmarks"
 local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1, [BOOKMARKS] = 1 }
 local DAMAGED_NAME = "career_bad"
-local STAKE_PHASES = { offered = true, active = true }
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
 local CHOICES = { amounts = { money = true, chips = true }, language = { auto = true, es = true, en = true } }
 local LEGACY_LANGUAGE = "es"
@@ -16,59 +18,17 @@ local MAX_BOOKMARKS = 200
 local Store = {}
 Store.__index = Store
 
-local function is_count(value)
-    return type(value) == "number" and value >= 0 and value == math.floor(value)
-end
-
-local function is_map(value)
-    return type(value) == "table"
-end
-
-local function valid_seated(seated)
-    if seated == nil then
-        return true
-    end
-    return type(seated) == "table" and venues.get(seated.venue_id) ~= nil and is_count(seated.chips)
-        and is_count(seated.buy_in)
-end
-
-local function valid_stake(stake)
-    if stake == nil then
-        return true
-    end
-    return type(stake) == "table" and STAKE_PHASES[stake.phase] == true and venues.get(stake.venue_id) ~= nil
-        and type(stake.backer) == "string" and is_count(stake.entry)
-end
-
-local function valid_progress(career)
-    return is_count(career.day) and career.day >= 1 and is_count(career.reputation) and is_map(career.invitations)
-        and is_map(career.news) and is_map(career.results) and valid_stake(career.stake)
-        and (career.last_stake_day == nil or is_count(career.last_stake_day))
-end
-
-local function valid_career(career)
-    return type(career) == "table" and is_count(career.bankroll) and is_count(career.peak_bankroll)
-        and is_count(career.hands) and is_count(career.biggest_pot) and type(career.over) == "boolean"
-        and is_map(career.unlocked_venues) and is_map(career.met) and is_map(career.trophies)
-        and is_map(career.busted_by) and valid_seated(career.seated) and valid_progress(career)
-end
-
-local function valid_field(field)
-    return field == nil or (type(field) == "table" and is_count(field.entrants) and is_count(field.remaining)
-        and is_map(field.out))
-end
-
 local function valid_table(entry)
     if entry == nil then
         return true
     end
     return type(entry) == "table" and type(entry.snapshot) == "table" and venues.get(entry.venue_id) ~= nil
         and is_count(entry.run_id) and is_count(entry.hands) and is_count(entry.bought_in)
-        and valid_field(entry.field)
+        and state.valid_field(entry.field)
 end
 
 local function valid_career_doc(doc)
-    return valid_career(doc.career) and is_count(doc.runs) and valid_table(doc.table)
+    return state.valid(doc.career) and is_count(doc.runs) and valid_table(doc.table)
         and (doc.last_session == nil or type(doc.last_session) == "table")
 end
 
@@ -94,7 +54,11 @@ local function clean_preferences(saved)
     local out = {}
     for key, default in pairs(DEFAULT_PREFERENCES) do
         local value = saved and saved[key]
-        out[key] = store.valid_preference(key, value) and value or default
+        if store.valid_preference(key, value) then
+            out[key] = value
+        else
+            out[key] = default
+        end
     end
     return out
 end

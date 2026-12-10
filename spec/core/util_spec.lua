@@ -104,3 +104,21 @@ describe("util.memo", function()
         assert.are.equal(3, cache.peek("b"))
     end)
 end)
+
+describe("util counts", function()
+    it("accepts finite whole numbers from the minimum up", function()
+        assert.is_true(util.is_count(0))
+        assert.is_true(util.is_count(5, 5))
+        assert.is_false(util.is_count(4, 5))
+        assert.is_false(util.is_count(-1))
+        assert.is_false(util.is_count(1.5))
+    end)
+
+    it("refuses infinity, NaN and anything that is not a number", function()
+        for _, value in ipairs({ math.huge, -math.huge, 0 / 0, "3", true }) do
+            assert.is_false(util.is_count(value))
+        end
+        assert.is_false(util.is_finite(math.huge))
+        assert.is_true(util.is_finite(-2.5))
+    end)
+end)
