@@ -52,6 +52,13 @@ describe("util.deep_copy with a leaf mapper", function()
 end)
 
 describe("util lists", function()
+    it("joins any number of lists into a new one", function()
+        local first, second = { 1, 2 }, { 3 }
+        assert.are.same({ 1, 2, 3, 4 }, util.concat(first, {}, second, { 4 }))
+        assert.are.same({ 1, 2 }, first)
+        assert.are.same({}, util.concat())
+    end)
+
     it("sorts a copy and leaves the list alone", function()
         local list = { 3, 1, 2 }
         assert.are.same({ 3, 2, 1 }, util.sorted_copy(list, function(a, b) return a > b end))

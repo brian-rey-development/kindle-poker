@@ -53,6 +53,17 @@ function util.sorted_copy(list, less)
     return out
 end
 
+-- A new list holding the items of every list given, in order.
+function util.concat(...)
+    local out = {}
+    for _, list in ipairs({ ... }) do
+        for _, item in ipairs(list) do
+            out[#out + 1] = item
+        end
+    end
+    return out
+end
+
 function util.set_of(list)
     local out = {}
     for _, item in ipairs(list) do

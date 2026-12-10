@@ -1,5 +1,6 @@
 local evaluator = require("poker/core/evaluator")
 local event_types = require("poker/core/engine/event_types")
+local hand_log = require("poker/core/engine/hand_log")
 local session = require("poker/core/engine/session")
 local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
@@ -21,16 +22,10 @@ local function copy_value(value)
 end
 
 -- Bot reasons are never shown, so they stay out of the saved hand and keep the history file small.
-local function plain_event(event)
-    local out = copy_value(event)
-    out.reason = nil
-    return out
-end
-
 local function plain_events(log)
     local events = {}
     for index, event in ipairs(log) do
-        events[index] = plain_event(event)
+        events[index] = copy_value(view.public_event(event))
     end
     return events
 end
@@ -76,16 +71,6 @@ local function showdown_hand(events, seat)
     return shown and evaluator.category(shown.hand_value) or nil
 end
 
-local function pot_total(events)
-    local total = 0
-    for _, event in ipairs(events) do
-        if event.type == event_types.POT_AWARDED then
-            total = total + event.amount
-        end
-    end
-    return total
-end
-
 local function went_all_in(events, seat)
     for _, event in ipairs(events) do
         if event.type == event_types.ACTED and event.seat == seat and event.all_in then
@@ -100,7 +85,8 @@ local function context_of(events, meta)
     local seat = meta.hero_seat or session.HUMAN_SEAT
     return {
         venue_id = meta.venue_id, day = meta.day, run_id = meta.run_id, position = position_label(events, seat),
-        hero_hand = showdown_hand(events, seat), pot = pot_total(events), hero_all_in = went_all_in(events, seat),
+        pot = hand_log.awarded_total(events) or 0, hero_hand = showdown_hand(events, seat),
+        hero_all_in = went_all_in(events, seat),
     }
 end
 
