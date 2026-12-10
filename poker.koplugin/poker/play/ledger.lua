@@ -56,7 +56,7 @@ function Ledger:next_run_id()
 end
 
 -- Memory moves first and stays put when the file does not follow, so a play session can go on and warn.
-function Ledger:write(changes, options)
+local function write(self, changes, options)
     self.doc = util.update(self.doc, changes)
     local saved, err = self.store:save_career(self.doc, options)
     self.save_error = not saved and err or nil
@@ -69,7 +69,7 @@ end
 -- Memory moves only once the file has.
 function Ledger:persist(changes)
     local previous = self.doc
-    local saved, err = self:write(changes)
+    local saved, err = write(self, changes)
     if not saved then
         self.doc = previous
         return nil, err
@@ -78,7 +78,7 @@ function Ledger:persist(changes)
 end
 
 function Ledger:commit(career_state, entry, options)
-    return self:write({ career = career_state or self.doc.career, table = entry }, options)
+    return write(self, { career = career_state or self.doc.career, table = entry }, options)
 end
 
 -- A new career replaces the file first, so a failed save leaves the old career in place.

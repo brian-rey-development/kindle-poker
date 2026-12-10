@@ -41,7 +41,7 @@ function Run:entry()
     return entry
 end
 
-function Run:save(career_state, options)
+local function save(self, career_state, options)
     local ok, err = self.game:commit(career_state, self:entry(), options)
     self.unsaved = not ok
     return ok, err
@@ -51,7 +51,7 @@ function Run:flush(options)
     if not self.unsaved then
         return true
     end
-    return self:save(nil, options)
+    return save(self, nil, options)
 end
 
 function Run:is_over()
@@ -79,22 +79,22 @@ function Run:describe()
 end
 
 -- Money first: the bankroll and the table are written together, before anything slow runs.
-function Run:settle()
+local function settle_hand(self)
     local outcome = settle.hand(self, self.game:career())
     self.session, self.field = outcome.session, outcome.field
     self.pending, self.hands = outcome.record, self.hands + 1
     self.result = outcome.result or self.result
-    return self:save(outcome.career)
+    return save(self, outcome.career)
 end
 
 -- A bot move is only marked here and waits for the next hero action or for the Kindle to sleep, because the
 -- time budget of a bot means a replay can differ from what the player saw.
 -- A failed save returns nil and the error, with the events third because the table has already moved.
-function Run:step(next_session, events)
+local function step(self, next_session, events)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
-        local saved, err = self:settle()
+        local saved, err = settle_hand(self)
         if not saved then
             return nil, err, events
         end
@@ -111,7 +111,7 @@ function Run:human_act(action)
     if not next_session then
         return nil, events
     end
-    local stepped, err = self:step(next_session, events)
+    local stepped, err = step(self, next_session, events)
     if not stepped then
         return nil, err, events
     end
@@ -128,7 +128,7 @@ function Run:advance()
     end
     local flushed, flush_err = self:flush(store.UNSYNCED)
     local next_session, events = driver.advance(self.session, { clock = self.clock, budget_ms = self.budgets.bot_ms })
-    local stepped, err = self:step(next_session, events)
+    local stepped, err = step(self, next_session, events)
     if not (flushed and stepped) then
         return nil, flush_err or err, events
     end
@@ -152,7 +152,7 @@ function Run:next_hand()
         return nil, hand
     end
     self.session, self.hand = started, hand
-    self:save(nil, store.UNSYNCED)
+    save(self, nil, store.UNSYNCED)
     return events
 end
 
@@ -181,7 +181,7 @@ end
 function table_run.restore(game, entry, current)
     local run = build(game, entry, current)
     if run.hand and reducer.is_over(run.hand) then
-        run:settle()
+        settle_hand(run)
     end
     if not run.hand and not run:is_over() then
         run:next_hand()

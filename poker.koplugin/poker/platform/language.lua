@@ -11,7 +11,7 @@ function language.koreader()
 end
 
 -- Read straight from the settings file, so the menu entry needs no game.
-function language.saved_preference()
+local function saved_preference()
     local ok, doc = pcall(function() return require("poker/platform/storage").load(SETTINGS_FILE) end)
     local preferences = ok and type(doc) == "table" and doc.preferences or nil
     return type(preferences) == "table" and preferences.language or nil
@@ -26,7 +26,7 @@ function language.use(preference)
 end
 
 function language.effective()
-    remembered = remembered or { language.saved_preference() }
+    remembered = remembered or { saved_preference() }
     return i18n.resolve(remembered[1], language.koreader())
 end
 
