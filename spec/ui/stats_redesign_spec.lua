@@ -56,14 +56,16 @@ describe("stats as three questions", function()
         end
     end)
 
-    it("draws VPIP, PFR and aggression as bars with the usual range as a note", function()
+    it("draws VPIP, PFR and aggression as bars that say what they mean and what is usual", function()
         local bars = blocks_of(stats.page({}, load("stats"), t), "bar")
         assert.are.equal(3, #bars)
-        assert.are.same({ "VPIP", "26%", 0.26, "Lo habitual va de 20 a 28%" },
+        assert.are.same({ "VPIP", "26%", 0.26, "Cuántas veces decides poner dinero antes del flop.\n"
+            .. "Lo habitual va de 20 a 28%" },
             { bars[1].label, bars[1].value_text, bars[1].ratio, bars[1].note })
-        assert.are.same({ "PFR", "19%", 0.19, "Lo habitual va de 15 a 22%" },
+        assert.are.same({ "PFR", "19%", 0.19, "Cuántas veces subes antes del flop.\nLo habitual va de 15 a 22%" },
             { bars[2].label, bars[2].value_text, bars[2].ratio, bars[2].note })
-        assert.are.same({ "Agresión", "2,4", 0.6, "Lo habitual va de 2 a 3" },
+        assert.are.same({ "Agresión", "2,4", 0.6, "Tus apuestas y subidas por cada vez que pagas tras el flop.\n"
+            .. "Lo habitual va de 2 a 3" },
             { bars[3].label, bars[3].value_text, bars[3].ratio, bars[3].note })
     end)
 

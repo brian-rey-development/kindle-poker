@@ -7,12 +7,7 @@ local character_model = {}
 local BIO_LINES = 6
 local SMALL_SAMPLE = 30
 local GAP = build.GAP
-local OBSERVED = {
-    { key = "vpip", label = "ui.observed.vpip" },
-    { key = "pfr", label = "ui.observed.pfr" },
-    { key = "af", label = "ui.observed.af" },
-    { key = "wtsd", label = "ui.observed.wtsd" },
-}
+local OBSERVED = { "vpip", "pfr", "af", "wtsd" }
 
 function character_model.initial()
     return {}
@@ -26,6 +21,13 @@ local function record_blocks(t, record)
     }
 end
 
+-- One number about the opponent with a line that says what it means, kept on the same page.
+local function observed_stat(t, observed, key)
+    local fact = build.fact(t("ui.observed." .. key), format.metric(key, observed[key]), GAP.STEP)
+    fact.keep_next = true
+    return { fact, build.small(t("ui.observed.about." .. key), GAP.NONE) }
+end
+
 local function observed_blocks(t, observed)
     local blocks = {
         build.section(t("ui.character.observed"), GAP.SECTION),
@@ -35,11 +37,9 @@ local function observed_blocks(t, observed)
         blocks[#blocks + 1] = build.text(t("ui.observed.none"), GAP.TIGHT, { size = "s" })
         return blocks
     end
-    for _, field in ipairs(OBSERVED) do
-        blocks[#blocks + 1] = build.fact(t(field.label), format.metric(field.key, observed[field.key]))
-    end
+    for _, key in ipairs(OBSERVED) do common.append(blocks, observed_stat(t, observed, key)) end
     if observed.hands < SMALL_SAMPLE then
-        blocks[#blocks + 1] = build.text(t("ui.observed.small"), GAP.TIGHT, { size = "s", max_lines = 2 })
+        blocks[#blocks + 1] = build.text(t("ui.observed.small"), GAP.PARAGRAPH, { size = "s", max_lines = 2 })
     end
     return blocks
 end

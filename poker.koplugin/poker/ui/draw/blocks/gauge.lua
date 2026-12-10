@@ -16,6 +16,7 @@ local SEGMENT_GAP = 4
 local SEGMENT_HEIGHT = 12
 local SEGMENT_NOTE_GAP = 8
 local SEGMENT_TAIL = 8
+local NOTE_LINES = 3
 
 local function share_of(ratio)
     return core_util.clamp(ratio or 0, MIN_FILL, 1)
@@ -48,10 +49,12 @@ local VARIANTS = {
         paint_track = paint_segments },
 }
 
-local function measure(l, block, variant)
+local function measure(canvas, l, block, width, variant)
     local head = block.label and util.line_height(l.text.m) + l.px(HEAD_GAP) or 0
-    local note = block.note and l.px(variant.note_gap) + util.line_height(l.text.s) or 0
-    return head + l.px(variant.track) + note + l.px(variant.tail)
+    local line_h = util.line_height(l.text.s)
+    local lines = block.note and util.wrap(canvas, block.note, l.text.s, false, width, NOTE_LINES) or {}
+    local note = #lines > 0 and l.px(variant.note_gap) + #lines * line_h or 0
+    return head + l.px(variant.track) + note + l.px(variant.tail), { lines = lines, line_h = line_h }
 end
 
 local function paint_head(canvas, l, block, rect, variant)
@@ -64,20 +67,18 @@ local function paint_head(canvas, l, block, rect, variant)
     return rect.y + line_h + l.px(HEAD_GAP)
 end
 
-local function paint(canvas, l, block, rect, variant)
+local function paint(canvas, l, block, rect, prep, variant)
     local top = block.label and paint_head(canvas, l, block, rect, variant) or rect.y
     local track = { x = rect.x, y = top, w = rect.w, h = l.px(variant.track) }
     variant.paint_track(canvas, l, track, block.ratio)
-    if not block.note then return end
-    local note_top = top + track.h + l.px(variant.note_gap)
-    util.put(canvas, block.note, { x = rect.x, w = rect.w, size = l.text.s, ink = "dark",
-        baseline = util.baseline(note_top, util.line_height(l.text.s), l.text.s) })
+    local note = { x = rect.x, y = top + track.h + l.px(variant.note_gap), w = rect.w }
+    util.paint_lines(canvas, prep.lines, note, { line_h = prep.line_h, size = l.text.s, ink = "dark" })
 end
 
 local function handler(variant)
     return {
-        measure = function(_, l, block) return measure(l, block, variant) end,
-        paint = function(canvas, l, block, rect) paint(canvas, l, block, rect, variant) end,
+        measure = function(canvas, l, block, width) return measure(canvas, l, block, width, variant) end,
+        paint = function(canvas, l, block, rect, prep) paint(canvas, l, block, rect, prep, variant) end,
     }
 end
 

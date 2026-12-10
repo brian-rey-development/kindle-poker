@@ -56,18 +56,20 @@ local function winning_blocks(t, data)
     }
 end
 
+-- What the number means, then what is normal for it.
+local function explained(t, key)
+    return t("ui.stats.about." .. key) .. "\n" .. t("ui.stats.usual." .. key)
+end
+
 local function usual_bar(t, metrics, key, ratio)
     return {
         kind = "bar", label = t("ui.stats.label." .. key), value_text = value_text(metrics, key), ratio = ratio,
-        note = t("ui.stats.usual." .. key),
+        note = explained(t, key),
     }
 end
 
-local function stat_block(t, metrics, key)
-    return {
-        kind = "stat", label = t("ui.stats.label." .. key), value = value_text(metrics, key),
-        note = t("ui.stats.note." .. key),
-    }
+local function stat_block(t, metrics, key, note)
+    return { kind = "stat", label = t("ui.stats.label." .. key), value = value_text(metrics, key), note = note }
 end
 
 local function playing_blocks(t, metrics)
@@ -76,8 +78,8 @@ local function playing_blocks(t, metrics)
         usual_bar(t, metrics, "vpip", ratio_of(metrics, "vpip")),
         usual_bar(t, metrics, "pfr", ratio_of(metrics, "pfr")),
         usual_bar(t, metrics, "af", aggression_ratio(metrics)),
-        stat_block(t, metrics, "wtsd"),
-        stat_block(t, metrics, "coach_accuracy"),
+        stat_block(t, metrics, "wtsd", explained(t, "wtsd")),
+        stat_block(t, metrics, "coach_accuracy", t("ui.stats.note.coach_accuracy")),
     }
 end
 

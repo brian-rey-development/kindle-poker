@@ -13,7 +13,7 @@ local PORTRAIT_SIZE = 112
 local PORTRAIT_GAP = 16
 local PARAGRAPH_MAX_LINES = 12
 local STAT_HEAD = 44
-local STAT_NOTE_LINES = 2
+local STAT_NOTE_LINES = 3
 local STAT_PAD = 12
 local VALUE_GAP = 16
 
