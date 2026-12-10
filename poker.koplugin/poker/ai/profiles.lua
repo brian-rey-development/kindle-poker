@@ -103,8 +103,8 @@ function profiles.get(id)
     return BASE[id]
 end
 
-function profiles.unknown()
-    return UNKNOWN
+function profiles.for_seat(id)
+    return BASE[id] or UNKNOWN
 end
 
 function profiles.ids()

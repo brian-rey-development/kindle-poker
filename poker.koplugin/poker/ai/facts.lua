@@ -1,6 +1,8 @@
+local actions = require("poker/core/engine/actions")
+
 local facts = {}
 
-local AGGRESSIVE = { bet = true, raise = true }
+local AGGRESSIVE = actions.AGGRESSIVE
 
 local function new_scan(view)
     return {

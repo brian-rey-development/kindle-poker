@@ -187,7 +187,7 @@ end
 
 local function narrowed(view, seat, scan, limit)
     local info = view.seats[seat]
-    local profile = profiles.get(info.profile_id) or profiles.unknown()
+    local profile = profiles.for_seat(info.profile_id)
     return narrow_postflop(preflop_prior(view, info, profile, scan), view, seat, profile, scan, limit)
 end
 

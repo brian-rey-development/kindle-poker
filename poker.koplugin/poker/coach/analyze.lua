@@ -1,4 +1,6 @@
+local actions = require("poker/core/engine/actions")
 local replay = require("poker/core/engine/replay")
+local util = require("poker/core/util")
 local view_of = require("poker/core/engine/view")
 local ev = require("poker/coach/ev")
 local explain = require("poker/coach/explain")
@@ -10,7 +12,7 @@ local MISTAKE_LOSS_BB = 2
 local NOISE_SIGMAS = 2
 local MIN_RAISE_EDGE_BB = 0.25
 local PREFERENCE = { "call", "raise", "fold" }
-local AGGRESSIVE = { bet = true, raise = true, all_in = true }
+local RAISING_TYPES = util.merge(actions.AGGRESSIVE, { all_in = true })
 local MIN_FRAME_BUDGET_MS = 10
 
 local function best_key(values, big_blind)
@@ -59,7 +61,7 @@ local function key_of(action)
     if action.type == "fold" then
         return "fold"
     end
-    return AGGRESSIVE[action.type] and "raise" or "call"
+    return RAISING_TYPES[action.type] and "raise" or "call"
 end
 
 -- The standard error of an equity estimate moves the value of the option it feeds. A loss within
@@ -112,7 +114,7 @@ local function review_of(view, analysis, action)
 end
 
 local function chosen_action(acted)
-    local sized = acted.action == "bet" or acted.action == "raise"
+    local sized = actions.AGGRESSIVE[acted.action]
     return { type = acted.action, amount = sized and acted.to or nil }
 end
 

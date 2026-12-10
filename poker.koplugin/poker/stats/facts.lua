@@ -1,7 +1,10 @@
+local actions = require("poker/core/engine/actions")
+local hand_log = require("poker/core/engine/hand_log")
+
 local facts = {}
 
 local PUTS_MONEY_IN = { call = true, bet = true, raise = true }
-local AGGRESSIVE = { bet = true, raise = true }
+local AGGRESSIVE = actions.AGGRESSIVE
 
 local function on_started(f, event)
     f.big_blind = event.config.big_blind
@@ -50,9 +53,6 @@ end
 
 local function on_awarded(f, event)
     f.pot = f.pot + event.amount
-    for _, seat in ipairs(event.winners) do
-        f.winners[seat] = true
-    end
 end
 
 local function on_rake(f, event)
@@ -77,7 +77,7 @@ local HANDLERS = {
 local function blank(seat)
     return {
         seat = seat, street = "preflop", dealt = false, folded = false, vpip = false, pfr = false,
-        aggressive = 0, calls = 0, saw_flop = false, showdown = false, pot = 0, winners = {},
+        aggressive = 0, calls = 0, saw_flop = false, showdown = false, pot = 0,
     }
 end
 
@@ -90,6 +90,7 @@ function facts.summarize(events, seat)
             handler(f, event)
         end
     end
+    f.winners = hand_log.winners(events)
     f.net = (f.end_stack or f.start_stack or 0) - (f.start_stack or 0)
     return f
 end

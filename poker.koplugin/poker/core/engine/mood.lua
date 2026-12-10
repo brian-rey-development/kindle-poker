@@ -1,4 +1,5 @@
 local evaluator = require("poker/core/evaluator")
+local hand_log = require("poker/core/engine/hand_log")
 
 local mood = {}
 
@@ -9,20 +10,8 @@ local FULL_HEAT = 1
 local COOL_STEP = 0.0625
 local BAD_BEAT_HANDS = { straight = true, flush = true, full_house = true, quads = true, straight_flush = true }
 
-local function winners_of(log)
-    local winners = {}
-    for _, event in ipairs(log) do
-        if event.type == "pot_awarded" then
-            for _, seat in ipairs(event.winners) do
-                winners[seat] = true
-            end
-        end
-    end
-    return winners
-end
-
 local function beaten_seats(log)
-    local winners, beaten = winners_of(log), {}
+    local winners, beaten = hand_log.winners(log), {}
     for _, event in ipairs(log) do
         local strong = event.type == "shown" and BAD_BEAT_HANDS[evaluator.category(event.hand_value)]
         if strong and not winners[event.seat] then

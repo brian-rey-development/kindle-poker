@@ -2,6 +2,9 @@ local state = require("poker/core/engine/state")
 
 local actions = {}
 
+-- The kinds that an acted event records for a move that raises the bet level.
+actions.AGGRESSIVE = { bet = true, raise = true }
+
 -- A seat that already acted is only reopened once the bet level has grown by a full raise
 -- since it last acted, which also counts several short all-ins that add up to one.
 local function can_aggress(st, p)

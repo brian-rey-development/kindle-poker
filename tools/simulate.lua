@@ -1,5 +1,6 @@
 package.path = "poker.koplugin/?.lua;" .. package.path
 
+local actions = require("poker/core/engine/actions")
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local clock = require("poker/platform/clock")
@@ -138,14 +139,14 @@ local function new_flags()
 end
 
 local function note_preflop(flags, kind, raised)
-    local raising = kind == "bet" or kind == "raise"
+    local raising = actions.AGGRESSIVE[kind] == true
     flags.vpip = flags.vpip or raising or kind == "call"
     flags.pfr = flags.pfr or raising
     flags.limp = flags.limp or (kind == "call" and not raised)
 end
 
 local function note_postflop(flags, kind)
-    if kind == "bet" or kind == "raise" then
+    if actions.AGGRESSIVE[kind] then
         flags.aggressive = flags.aggressive + 1
     elseif kind == "call" then
         flags.calls = flags.calls + 1
@@ -164,7 +165,7 @@ local function on_street(reader, e)
 end
 
 local function on_acted(reader, e)
-    local flags, raising = reader.flags[e.seat], e.action == "bet" or e.action == "raise"
+    local flags, raising = reader.flags[e.seat], actions.AGGRESSIVE[e.action] == true
     if reader.street == "preflop" then
         note_preflop(flags, e.action, reader.raised)
         reader.raised = reader.raised or raising

@@ -22,7 +22,7 @@ local function read_table(ctx)
     local view, fold, sticky = ctx.view, 0, 0
     local rivals = view_of.opponents(view.seats, view.seat)
     for _, entry in ipairs(rivals) do
-        local profile = profiles.get(entry.profile_id) or profiles.unknown()
+        local profile = profiles.for_seat(entry.profile_id)
         fold, sticky = fold + profile.fold_to_pressure, sticky + profile.call_down
     end
     local count = math.max(#rivals, 1)

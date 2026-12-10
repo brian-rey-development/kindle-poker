@@ -30,8 +30,10 @@ describe("profile registry", function()
         assert.are_not.equal("changed", profiles.ids()[1])
     end)
 
-    it("keeps the unknown seat inside the range of the real profiles", function()
-        local unknown = profiles.unknown()
+    it("plays a seat without a known profile as the population average inside the range of the real ones", function()
+        local unknown = profiles.for_seat(nil)
+        assert.are.equal(unknown, profiles.for_seat("nobody"))
+        assert.are.equal(profiles.get("tag"), profiles.for_seat("tag"))
         for _, field in ipairs(profile_set.fields()) do
             local low, high = bounds_of(field)
             assert.is_true(unknown[field] >= low - UNIT and unknown[field] <= high + UNIT, field)

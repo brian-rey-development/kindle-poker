@@ -8,7 +8,7 @@ local pressure = {}
 local MAX_FOLD = 0.9
 local REFERENCE_REQUIRED_EQUITY = 0.28
 local NEUTRAL_STRENGTH = 0.5
-local HEADS_UP = 1
+local ONE_OPPONENT = 1
 local ZERO_BASED_RANK = 0.5
 local PREFLOP_SCORE_SCALE = 10000
 local MIN_POSTFLOP_BOARD = 3
@@ -26,7 +26,7 @@ end
 local function scorer(board)
     if #board < MIN_POSTFLOP_BOARD then
         return function(c1, c2)
-            return util.round(preflop[combos.class_of(c1, c2)][HEADS_UP] * PREFLOP_SCORE_SCALE)
+            return util.round(preflop[combos.class_of(c1, c2)][ONE_OPPONENT] * PREFLOP_SCORE_SCALE)
         end
     end
     return function(c1, c2)

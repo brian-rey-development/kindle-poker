@@ -1,3 +1,4 @@
+local actions = require("poker/core/engine/actions")
 local state = require("poker/core/engine/state")
 local reducer = require("poker/core/engine/reducer")
 local util = require("poker/core/util")
@@ -55,7 +56,7 @@ local function start(events)
 end
 
 local function action_of(event)
-    local is_raise = event.action == "bet" or event.action == "raise"
+    local is_raise = actions.AGGRESSIVE[event.action]
     if is_raise and event.all_in then
         return { type = "all_in" }
     end
