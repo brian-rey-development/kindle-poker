@@ -1,6 +1,7 @@
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local tournament = require("poker/modes/tournament")
+local blinds = require("poker/career/blinds")
 local library = require("poker/ai/library")
 local venues = require("poker/career/venues")
 
@@ -14,27 +15,37 @@ local function failure(code, detail)
     return nil, { code = code, detail = detail }
 end
 
--- Characters the player has not met come first, so each visit has a chance to unlock someone new.
-local function unmet_first(current, shuffled)
-    local fresh, known = {}, {}
-    for _, character in ipairs(shuffled) do
-        local list = current.met[character.id] and known or fresh
-        list[#list + 1] = character
+local AVOIDED_RANK, MET_RANK = 2, 1
+
+-- Characters to avoid come last and characters the player has not met come first, so each visit has a
+-- chance to unlock someone new.
+local function ranked(current, shuffled, avoid)
+    local keyed = {}
+    for index, character in ipairs(shuffled) do
+        local score = (avoid[character.id] and AVOIDED_RANK or 0) + (current.met[character.id] and MET_RANK or 0)
+        keyed[index] = { character = character, score = score, index = index }
     end
-    for _, character in ipairs(known) do
-        fresh[#fresh + 1] = character
+    table.sort(keyed, function(a, b)
+        if a.score ~= b.score then
+            return a.score < b.score
+        end
+        return a.index < b.index
+    end)
+    local out = {}
+    for index, entry in ipairs(keyed) do
+        out[index] = entry.character
     end
-    return fresh
+    return out
 end
 
-local function pick_characters(current, venue_id, excluded, count, rng)
+local function pick_characters(current, venue_id, excluded, count, rng, avoid)
     local available = {}
     for _, character in ipairs(library.for_venue(venue_id)) do
         if not excluded[character.id] then
             available[#available + 1] = character
         end
     end
-    local ordered, picked = unmet_first(current, cards.shuffle(available, rng)), {}
+    local ordered, picked = ranked(current, cards.shuffle(available, rng), avoid or {}), {}
     for i = 1, math.min(count, #ordered) do
         picked[i] = ordered[i]
     end
@@ -84,21 +95,6 @@ local function cash_mode(current, venue, seats)
     })
 end
 
--- The mode ladder starts below the venue blinds, so the levels begin at the venue blinds and
--- continue with the first mode levels that are higher.
-local function venue_levels(venue, levels)
-    local rising = {}
-    for _, level in ipairs(levels) do
-        if level.big_blind > venue.big_blind then
-            rising[#rising + 1] = level
-        end
-    end
-    local first = { small_blind = venue.small_blind, big_blind = venue.big_blind, ante = 0 }
-    first.hands = rising[1] and rising[1].hands or 0
-    table.insert(rising, 1, first)
-    return rising
-end
-
 local function tournament_mode(venue, seats)
     local mode, err = tournament.config({ seats = seats, starting_stack = venue.starting_stack })
     if not mode then
@@ -108,7 +104,7 @@ local function tournament_mode(venue, seats)
     for k, v in pairs(mode) do
         out[k] = v
     end
-    out.levels = venue_levels(venue, mode.levels)
+    out.levels, out.replace_busted = blinds.ladder(venue), true
     return out
 end
 
@@ -153,16 +149,18 @@ local function seated_characters(session)
     return ids
 end
 
-function tables.replace_busted(current, session, venue_id, rng)
+-- extra.avoid lists characters who already left the venue, and extra.stack replaces the starting stack.
+function tables.replace_busted(current, session, venue_id, rng, extra)
     local seat = open_seat(session)
     if not seat then
         return failure("no_open_seat")
     end
-    local picked = pick_characters(current, venue_id, seated_characters(session), 1, rng)
+    local options = extra or {}
+    local picked = pick_characters(current, venue_id, seated_characters(session), 1, rng, options.avoid)
     if #picked == 0 then
         return failure("no_characters", venue_id)
     end
-    return seat_info(picked[1], seat), session.mode.starting_stack
+    return seat_info(picked[1], seat), options.stack or session.mode.starting_stack
 end
 
 return tables

@@ -1,4 +1,8 @@
 local facts = require("poker/stats/facts")
+local payouts = require("poker/career/payouts")
+local progress = require("poker/career/progress")
+local reputation = require("poker/career/reputation")
+local staking = require("poker/career/staking")
 local state = require("poker/career/state")
 local venues = require("poker/career/venues")
 
@@ -63,23 +67,35 @@ local function find_event(lists, kind)
     end
 end
 
-local function append(list, item)
-    local out = {}
-    for i, value in ipairs(list) do
-        out[i] = value
+local RESULTS_KEPT = 10
+
+local function paid_shares(current, venue, prize)
+    if staking.covers(current, venue) then
+        return staking.split(prize)
     end
-    out[#out + 1] = item
-    return out
+    return prize, 0
+end
+
+local function result_entry(current, venue, placement, prize)
+    return { venue_id = venue.id, placement = placement, field = venue.field, prize = prize, day = current.day }
 end
 
 local function pay_out(current, venue, placement, hand_number)
-    local changes = { bankroll = current.bankroll + venues.payout(venue, placement) }
-    local events = {}
+    local mine, backer_share = paid_shares(current, venue, payouts.prize(venue, placement))
+    local backer = staking.covers(current, venue) and current.stake.backer or nil
+    local events = { { type = "tournament_result", venue_id = venue.id, placement = placement, field = venue.field,
+        prize = mine, backer_share = backer_share, backer = backer } }
+    local changes = {
+        bankroll = current.bankroll + mine,
+        reputation = current.reputation + reputation.for_tournament(venue, placement),
+        results = state.appended(current.results, result_entry(current, venue, placement, mine), RESULTS_KEPT),
+    }
     if placement == 1 then
-        changes.trophies = append(current.trophies, { venue_id = venue.id, hand_number = hand_number })
-        events[1] = { type = "trophy_won", venue_id = venue.id }
+        changes.trophies = state.appended(current.trophies, { venue_id = venue.id, hand_number = hand_number })
+        events[#events + 1] = { type = "trophy_won", venue_id = venue.id }
     end
-    return state.without(state.with(current, changes), "seated"), events
+    local paid = state.without(state.with(current, changes), "seated")
+    return staking.covers(current, venue) and staking.clear(paid) or paid, events
 end
 
 local function settle_tournament(current, hand_record, session_events)
@@ -98,7 +114,10 @@ local function advance_table(current, hero)
         seated = state.with(seated, { chips = hero.end_stack })
     end
     local biggest = hero.folded and current.biggest_pot or math.max(current.biggest_pot, hero.pot)
-    return state.with(current, { hands = current.hands + 1, biggest_pot = biggest, seated = seated })
+    return state.with(current, {
+        hands = current.hands + 1, biggest_pot = biggest, seated = seated,
+        reputation = current.reputation + reputation.for_pot(hero),
+    })
 end
 
 local function join(...)
@@ -121,8 +140,8 @@ function record.apply(current, hand_record, session_events)
     local met, met_events = meet_characters(advance_table(current, hero), hand_record, hero)
     local busted = record_busted_by(met, hand_record, hero)
     local settled, trophy_events = settle_tournament(busted, hand_record, session_events)
-    local unlocked, unlock_events = state.unlock_reached(state.raise_peak(settled))
-    return unlocked, join(met_events, trophy_events, unlock_events)
+    local refreshed, progress_events = progress.refresh(settled)
+    return refreshed, join(met_events, trophy_events, progress_events)
 end
 
 return record
