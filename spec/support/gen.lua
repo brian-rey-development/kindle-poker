@@ -293,6 +293,29 @@ local function chosen_seats(r, table_size, count)
     return out
 end
 
+-- Players in a group hold the same two ranks in different suits, so their hands tie unless a flush
+-- breaks it, which makes split pots and odd chips common.
+local TWIN_SUITS = { { 0, 1 }, { 2, 3 }, { 1, 0 }, { 3, 2 } }
+local RANK_COUNT = 13
+
+local function twin_deck(r, players)
+    local front, used, ranks = {}, {}, gen.shuffle(r, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 })
+    for player = 1, players do
+        local group, slot = math.ceil(player / #TWIN_SUITS), (player - 1) % #TWIN_SUITS + 1
+        local a, b = ranks[(group * 2 - 2) % RANK_COUNT + 1], ranks[(group * 2 - 1) % RANK_COUNT + 1]
+        for _, card in ipairs({ cards.make(a, TWIN_SUITS[slot][1]), cards.make(b, TWIN_SUITS[slot][2]) }) do
+            used[card] = true
+            front[#front + 1] = card
+        end
+    end
+    for _, card in ipairs(gen.deck(r)) do
+        if not used[card] then
+            front[#front + 1] = card
+        end
+    end
+    return front
+end
+
 function gen.scenario(r)
     local table_size = gen.int(r, MIN_SEATS, MAX_SEATS)
     local level = gen.blind_level(r)
@@ -304,9 +327,8 @@ function gen.scenario(r)
     for _, seat in ipairs(chosen_seats(r, table_size, gen.int(r, MIN_SEATS, table_size))) do
         seat_stacks[#seat_stacks + 1] = { seat = seat, stack = gen.stack(r, level.big_blind) }
     end
-    return {
-        config = config, seat_stacks = seat_stacks, button = gen.pick(r, seat_stacks).seat, deck = gen.deck(r),
-    }
+    local deck = gen.chance(r, 40) and twin_deck(r, #seat_stacks) or gen.deck(r)
+    return { config = config, seat_stacks = seat_stacks, button = gen.pick(r, seat_stacks).seat, deck = deck }
 end
 
 function gen.total_stacks(scenario)
