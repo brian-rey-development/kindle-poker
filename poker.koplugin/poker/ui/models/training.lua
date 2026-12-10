@@ -1,10 +1,10 @@
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
+local drills = require("poker/coach/drills")
 local format = require("poker/ui/format")
 
 local training = {}
 
-local KINDS = { "pot_odds", "preflop_open", "best_hand", "equity_guess" }
 local GAP = build.GAP
 
 function training.initial()
@@ -24,7 +24,7 @@ end
 -- A drill never tried comes first, in list order. When all were tried, the least accurate one comes next.
 function training.next_kind(progress)
     local best, best_accuracy
-    for _, kind in ipairs(KINDS) do
+    for _, kind in ipairs(drills.KINDS) do
         local entry = tried(progress, kind)
         if not entry then return kind end
         if not best_accuracy or accuracy(entry) < best_accuracy then
@@ -66,7 +66,7 @@ function training.page(_, data, t)
         { kind = "heading", text = t("ui.train.title"), sub = t("ui.train.sub") },
         follow_button(t, progress),
     }
-    for _, kind in ipairs(KINDS) do blocks[#blocks + 1] = row_of(t, kind, progress) end
+    for _, kind in ipairs(drills.KINDS) do blocks[#blocks + 1] = row_of(t, kind, progress) end
     return { id = "training", back = true, blocks = blocks }
 end
 

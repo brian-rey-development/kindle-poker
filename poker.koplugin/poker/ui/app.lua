@@ -1,5 +1,6 @@
 local i18n = require("poker/i18n/init")
 
+local budget = require("poker/ai/budget")
 local drills = require("poker/coach/drills")
 local format = require("poker/ui/format")
 local game = require("poker/play/game")
@@ -23,7 +24,7 @@ local SEED_STEP = 104729
 local HOME = "home"
 
 local function fresh_seed()
-    return os.time() % 2147483647
+    return os.time() % budget.SEED_SPACE
 end
 
 local function platform_env()

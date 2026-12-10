@@ -1,10 +1,8 @@
 local format = require("poker/ui/format")
-local util = require("poker/core/util")
 
 local common = {}
 
 local LADDER_STEP_BLINDS = 10
-local DEFAULT_STACK_BLINDS = 100
 
 function common.stakes(venue)
     return format.blinds(venue.small_blind, venue.big_blind, true)
@@ -39,17 +37,6 @@ end
 
 function common.buy_in_step(venue)
     return math.max(venue.big_blind * LADDER_STEP_BLINDS, 1)
-end
-
-function common.default_buy_in(venue, low, high)
-    local wanted = venue.big_blind * DEFAULT_STACK_BLINDS
-    return util.clamp(wanted, low, high)
-end
-
-function common.sorted_copy(list, less)
-    local out = util.copy(list)
-    table.sort(out, less)
-    return out
 end
 
 function common.count(t, key, amount)

@@ -49,7 +49,7 @@ local function assert_saved(ok, err)
     if ok == nil and err ~= nil then error(err) end
 end
 
-local RECORD_SUMMARIES = setmetatable({}, { __mode = "k" })
+local RECORD_SUMMARIES = util.memo(nil, true)
 
 local function build_summary(record)
     local run = replay.build(record, HERO_SEAT)
@@ -61,12 +61,7 @@ local function build_summary(record)
 end
 
 local function summary_of(record)
-    local cached = RECORD_SUMMARIES[record]
-    if not cached then
-        cached = build_summary(record)
-        RECORD_SUMMARIES[record] = cached
-    end
-    return cached
+    return RECORD_SUMMARIES.fetch(record, build_summary, record)
 end
 
 local function summaries_of(records, game)
@@ -98,7 +93,7 @@ end
 
 local function session_end_data(deps)
     local game, last = deps.game, deps.game:last_session()
-    if not last then return nil, { code = "no_session" } end
+    if not last then return util.fail("no_session") end
     return { venue = deps.venues.get(last.venue_id, deps.language), bought_in = last.bought_in, chips = last.chips,
         session_hands = session_hands(game, last), hands = last.hands, bankroll = game:career().bankroll,
         placement = last.placement, players = last.players,
@@ -109,7 +104,7 @@ end
 
 local function stake_data(deps)
     local offer = deps.game:stake()
-    if not (offer and staking.is_offered(deps.game:career())) then return nil, { code = "no_stake" } end
+    if not (offer and staking.is_offered(deps.game:career())) then return util.fail("no_stake") end
     return { stake = offer, venue = deps.venues.get(offer.venue_id, deps.language),
         by_id = characters_by_id(deps.library, deps.language) }
 end
@@ -182,7 +177,7 @@ end
 local function hand_data(deps, args)
     local game = deps.game
     local record = game:record(args.id)
-    if not record then return nil, { code = "unknown_hand", detail = args.id } end
+    if not record then return util.fail("unknown_hand", args.id) end
     return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
         venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
 end
@@ -222,9 +217,9 @@ local function session_effects(deps)
         next_drill = function(outcome)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
-        set_preference = function(outcome)
-            local saved = game:set_preference(outcome.key, outcome.value)
-            if saved and outcome.key == LANGUAGE_KEY then
+        set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
+        set_language = function(outcome)
+            if game:set_preference(LANGUAGE_KEY, outcome.value) then
                 return { exit = true, result = { language_changed = true } }
             end
         end,
@@ -256,7 +251,7 @@ function gateway.new(deps)
     return {
         load = function(name, args)
             local loader = by_name[name]
-            if not loader then return nil, { code = "unknown_screen", detail = name } end
+            if not loader then return util.fail("unknown_screen", name) end
             return loader(args or {})
         end,
         effects = util.merge(session_effects(deps), career_effects(deps)),

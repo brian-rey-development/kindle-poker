@@ -1,3 +1,4 @@
+local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/core/util")
 
 local layout = {}
@@ -31,7 +32,6 @@ local STATUS_H = 64
 local BOTTOM_PAD = 8
 local MENU_W = 112
 local HELP_W = 60
-local BUTTON_GAP = 12
 local CARD_BORDER = 2.5
 local MIN_BORDER = 2
 local CARD_RADIUS_RATIO = 0.1
@@ -268,7 +268,7 @@ end
 local function frame_fields(options, frame, touch_min)
     return {
         width = options.width, height = options.height, scale = frame.scale, left = frame.left,
-        content_width = frame.width, touch_min = touch_min, gap = scaled(BUTTON_GAP, frame.scale),
+        content_width = frame.width, touch_min = touch_min, gap = scaled(metrics.BUTTON_GAP, frame.scale),
         text = layout.text_metrics(TEXT_SIZES, frame.scale), cards = card_metrics(frame.scale), px = frame.px,
         mini_cards = function(box) return mini_cards(box, frame.scale) end,
     }

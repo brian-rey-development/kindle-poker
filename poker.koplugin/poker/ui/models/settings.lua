@@ -3,7 +3,6 @@ local settings = {}
 local TOGGLES = { "coach", "pause" }
 local TOGGLE_PREFIX = "toggle:"
 local LANGUAGE_ID = "cycle:language"
-local LANGUAGE_KEY = "language"
 local LANGUAGES = { "auto", "es", "en" }
 
 function settings.initial()
@@ -23,7 +22,7 @@ end
 
 local function change_language(state, data)
     if data.table_open then return state end
-    return state, { effect = "set_preference", key = LANGUAGE_KEY, value = next_language(current_language(data)) }
+    return state, { effect = "set_language", value = next_language(current_language(data)) }
 end
 
 function settings.press(state, data, id)

@@ -2,6 +2,7 @@ local build = require("poker/ui/models/blocks")
 local busters = require("poker/career/busters")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local util = require("poker/core/util")
 
 local hall = {}
 
@@ -33,7 +34,7 @@ function hall.page(_, data, t)
     local blocks = {
         { kind = "heading", text = t("ui.hall.title"), sub = t("ui.hall.sub") },
     }
-    local careers = common.sorted_copy(data.careers, by_peak)
+    local careers = util.sorted_copy(data.careers, by_peak)
     if #careers == 0 then
         blocks[#blocks + 1] = build.text(t("ui.hall.empty"), build.GAP.PARAGRAPH, { ink = "dark" })
     end

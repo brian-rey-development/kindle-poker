@@ -2,6 +2,7 @@ local blocks = require("poker/ui/draw/blocks")
 local input = require("poker/ui/draw/blocks/input")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
+local util = require("poker/core/util")
 
 local page_layout = {}
 
@@ -14,7 +15,6 @@ local PAGER_HEIGHT = 68
 local FOOTER_HEIGHT = 72
 local TOP_PAD = 28
 local BOTTOM_PAD = 14
-local BUTTON_GAP = 12
 local FOOTER_GAP = 12
 local PAGER_ZONES = 3
 
@@ -24,7 +24,7 @@ function page_layout.compute(options)
     return {
         width = options.width, height = options.height, scale = frame.scale, left = frame.left,
         content_width = frame.width, touch_min = touch, text = layout.text_metrics(TEXT_SIZES, frame.scale),
-        cards = layout.card_metrics(frame.scale), gap = px(BUTTON_GAP), px = px,
+        cards = layout.card_metrics(frame.scale), gap = px(metrics.BUTTON_GAP), px = px,
         header_h = math.max(px(HEADER_HEIGHT), touch), pager_h = math.max(px(PAGER_HEIGHT), touch),
         footer_h = math.max(px(FOOTER_HEIGHT), touch),
     }
@@ -183,7 +183,7 @@ end
 function page_layout.arrange(canvas, l, page, index, labels)
     local measure = measurements(canvas, l, page)
     local pages, zone = split_pages(l, measure.items, page, measure.dock_h)
-    local current = math.max(metrics.FIRST_PAGE, math.min(index or metrics.FIRST_PAGE, #pages))
+    local current = util.clamp(index or metrics.FIRST_PAGE, metrics.FIRST_PAGE, math.max(#pages, 1))
     local placed = place(pages[current], zone.body, #pages == 1)
     if zone.dock then placed[#placed + 1] = { block = page.dock, handler = dock_handler(page), rect = zone.dock } end
     local chrome, extra = chrome_of(l, page, zone, labels, current, #pages)

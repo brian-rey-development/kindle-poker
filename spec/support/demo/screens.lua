@@ -1,6 +1,6 @@
 local controls = require("poker/ui/controls")
+local drills = require("poker/coach/drills")
 local demo_frames = require("support/demo/frames")
-local drill_kinds = require("support/drill_kinds")
 local gallery = require("support/gallery")
 local interaction = require("poker/ui/interaction")
 local layout = require("poker/ui/layout")
@@ -89,7 +89,7 @@ local function replay_pages(env, api, game, out)
 end
 
 local function drill_pages(env, api, out)
-    for _, kind in ipairs(drill_kinds) do
+    for _, kind in ipairs(drills.KINDS) do
         local nav = env.navigator(api, "drill", { kind = kind })
         add(out, "drill " .. kind, nav:page())
         for _, option in ipairs(nav:frame().data.drill.options) do

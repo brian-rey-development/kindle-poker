@@ -386,6 +386,15 @@ describe("training", function()
         assert.are.same({ effect = "next_drill", kind = "pot_odds", done = 4, correct = 3 }, outcome)
     end)
 
+    it("names the middle position HJ, as the table does", function()
+        local spot = { position = "mp", board = {} }
+        local drill = { kind = "preflop_open", spot = spot, prompt = { key = "ui.drill.position" }, options = {} }
+        local page = drill_model.page(drill_model.initial({}, {}), { drill = drill }, t)
+        local small = {}
+        for _, block in ipairs(blocks_of(page, "text")) do small[#small + 1] = block.text end
+        assert.is_truthy(table.concat(small, "|"):find("Posición HJ", 1, true))
+    end)
+
     it("counts a wrong answer without raising the correct tally and ignores a second tap", function()
         local state = drill_model.initial({}, data)
         local wrong = drill_model.press(state, data, "opt:fold")
@@ -481,11 +490,11 @@ describe("settings", function()
         assert.are.equal("Automático", blocks_of(settings.page({}, load("settings"), t), "row")[3].trail)
     end)
 
-    it("cycles auto, es and en through the preference effect", function()
+    it("cycles auto, es and en through the language effect", function()
         local expected = { auto = "es", es = "en", en = "auto" }
         for current, following in pairs(expected) do
             local _, outcome = settings.press({}, data_with(current), "cycle:language")
-            assert.are.same({ effect = "set_preference", key = "language", value = following }, outcome)
+            assert.are.same({ effect = "set_language", value = following }, outcome)
         end
     end)
 

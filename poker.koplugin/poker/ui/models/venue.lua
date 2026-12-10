@@ -5,6 +5,7 @@ local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local payouts = require("poker/career/payouts")
 local staking = require("poker/career/staking")
+local tables = require("poker/career/tables")
 local util = require("poker/core/util")
 local ladder = require("poker/career/ladder")
 
@@ -12,7 +13,6 @@ local venue_model = {}
 
 local NAMES_SHOWN = 3
 local GAP = build.GAP
-local FIRST_PLACE = 1
 
 function venue_model.limits(venue, bankroll)
     local low = venue.buy_in.min
@@ -21,10 +21,6 @@ function venue_model.limits(venue, bankroll)
         low = low, high = high, can_sit = bankroll >= low, fixed = venue.buy_in.min == venue.buy_in.max,
         step = common.buy_in_step(venue),
     }
-end
-
-local function clamp(value, limits)
-    return util.clamp(value, limits.low, limits.high)
 end
 
 local function is_staked(data)
@@ -41,7 +37,7 @@ end
 
 function venue_model.initial(_, data)
     local limits = venue_model.limits(data.venue, data.career.bankroll)
-    return { amount = clamp(common.default_buy_in(data.venue, limits.low, limits.high), limits) }
+    return { amount = util.clamp(tables.default_buy_in(data.venue), limits.low, limits.high) }
 end
 
 local function can_enter(data, limits)
@@ -50,8 +46,8 @@ end
 
 function venue_model.press(state, data, id)
     local limits = venue_model.limits(data.venue, data.career.bankroll)
-    if id == "buyin_up" then return { amount = clamp(state.amount + limits.step, limits) } end
-    if id == "buyin_down" then return { amount = clamp(state.amount - limits.step, limits) } end
+    if id == "buyin_up" then return { amount = util.clamp(state.amount + limits.step, limits.low, limits.high) } end
+    if id == "buyin_down" then return { amount = util.clamp(state.amount - limits.step, limits.low, limits.high) } end
     if id == "sit" and can_enter(data, limits) then
         local amount = is_staked(data) and 0 or state.amount
         return state, { effect = "sit", venue_id = data.venue.id, amount = amount }
@@ -67,7 +63,7 @@ local function tournament_facts(t, venue)
     return {
         build.fact(t("ui.venue.players"), t("ui.venue.players_paid",
             { players = format.chips(venue.field), paid = format.chips(payouts.places(venue)) })),
-        build.fact(t("ui.venue.first_prize"), format.money(payouts.prize(venue, FIRST_PLACE))),
+        build.fact(t("ui.venue.first_prize"), format.money(payouts.prize(venue, payouts.FIRST_PLACE))),
         build.fact(t("ui.venue.day"), lines.weekday(t, venue.weekday)),
     }
 end

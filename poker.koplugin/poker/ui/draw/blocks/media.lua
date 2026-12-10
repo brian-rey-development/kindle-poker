@@ -16,7 +16,6 @@ local CHART_HEIGHT = 220
 local CHART_HEAD_GAP = 10
 local CHART_FOOT = 6
 local LINE_THICKNESS = 4
-local LABEL_GAP = 10
 local COLUMN_WIDTH = 2
 local MIN_SPAN = 1
 local EMPTY_LINES = 2
@@ -79,7 +78,7 @@ end
 local function label_room(canvas, l, block)
     local widest = math.max(block.min_text and canvas:measure(block.min_text, l.text.s, true) or 0,
         block.max_text and canvas:measure(block.max_text, l.text.s, true) or 0)
-    return widest > 0 and widest + l.px(LABEL_GAP) or 0
+    return widest > 0 and widest + l.px(metrics.LABEL_GAP) or 0
 end
 
 local function extreme_of(series, better)
@@ -94,7 +93,7 @@ local function paint_label(canvas, l, text, y, plot, room)
     if not text then return end
     local line_h = util.line_height(l.text.s)
     local top = core_util.clamp(y - math.floor(line_h / 2), plot.y, plot.y + plot.h - line_h)
-    util.put(canvas, text, { x = plot.x + plot.w - room + l.px(LABEL_GAP), w = room - l.px(LABEL_GAP),
+    util.put(canvas, text, { x = plot.x + plot.w - room + l.px(metrics.LABEL_GAP), w = room - l.px(metrics.LABEL_GAP),
         align = "right", size = l.text.s, bold = true, baseline = util.baseline(top, line_h, l.text.s) })
 end
 

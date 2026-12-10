@@ -1,5 +1,6 @@
 local metrics = require("poker/ui/draw/metrics")
 local page_layout = require("poker/ui/page_layout")
+local util = require("poker/core/util")
 
 local navigator = {}
 
@@ -30,7 +31,7 @@ end
 
 function Navigator:open_frame(name, args)
     local screen = self.screens[name]
-    if not screen then return nil, { code = "unknown_screen", detail = name } end
+    if not screen then return util.fail("unknown_screen", name) end
     local data, err = self.gateway.load(name, args or {})
     if data == nil then return nil, err end
     return { name = name, args = args or {}, screen = screen, data = data, state = screen.initial(args or {}, data),

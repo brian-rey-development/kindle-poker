@@ -9,12 +9,7 @@ local presenter = {}
 
 local HERO_SEAT = session_engine.HUMAN_SEAT
 local MIN_SEATED_FOR_POSITIONS = 2
--- The engine names a position id, the label is what the badge shows, and the help id is the translation key.
-local POSITIONS = {
-    { id = "btn", help = "btn", label = "BTN" }, { id = "sb", help = "sb", label = "SB" },
-    { id = "bb", help = "bb", label = "BB" }, { id = "utg", help = "utg", label = "UTG" },
-    { id = "mp", help = "hj", label = "HJ" }, { id = "co", help = "co", label = "CO" },
-}
+local POSITION_ORDER = { "btn", "sb", "bb", "utg", "mp", "co" }
 local STATE_TEXT_KEYS = { folded = "ui.table.folded", all_in = "ui.action.all_in", out = "ui.seat.out" }
 local BET_VERBS = { call = true, bet = true, raise = true, all_in = true }
 local SLOT_OF = { fold = 1, check = 2, call = 2, next = 2, bet = 3, raise = 3, all_in = 3 }
@@ -27,13 +22,6 @@ local SIZE_PRESETS = {
 local DEFAULT_PRESET = "two_thirds"
 local MIN_GRANULARITY = 1
 
-local function label_of(position_id)
-    for _, position in ipairs(POSITIONS) do
-        if position.id == position_id then return position.label end
-    end
-    return nil
-end
-
 local function position_labels(state)
     local button, seated = state.players[state.button], 0
     for _, player in ipairs(state.players) do
@@ -41,7 +29,7 @@ local function position_labels(state)
     end
     if not button or button.status == "out" or seated < MIN_SEATED_FOR_POSITIONS then return {} end
     local out = {}
-    for seat, id in pairs(view.positions(state)) do out[seat] = label_of(id) end
+    for seat, id in pairs(view.positions(state)) do out[seat] = view.POSITION_LABELS[id] end
     return out
 end
 
@@ -402,9 +390,10 @@ end
 
 local function positions_help(ctx)
     local out = {}
-    for index, position in ipairs(POSITIONS) do
-        local prefix = "ui.table.position." .. position.help
-        out[index] = { label = position.label, title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
+    for index, id in ipairs(POSITION_ORDER) do
+        local label = view.POSITION_LABELS[id]
+        local prefix = "ui.table.position." .. label:lower()
+        out[index] = { label = label, title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
     end
     return out
 end

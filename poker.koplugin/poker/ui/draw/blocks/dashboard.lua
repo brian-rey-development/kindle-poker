@@ -6,9 +6,8 @@ local util = require("poker/ui/draw/blocks/util")
 local dashboard = {}
 
 local DEFAULT_THICKNESS = 2
-local LABEL_GAP = 6
+local VALUE_LABEL_GAP = 6
 local VALUE_PAD = 6
-local LINE_GAP = 8
 local COLUMN_SPLIT = 0.55
 local COLUMN_PAD = 26
 local DIVIDER = 2
@@ -20,25 +19,25 @@ local CARD_GAP = 8
 local line = {}
 
 function line.measure(_, l, block)
-    return math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) + l.px(LINE_GAP)
+    return math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) + l.px(metrics.LINE_GAP)
 end
 
 function line.paint(canvas, l, block, rect)
-    canvas:fill({ x = rect.x, y = rect.y + math.floor(l.px(LINE_GAP) / 2), w = rect.w,
+    canvas:fill({ x = rect.x, y = rect.y + math.floor(l.px(metrics.LINE_GAP) / 2), w = rect.w,
         h = math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) }, ink.BLACK)
 end
 
 local columns = {}
 
 function columns.measure(_, l)
-    return util.line_height(l.text.s) + l.px(LABEL_GAP) + util.line_height(l.text.l) + l.px(VALUE_PAD)
+    return util.line_height(l.text.s) + l.px(VALUE_LABEL_GAP) + util.line_height(l.text.l) + l.px(VALUE_PAD)
 end
 
 local function paint_column(canvas, l, spec, x, width, top)
     local label_h = util.line_height(l.text.s)
     util.put(canvas, spec.label, { x = x, w = width, size = l.text.s, ink = "dark",
         baseline = util.baseline(top, label_h, l.text.s) })
-    local value_top = top + label_h + l.px(LABEL_GAP)
+    local value_top = top + label_h + l.px(VALUE_LABEL_GAP)
     local size = canvas:measure(spec.value, l.text.l, true) <= width and l.text.l or l.text.m
     util.put(canvas, spec.value, { x = x, w = width, size = size, bold = true,
         baseline = util.baseline(value_top, util.line_height(l.text.l), size) })

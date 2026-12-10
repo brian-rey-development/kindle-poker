@@ -1,12 +1,12 @@
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local view = require("poker/core/engine/view")
 
 local drill_model = {}
 
 local GAP = build.GAP
 
-local BOARD_SLOTS = 5
 local MAX_FULL_STRIPS = 2
 local PROMPT_LINES = 4
 local EXPLAIN_LINES = 7
@@ -49,7 +49,7 @@ local function strips_of(spot)
     local out = {}
     for _, hand in ipairs(spot.hands or {}) do out[#out + 1] = { cards = hand } end
     if spot.hole then out[#out + 1] = { cards = spot.hole } end
-    if spot.board and #spot.board > 0 then out[#out + 1] = { cards = spot.board, slots = BOARD_SLOTS } end
+    if spot.board and #spot.board > 0 then out[#out + 1] = { cards = spot.board, slots = build.BOARD_SLOTS } end
     return out
 end
 
@@ -68,7 +68,7 @@ local function spot_line(t, spot)
     local text = format.join(
         spot.pot and t("ui.drill.pot", { amount = format.money(spot.pot) }),
         spot.bet and t("ui.drill.bet", { amount = format.money(spot.bet) }),
-        spot.position and t("ui.drill.position", { name = spot.position:upper() })
+        spot.position and t("ui.drill.position", { name = view.POSITION_LABELS[spot.position] })
     )
     if not text then return nil end
     return build.small(text, GAP.CLOSE)

@@ -121,6 +121,7 @@ local function effects(state)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
         set_preference = function(outcome) state.preferences[outcome.key] = outcome.value end,
+        set_language = function(outcome) state.preferences.language = outcome.value end,
     }
 end
 

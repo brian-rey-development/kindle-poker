@@ -8,7 +8,6 @@ local buttons = {}
 local RADIUS = 10
 local BORDER = 3
 local TEXT_PAD = 8
-local LINE_GAP = 8
 local GLYPH_BAR = 4
 local GLYPH_RATIO = 0.36
 local DISABLED_TEXT = ink.MID
@@ -62,7 +61,7 @@ local function draw_label(canvas, l, control, shade)
             baseline = typeset.baseline_in(rect, label_size), size = label_size, bold = true })
         return
     end
-    local block = typeset.cap(label_size) + l.px(LINE_GAP) + typeset.cap(detail_size)
+    local block = typeset.cap(label_size) + l.px(metrics.LINE_GAP) + typeset.cap(detail_size)
     local top = rect.y + math.floor((rect.h - block) / 2)
     canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
         baseline = top + typeset.cap(label_size), size = label_size, bold = true })

@@ -4,6 +4,7 @@ local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local replay = require("poker/stats/replay")
 local session = require("poker/core/engine/session")
+local state_engine = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local hand_model = {}
@@ -11,9 +12,7 @@ local hand_model = {}
 local GAP = build.GAP
 local HERO_SEAT = session.HUMAN_SEAT
 local EXPLAIN_LINES = 4
-local BOARD_SLOTS = 5
 local STREET_PREFIX = "street_"
-local STREET_NAMES = { "preflop", "flop", "turn", "river" }
 local ALL_IN_ACTIONS = { bet = true, raise = true }
 local BLIND = "blind"
 local SAVE_ID = "toggle_bookmark"
@@ -22,16 +21,12 @@ function hand_model.initial()
     return { street = 1 }
 end
 
-local function clamp(index, run)
-    return util.clamp(index, 1, #run.streets)
-end
-
 function hand_model.press(state, data, id)
     local run = replay.build(data.record, data.hero_seat or HERO_SEAT)
-    if id == "street_prev" then return { street = clamp(state.street - 1, run) } end
-    if id == "street_next" then return { street = clamp(state.street + 1, run) } end
+    if id == "street_prev" then return { street = util.clamp(state.street - 1, 1, #run.streets) } end
+    if id == "street_next" then return { street = util.clamp(state.street + 1, 1, #run.streets) } end
     local picked = type(id) == "string" and tonumber(id:match("^" .. STREET_PREFIX .. "(%d+)$"))
-    if picked then return { street = clamp(picked, run) } end
+    if picked then return { street = util.clamp(picked, 1, #run.streets) } end
     return state
 end
 
@@ -129,7 +124,7 @@ end
 
 local function street_tabs(t, run, selected)
     local entries = {}
-    for index, name in ipairs(STREET_NAMES) do
+    for index, name in ipairs(state_engine.STREETS) do
         entries[index] = { name = index, label = t("ui.street." .. name), disabled = index > #run.streets }
     end
     return build.tabs(STREET_PREFIX, entries, selected)
@@ -162,13 +157,13 @@ end
 function hand_model.page(state, data, t)
     local ctx = context_of(t, data)
     local run = replay.build(data.record, ctx.hero_seat)
-    local index = clamp(state.street, run)
+    local index = util.clamp(state.street, 1, #run.streets)
     local street = run.streets[index]
     local blocks = {
         { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }),
             sub = context_line(t, data, street) },
         street_tabs(t, run, index),
-        { kind = "cards", cards = street.board, slots = BOARD_SLOTS, before = GAP.STEP },
+        { kind = "cards", cards = street.board, slots = build.BOARD_SLOTS, before = GAP.STEP },
         { kind = "cards", cards = run.hero_cards or {}, size = "board" },
     }
     common.append(blocks, street_blocks(ctx, street))

@@ -2,10 +2,10 @@ local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local series = require("poker/ui/models/series")
+local util = require("poker/core/util")
 
 local stats = {}
 
-local PER_HUNDRED = 100
 local AGGRESSION_SCALE = 4
 local GAP = build.GAP
 
@@ -37,7 +37,7 @@ end
 
 local function per_100_text(points, metrics)
     if not has_hands(metrics) or #points == 0 then return format.MISSING end
-    return format.signed_money(points[#points] * PER_HUNDRED / metrics.hands)
+    return format.signed_money(points[#points] * util.PER_HUNDRED / metrics.hands)
 end
 
 local function per_100_block(t, points, metrics)
