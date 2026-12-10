@@ -1,11 +1,11 @@
 local evaluator = require("poker/core/evaluator")
+local session = require("poker/core/engine/session")
 local util = require("poker/core/util")
 local view = require("poker/core/engine/view")
 
 local hand_record = {}
 
 local VERSION = 1
-local HERO_SEAT = 1
 local POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
 
 local function copy_value(value)
@@ -99,7 +99,7 @@ end
 
 -- Every field of the context is optional, because hands saved before it existed carry none of them.
 local function context_of(events, meta)
-    local seat = meta.hero_seat or HERO_SEAT
+    local seat = meta.hero_seat or session.HUMAN_SEAT
     return {
         venue_id = meta.venue_id, day = meta.day, run_id = meta.run_id, position = position_label(events, seat),
         hero_hand = showdown_hand(events, seat), pot = pot_total(events), hero_all_in = went_all_in(events, seat),

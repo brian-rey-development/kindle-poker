@@ -57,6 +57,12 @@ describe("session creation", function()
         assert.are.equal("invalid_roster", err.code)
     end)
 
+    it("seats the human at the exported human seat", function()
+        local s = tournament_session(3, 5)
+        assert.are.equal("Vos", s.seats[session.HUMAN_SEAT].info.name)
+        assert.is_nil(s.seats[session.HUMAN_SEAT].info.profile_id)
+    end)
+
     it("starts every seat with the starting stack and gives the same table for the same seed", function()
         local a, b = tournament_session(4, 99), tournament_session(4, 99)
         assert.are.same(a, b)
