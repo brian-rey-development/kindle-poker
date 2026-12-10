@@ -3,7 +3,7 @@ SHELL := bash
 ROCKS := $(HOME)/.luarocks/bin
 KINDLE_MOUNT ?= /Volumes/Kindle
 
-.PHONY: help lint test check bench simulate deploy deploy-usb
+.PHONY: help lint test check bench simulate package deploy deploy-usb
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,6 +21,12 @@ bench: ## Evaluator, equity and bot speed on this machine
 
 simulate: ## Bot-versus-bot hands without UI
 	luajit tools/simulate.lua $(HANDS)
+
+package: ## Zip the plugin, with its license, for a release
+	rm -rf dist && mkdir dist
+	cp -R poker.koplugin LICENSE dist/
+	mv dist/LICENSE dist/poker.koplugin/
+	cd dist && zip -qr poker.koplugin.zip poker.koplugin -x '*/._*' '*/.DS_Store'
 
 deploy: ## Copy the plugin to the Kindle over KOReader SSH
 	tools/deploy.sh
