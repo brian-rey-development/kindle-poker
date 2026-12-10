@@ -2,7 +2,7 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
-local platform_clock = require("poker/core/clock")
+local clocks = require("poker/core/clock")
 local rng = require("poker/core/rng")
 
 local SEED = 20261209
@@ -24,7 +24,7 @@ local function class_equity(class, opponents, generator)
     local result = equity.estimate({
         hero = { c1, c2 }, board = {}, opponents = random_opponents(opponents),
         budget_ms = math.huge, max_samples = SAMPLES, exact = false, rng = generator,
-        clock = platform_clock.frozen(),
+        clock = clocks.frozen(),
     })
     return result.equity
 end

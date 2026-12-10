@@ -12,12 +12,18 @@ local play_env = {}
 local CAREER_SEED = 4242
 local TEST_BUDGETS = { bot_ms = 8, advise_ms = 10, review_ms = 10 }
 local HERO = 1
+local BACKER_REPUTATION, BACKER_HANDS = 20, 30
 local MAX_HANDS_GUARD = 400
 local MIXED_ROLLS = 10
 local BIG_CALL_SHARE = 0.35
 local STUBBORN_ROLL = 9
 
 play_env.stepping_clock = clock.stepping
+
+-- What a bot turn needs: a clock that moves one step per read, so a run ends after the same number of reads.
+function play_env.bot_deps()
+    return { clock = clock.stepping() }
+end
 
 function play_env.deps(backend, overrides)
     local deps = {
@@ -59,7 +65,7 @@ end
 -- A career that cannot pay any table but has a name and a friend who offers to pay a tournament entry.
 function play_env.offered_backend(backer)
     local saved = saved_career(0)
-    saved.reputation, saved.met = staking.MIN_REPUTATION, { [backer] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } }
+    saved.reputation, saved.met = BACKER_REPUTATION, { [backer] = { hands = BACKER_HANDS, net = 0 } }
     saved.stake = assert(staking.offer(saved))
     return store(saved)
 end

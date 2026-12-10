@@ -12,9 +12,6 @@ local BACKER_SHARE = 0.5
 local OFFERED, ACTIVE = "offered", "active"
 
 staking.BACKER_SHARE = BACKER_SHARE
-staking.MIN_REPUTATION = MIN_REPUTATION
-staking.MIN_HANDS_TOGETHER = MIN_HANDS_TOGETHER
-staking.COOLDOWN_DAYS = COOLDOWN_DAYS
 
 local function cheapest_tournament(current)
     local cheapest

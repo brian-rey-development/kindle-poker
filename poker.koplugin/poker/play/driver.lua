@@ -1,6 +1,5 @@
 local actions = require("poker/core/engine/actions")
 local budgets = require("poker/ai/budget")
-local clocks = require("poker/core/clock")
 local decide = require("poker/ai/decide")
 local intent = require("poker/ai/intent")
 local library = require("poker/ai/library")
@@ -46,10 +45,7 @@ local function bot_decision(s, hand, seat, generator, clock, budget_ms)
 end
 
 local function settings_of(deps)
-    deps = deps or {}
-    local budget = deps.budget_ms or budgets.THINK_MS
-    -- Without a clock, equity runs are bounded by their sample cap and stay reproducible.
-    return deps.clock or clocks.stepping(), budget
+    return deps.clock, deps.budget_ms or budgets.THINK_MS
 end
 
 -- Plays the seat whose turn it is, whoever it is, and returns the new session and the events it caused.

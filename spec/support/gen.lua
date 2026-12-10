@@ -179,6 +179,7 @@ end
 -- Hands that are biased towards the rare categories, because uniform draws seldom make a straight flush.
 local THEMES = { "uniform", "flush", "straight", "straight_flush", "multiples" }
 local ACE, WHEEL_HIGH = 12, 3
+local BACKER_REPUTATION, BACKER_HANDS = 20, 30
 local STRAIGHT_LENGTH = 5
 
 local function add_unique(out, used, card)
@@ -494,7 +495,6 @@ end
 -- Starts a career that is sometimes rich, sometimes poor and sometimes poor with a backer waiting.
 function gen.start_career(r, seed)
     local progress = require("poker/career/progress")
-    local staking = require("poker/career/staking")
     local state = require("poker/career/state")
     local library = require("poker/ai/library")
     local current = state.new(seed, gen.int(r, 1, 999))
@@ -502,8 +502,8 @@ function gen.start_career(r, seed)
     if kind == 1 then
         local backer = library.for_venue("home_game")[1].id
         return (progress.refresh(util.merge(current, {
-            bankroll = gen.int(r, 0, 900), reputation = staking.MIN_REPUTATION,
-            met = { [backer] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } },
+            bankroll = gen.int(r, 0, 900), reputation = BACKER_REPUTATION,
+            met = { [backer] = { hands = BACKER_HANDS, net = 0 } },
         })))
     end
     local bankroll = kind == 2 and gen.int(r, 1000, 6000) or gen.int(r, 6000, 400000)

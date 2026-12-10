@@ -18,6 +18,8 @@ local venues = require("poker/career/venues")
 local PRIVATE = venues.get("westbourne_private")
 local HOST, OTHER_HOST = "ch_046", "ch_044"
 local ENOUGH_HANDS = 150
+local STAGE_IDS = { "recreational", "local_regular", "professional", "international", "high_stakes", "elite" }
+local WEEK = 7
 
 local function career_with(changes)
     return util.merge(state.new(1), changes)
@@ -26,10 +28,10 @@ end
 describe("stages", function()
     it("follow the highest bankroll and each one starts where the first venue of that stage opens", function()
         assert.are.equal("recreational", (stages.of(0)))
-        for index, id in ipairs(stages.ids) do
+        for index, id in ipairs(STAGE_IDS) do
             local floor = stages.floor(id)
             assert.are.same({ id, index }, { stages.of(floor) })
-            if floor > 0 then assert.are.equal(stages.ids[index - 1], (stages.of(floor - 1))) end
+            if floor > 0 then assert.are.equal(STAGE_IDS[index - 1], (stages.of(floor - 1))) end
         end
     end)
 
@@ -48,7 +50,7 @@ describe("the calendar", function()
         assert.are.equal(7, calendar.weekday(7))
         assert.are.equal(1, calendar.weekday(8))
         assert.is_true(calendar.is_open(sunday, sunday.weekday))
-        assert.is_true(calendar.is_open(sunday, sunday.weekday + calendar.WEEK))
+        assert.is_true(calendar.is_open(sunday, sunday.weekday + WEEK))
         assert.is_false(calendar.is_open(sunday, sunday.weekday + 1))
         assert.is_true(calendar.is_open(venues.get("home_game"), 3))
     end)
@@ -57,7 +59,7 @@ describe("the calendar", function()
         local sunday = venues.get("sunday_deepstack")
         assert.are.equal(0, calendar.days_until(sunday, sunday.weekday))
         assert.are.equal(1, calendar.days_until(sunday, sunday.weekday - 1))
-        assert.are.equal(calendar.WEEK - 1, calendar.days_until(sunday, sunday.weekday + 1))
+        assert.are.equal(WEEK - 1, calendar.days_until(sunday, sunday.weekday + 1))
         assert.are.equal(0, calendar.days_until(venues.get("home_game"), 4))
     end)
 

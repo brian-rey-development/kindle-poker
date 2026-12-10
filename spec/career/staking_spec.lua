@@ -13,11 +13,12 @@ local record = require("poker/career/record")
 local BACKER = "ch_046"
 local CHEAPEST = venues.get("sunday_deepstack")
 local ENTRY = CHEAPEST.buy_in.min
+local MIN_REPUTATION, MIN_HANDS_TOGETHER, COOLDOWN_DAYS = 20, 30, 14
 
 local function broke(changes)
     local base = util.merge(state.new(1), {
-        bankroll = 0, reputation = staking.MIN_REPUTATION, day = CHEAPEST.weekday,
-        met = { [BACKER] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } },
+        bankroll = 0, reputation = MIN_REPUTATION, day = CHEAPEST.weekday,
+        met = { [BACKER] = { hands = MIN_HANDS_TOGETHER, net = 0 } },
     })
     return util.merge(base, changes or {})
 end
@@ -46,9 +47,9 @@ describe("a stake", function()
         assert.is_false(over)
         assert.are.same({ phase = "offered", backer = BACKER, venue_id = CHEAPEST.id, entry = ENTRY }, current.stake)
         assert.are.equal("stake_offered", events[1].type)
-        local unknown = career.check_over(broke({ reputation = staking.MIN_REPUTATION - 1 }))
+        local unknown = career.check_over(broke({ reputation = MIN_REPUTATION - 1 }))
         assert.is_true(unknown.over)
-        local few = { [BACKER] = { hands = staking.MIN_HANDS_TOGETHER - 1, net = 0 } }
+        local few = { [BACKER] = { hands = MIN_HANDS_TOGETHER - 1, net = 0 } }
         local alone = career.check_over(broke({ met = few }))
         assert.is_true(alone.over)
     end)
@@ -117,9 +118,9 @@ describe("a stake", function()
     end)
 
     it("is not offered again for two weeks, so a bust cannot loop into a new stake", function()
-        local current = broke({ last_stake_day = 10, day = 10 + staking.COOLDOWN_DAYS - 1 })
+        local current = broke({ last_stake_day = 10, day = 10 + COOLDOWN_DAYS - 1 })
         assert.is_nil(staking.offer(current))
-        assert.is_not_nil(staking.offer(util.merge(current, { day = 10 + staking.COOLDOWN_DAYS })))
+        assert.is_not_nil(staking.offer(util.merge(current, { day = 10 + COOLDOWN_DAYS })))
     end)
 
     it("keeps one stake at a time", function()

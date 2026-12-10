@@ -4,8 +4,6 @@ local stages = {}
 
 local IDS = { "recreational", "local_regular", "professional", "international", "high_stakes", "elite" }
 
-stages.ids = IDS
-
 local floors
 
 local function lowest_unlock_by_stage()
