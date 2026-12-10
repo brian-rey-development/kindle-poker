@@ -22,8 +22,8 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] B6 Overlay accessors for English character and venue data (lane 1)
 - [x] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
 - [x] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
-- [ ] B9 Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
-- [ ] B10 No AI-sounding copy: a spec bans hype words in both languages (journey, unlock, master, elevate, thrill, seamless, legendary, iconic, nestled and their Spanish twins), and round 2 has a human-style read of every string, bio and intro
+- [ ] B9 (lane G) Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
+- [ ] B10 (lane G) No AI-sounding copy: a spec bans hype words in both languages (journey, unlock, master, elevate, thrill, seamless, legendary, iconic, nestled and their Spanish twins), and round 2 has a human-style read of every string, bio and intro
 
 ### Draw layer (lane A)
 
@@ -42,15 +42,15 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Models and data (lane B, after B1 to B6)
 
-- [ ] M1 `models/blocks.lua` with fact, section text and named gaps
-- [ ] M2 `common.append` replaces 14 copied loops
-- [ ] M3 Shared series module for charts in stats and session end
-- [ ] M4 Models use `format` directly, no aliases
-- [ ] M5 `format.join`, `format.capital`, `common.net_text`
-- [ ] M6 Venue picking, stage and replay move out of models into career and stats
-- [ ] M7 Gateway stops importing models, one history limit
-- [ ] M8 Dead code (next_tournament, card_text, suit_letter, training.KINDS)
-- [ ] M9 Shared spec helpers for pages and layouts
+- [x] M1 `models/blocks.lua` with fact, section text and named gaps
+- [x] M2 `common.append` replaces 14 copied loops
+- [x] M3 Shared series module for charts in stats and session end
+- [x] M4 Models use `format` directly, no aliases
+- [x] M5 `format.join`, `format.capital`, `common.net_text`
+- [x] M6 Venue picking, stage and replay move out of models into career and stats
+- [x] M7 Gateway stops importing models, one history limit
+- [x] M8 Dead code (next_tournament, card_text, suit_letter, training.KINDS)
+- [x] M9 Shared spec helpers for pages and layouts
 
 ### Layout, screens and presenter (lane C, after B1 to B6)
 
