@@ -1,28 +1,15 @@
 local boxes = require("support/boxes")
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
-local translator = require("support/demo/translator")
 local interaction = require("poker/ui/interaction")
-local layout = require("poker/ui/layout")
-local presenter = require("poker/ui/presenter")
 local refresh = require("poker/ui/refresh")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
+local tables = require("support/tables")
 
-local SETTINGS = { t = translator.new("es"), coach = true }
-local SCREENS = {
-    { width = 600, height = 800, dpi = 167 },
-    { width = 1072, height = 1448, dpi = 300 },
-}
+local SCREENS = tables.SCREENS
 local FRAMES = demo.frames()
-
-local function model_of(frame)
-    return presenter.table_model(frame.session, frame.state, SETTINGS, frame.turn)
-end
-
-local function layout_of(screen, model)
-    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = #model.seats })
-end
+local model_of, layout_of = tables.model_of, tables.layout_of
 
 local function find(list, id)
     for _, control in ipairs(list) do
@@ -56,7 +43,7 @@ describe("controls", function()
     for _, screen in ipairs(SCREENS) do
         it("keep every button tall enough and apart at " .. screen.width .. "x" .. screen.height, function()
             local model = model_of(FRAMES[1])
-            local l = layout_of(screen, model)
+            local l = layout_of(screen, #model.seats)
             local sizing = { mode = "sizing", total = model.sizing.default }
             local confirm = { mode = "confirm", confirm = model.actions[1].confirm or { accept = "x", prompt = "y" } }
             for _, state in ipairs({ interaction.new(), sizing, confirm }) do
@@ -78,7 +65,7 @@ describe("controls", function()
 
     it("finds the control under a tap", function()
         local model = model_of(FRAMES[1])
-        local l = layout_of(SCREENS[1], model)
+        local l = layout_of(SCREENS[1], #model.seats)
         local list = controls.build(l, model, interaction.new())
         local call = find(list, "call")
         assert.are.equal(call, controls.at(list, call.rect.x + 5, call.rect.y + 5))
@@ -88,7 +75,7 @@ end)
 
 describe("interaction", function()
     local model = model_of(FRAMES[1])
-    local l = layout_of(SCREENS[1], model)
+    local l = layout_of(SCREENS[1], #model.seats)
 
     it("submits calls and checks without asking", function()
         local _, outcome = press(interaction.new(), model, l, "call")
@@ -97,7 +84,7 @@ describe("interaction", function()
 
     it("asks before folding when checking is free and goes back without submitting", function()
         local free = model_of(FRAMES[3])
-        local free_layout = layout_of(SCREENS[1], free)
+        local free_layout = layout_of(SCREENS[1], #free.seats)
         local state, outcome = press(interaction.new(), free, free_layout, "fold")
         assert.is_nil(outcome)
         assert.are.equal("confirm", state.mode)
@@ -141,7 +128,7 @@ describe("interaction", function()
     it("reports the menu and the next hand", function()
         assert.is_true(select(2, press(interaction.new(), model, l, "menu")).menu)
         local over = model_of(FRAMES[4])
-        local _, outcome = press(interaction.new(), over, layout_of(SCREENS[1], over), "next")
+        local _, outcome = press(interaction.new(), over, layout_of(SCREENS[1], #over.seats), "next")
         assert.is_true(outcome.next_hand)
     end)
 end)
@@ -205,7 +192,7 @@ describe("drawing", function()
         it("fits every text of every demo frame at " .. screen.width .. "x" .. screen.height, function()
             for _, frame in ipairs(FRAMES) do
                 local model = model_of(frame)
-                local l = layout_of(screen, model)
+                local l = layout_of(screen, #model.seats)
                 local canvas = svg_canvas.new(screen.width, screen.height)
                 local state = interaction.new()
                 table_view.paint(canvas, l, model, state, controls.build(l, model, state))

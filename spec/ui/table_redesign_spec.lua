@@ -2,27 +2,15 @@ local boxes = require("support/boxes")
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local interaction = require("poker/ui/interaction")
-local layout = require("poker/ui/layout")
-local presenter = require("poker/ui/presenter")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
-local translator = require("support/demo/translator")
+local tables = require("support/tables")
 
-local SETTINGS = { t = translator.new("es"), coach = true }
-local SCREENS = {
-    { width = 600, height = 800, dpi = 167 },
-    { width = 1072, height = 1448, dpi = 300 },
-}
+local SETTINGS, SCREENS = tables.SETTINGS, tables.SCREENS
 local FRAMES = demo.frames()
 local SLOT_COUNT = 3
 
-local function model_of(frame, settings)
-    return presenter.table_model(frame.session, frame.state, settings or SETTINGS, frame.turn)
-end
-
-local function layout_of(screen, opponents)
-    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
-end
+local model_of, layout_of = tables.model_of, tables.layout_of
 
 local function action_rects(screen, frame)
     local model = model_of(frame)
