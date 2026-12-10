@@ -1,10 +1,13 @@
 local i18n = require("poker/i18n/init")
 
 local drills = require("poker/coach/drills")
+local format = require("poker/ui/format")
 local game = require("poker/play/game")
 local gateway = require("poker/ui/gateway")
 local guard = require("poker/ui/guard")
 local hub = require("poker/ui/hub")
+local ko_canvas = require("poker/ui/draw/ko_canvas")
+local language = require("poker/platform/language")
 local library = require("poker/ai/library")
 local live_source = require("poker/ui/live_source")
 local stats_summary = require("poker/stats/summary")
@@ -26,7 +29,7 @@ end
 local function platform_env()
     return {
         storage = require("poker/platform/storage"), clock = require("poker/platform/clock"),
-        seed = fresh_seed, language = i18n.GAME_LANGUAGE,
+        seed = fresh_seed, koreader_language = language.koreader(),
     }
 end
 
@@ -34,6 +37,7 @@ function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
         game = self.game, library = library, venues = venues, drills = drills, metrics = stats_summary, t = self.t,
+        language = self.language,
         new_rng = function()
             seed = seed + SEED_STEP
             return rng.new(seed)
@@ -88,9 +92,21 @@ function App:resume()
     self:show_hub(ended and "session_end" or HOME)
 end
 
+-- The language is picked once the game has loaded its preferences. Text caches hold strings of the old language.
+function App:apply_language()
+    self.language = i18n.resolve(self.game:preferences().language, self.koreader_language)
+    format.set_language(self.language)
+    self.t = i18n.new(self.language)
+    ko_canvas.clear_cache()
+end
+
 function App:hub_exited(result)
     if not result then return end
     guard.call(self.t, function()
+        if result.language_changed then
+            self:apply_language()
+            return self:show_hub("settings")
+        end
         if result.sit then return self:sit(result.sit) end
         if result.resume then return self:resume() end
     end)
@@ -99,8 +115,9 @@ end
 -- env carries the storage, the clock and the language, so the same code runs on the device and in the specs.
 function App.open(env)
     env = env or platform_env()
-    local self = setmetatable({ t = i18n.new(env.language) }, App)
+    local self = setmetatable({ koreader_language = env.koreader_language }, App)
     self.game = game.new({ storage = env.storage, clock = env.clock, seed = env.seed })
+    self:apply_language()
     self:show_hub(self:default_start())
     if self.game.recovered_from_damage and self.game:recovered_from_damage() then
         guard.say(self.t, "ui.app.recovered")

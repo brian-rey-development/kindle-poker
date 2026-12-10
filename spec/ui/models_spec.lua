@@ -461,14 +461,44 @@ describe("hand replay", function()
 end)
 
 describe("settings", function()
-    it("flips a preference through an effect and has no language row", function()
+    local function data_with(language, table_open)
+        return { preferences = { coach = true, pause = true, language = language }, table_open = table_open }
+    end
+
+    it("flips a preference through an effect", function()
         local data = load("settings")
         local page = settings.page({}, data, t)
         local rows = blocks_of(page, "row")
         assert.are.equal("Sí", rows[1].trail)
-        assert.are.equal(2, #rows)
+        assert.are.equal(3, #rows)
         local _, outcome = settings.press({}, data, "toggle:coach")
         assert.are.same({ effect = "set_preference", key = "coach", value = false }, outcome)
+    end)
+
+    it("shows the language row with its current choice", function()
+        local rows = blocks_of(settings.page({}, data_with("es"), t), "row")
+        assert.are.equal("Idioma / Language", rows[3].title)
+        assert.are.equal("Español", rows[3].trail)
+        assert.are.equal("Automático", blocks_of(settings.page({}, data_with("auto"), t), "row")[3].trail)
+        assert.are.equal("English", blocks_of(settings.page({}, data_with("en"), t), "row")[3].trail)
+        assert.are.equal("Automático", blocks_of(settings.page({}, load("settings"), t), "row")[3].trail)
+    end)
+
+    it("cycles auto, es and en through the preference effect", function()
+        local expected = { auto = "es", es = "en", en = "auto" }
+        for current, following in pairs(expected) do
+            local _, outcome = settings.press({}, data_with(current), "cycle:language")
+            assert.are.same({ effect = "set_preference", key = "language", value = following }, outcome)
+        end
+    end)
+
+    it("blocks the language while a table is open and says why", function()
+        local data = data_with("auto", true)
+        local state, outcome = settings.press({}, data, "cycle:language")
+        assert.is_nil(outcome)
+        assert.are.same({}, state)
+        local row = blocks_of(settings.page({}, data, t), "row")[3]
+        assert.are.equal("Salí de la mesa para cambiar el idioma.", row.detail)
     end)
 end)
 

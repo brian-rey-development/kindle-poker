@@ -4,6 +4,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 
 local i18n = require("poker/i18n/init")
+local language = require("poker/platform/language")
 
 local Poker = WidgetContainer:extend{
     name = "poker",
@@ -11,7 +12,8 @@ local Poker = WidgetContainer:extend{
 }
 
 local function translator()
-    return i18n.new(i18n.GAME_LANGUAGE)
+    local ok, resolved = pcall(language.effective)
+    return i18n.new(ok and resolved or i18n.FALLBACK_LANGUAGE)
 end
 
 local function launch()
@@ -23,15 +25,14 @@ function Poker:init()
 end
 
 function Poker.addToMainMenu(_, menu_items)
-    local t = translator()
     menu_items.poker = {
-        text = t("ui.app.title"),
+        text_func = function() return translator()("ui.app.title") end,
         sorting_hint = "tools",
         callback = function()
             local ok, err = xpcall(launch, debug.traceback)
             if ok then return end
             logger.warn("Poker: could not open", err)
-            UIManager:show(InfoMessage:new{ text = t("ui.app.open_failed") })
+            UIManager:show(InfoMessage:new{ text = translator()("ui.app.open_failed") })
         end,
     }
 end

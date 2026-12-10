@@ -23,7 +23,7 @@ describe("a tournament on KOReader's screens", function()
         rawset(_G, "G_reader_settings", { readSetting = function() return "es_ES" end })
         backend = play_env.rich_backend(RICH, VENUE.weekday)
         local env = play_env.deps(backend)
-        env.language = "es"
+        env.koreader_language = "es"
         app = require("poker/ui/app").open(env)
     end)
 

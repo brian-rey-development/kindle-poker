@@ -39,7 +39,7 @@ describe("the plugin on KOReader's screens", function()
             if flaky then error("clock broke") end
             return clock.now_ms()
         end }
-        env.language = "es"
+        env.koreader_language = "es"
         app = require("poker/ui/app").open(env)
     end)
 
@@ -196,7 +196,7 @@ describe("the plugin on KOReader's screens", function()
 
     local function open_app(storage)
         local env = play_env.deps(storage)
-        env.language = "es"
+        env.koreader_language = "es"
         return require("poker/ui/app").open(env)
     end
 

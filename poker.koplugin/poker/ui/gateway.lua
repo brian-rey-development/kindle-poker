@@ -8,6 +8,7 @@ local gateway = {}
 local HERO_SEAT = 1
 local HISTORY_LIMIT = 400
 local WELCOMED = "welcomed"
+local LANGUAGE_KEY = "language"
 
 -- Screens get a character as the player can know it. The nickname, the profile and the difficulty
 -- stay behind, so no model can show them even by mistake.
@@ -158,7 +159,9 @@ local function home_loaders(deps)
         hall = function()
             return { careers = game:hall_entries(), characters = characters_by_id(library, lang) }
         end,
-        settings = function() return { preferences = game:preferences() } end,
+        settings = function()
+            return { preferences = game:preferences(), table_open = game:resume_info() ~= nil }
+        end,
     }
 end
 
@@ -218,7 +221,12 @@ local function effects(deps)
         next_drill = function(outcome)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
-        set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
+        set_preference = function(outcome)
+            local saved = game:set_preference(outcome.key, outcome.value)
+            if saved and outcome.key == LANGUAGE_KEY then
+                return { exit = true, result = { language_changed = true } }
+            end
+        end,
         welcome_done = function()
             game:set_preference(WELCOMED, true)
             return { reset = "home" }

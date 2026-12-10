@@ -458,4 +458,11 @@ return {
     ["ui.header.final_table"] = "Mesa final · Quedan {remaining}",
     ["ui.menu.leave_warning"] = "Si salís ahora perdés la entrada y no cobrás premio.",
     ["ui.menu.leave_confirm"] = "Abandonar el torneo",
+
+    ["ui.settings.language"] = "Idioma / Language",
+    ["ui.settings.language_about"] = "Cambia el idioma de todo el juego.",
+    ["ui.settings.language_locked"] = "Salí de la mesa para cambiar el idioma.",
+    ["ui.settings.language_auto"] = "Automático",
+    ["ui.settings.language_es"] = "Español",
+    ["ui.settings.language_en"] = "English",
 }
