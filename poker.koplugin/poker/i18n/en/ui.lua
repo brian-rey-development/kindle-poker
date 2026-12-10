@@ -302,6 +302,8 @@ return {
     ["ui.session.title_forfeit"] = "You left {venue}",
     ["ui.session.result_tournament"] = "Tournament result",
     ["ui.session.entry_prize"] = "Entry {bought}, prize {chips}",
+    ["ui.session.prize_total"] = "Total prize",
+    ["ui.session.entry_share"] = "Entry {bought}, your share {chips}",
     ["ui.session.prize"] = "Prize",
     ["ui.session.backer_share"] = "For {name}",
     ["ui.session.reputation"] = "Reputation",

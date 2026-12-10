@@ -337,7 +337,10 @@ describe("session end", function()
         local data = tournament_data(function(d)
             d.backer, d.backer_share = "ch_046", 500
         end)
-        assert.are.equal("USD 5,00", facts_of(data)["Para Julián"])
+        local facts = facts_of(data)
+        assert.are.equal("USD 5,00", facts["Para Julián"])
+        assert.are.equal(format.money(payouts.prize(venues.get("sunday_deepstack"), 4) + 500), facts["Premio total"])
+        assert.is_nil(facts["Premio"])
     end)
 
     it("goes to the offer when someone offers a stake, and to the end when the career is over", function()

@@ -15,9 +15,14 @@ function session_end.net(data)
     return data.chips - data.bought_in
 end
 
+local function has_backer(data)
+    return data.backer_share ~= nil and data.backer_share > 0
+end
+
 local function result_sub(t, data)
     if data.forfeited then return t("ui.session.forfeit") end
     local key = common.is_tournament(data.venue) and "ui.session.entry_prize" or "ui.session.carried"
+    if has_backer(data) then key = "ui.session.entry_share" end
     return t(key, { bought = common.money(data.bought_in), chips = common.money(data.chips) })
 end
 
@@ -42,9 +47,10 @@ local function tournament_facts(t, data)
     if data.placement then
         out[#out + 1] = fact(t("ui.session.place"),
             t("ui.session.place_of", { place = data.placement, players = format.chips(data.players) }))
-        out[#out + 1] = fact(t("ui.session.prize"), common.money(data.chips))
+        local key = has_backer(data) and "ui.session.prize_total" or "ui.session.prize"
+        out[#out + 1] = fact(t(key), common.money(data.chips + (data.backer_share or 0)))
     end
-    if data.backer_share and data.backer_share > 0 then
+    if has_backer(data) then
         local name = lines.first_name(data.by_id, data.backer)
         out[#out + 1] = fact(t("ui.session.backer_share", { name = name }), common.money(data.backer_share))
     end
