@@ -1,67 +1,158 @@
 # Kindle Poker
 
-![Kindle Poker, the table on a Kindle](docs/cover.png)
+A single-player Texas Hold'em career simulator built for the Kindle.
 
-An offline Texas Hold'em career for KOReader, built for a jailbroken Kindle Basic (600x800, grayscale e-ink). You start at a kitchen table with USD 200 and work up through 20 cash rooms and tournaments against 100 opponents. The game text is in Spanish.
+Start with $200 at a kitchen table. Build your bankroll, learn to read opponents, earn invitations to exclusive tournaments, and work your way through 20 poker rooms against 100 different players.
 
-<p>
-  <img src="docs/screenshots/home.png" width="200" alt="Career home">
-  <img src="docs/screenshots/table.png" width="200" alt="Table">
-  <img src="docs/screenshots/replay.png" width="200" alt="Hand replay">
-</p>
-<p>
-  <img src="docs/screenshots/history.png" width="200" alt="Hand history">
-  <img src="docs/screenshots/player.png" width="200" alt="Player card">
-  <img src="docs/screenshots/venue.png" width="200" alt="Venue">
-</p>
+Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
-## What is in it
+![Kindle Poker](docs/cover.png)
 
-- **Career.** Six stages, reputation, a weekly tournament calendar, invitations and staking offers. If your bankroll cannot cover the cheapest table, the career ends.
-- **Opponents.** 100 characters with portraits and short bios, played by 10 bot styles. The game never shows a bot's style, so you read players from their hands.
-- **Coach.** An optional coach shows equity, pot odds and expected value at your turn, and reviews your decisions after the hand.
-- **History.** You can filter hands by won, big losses, doubtful decisions and saved, and replay each one street by street.
-- **Training.** Short drills for pot odds, preflop opening, best hand and equity guessing.
-- **E-ink first.** The screens repaint only the parts that change, the layout stays fixed between streets, and all work runs offline.
+**100 opponents · 20 venues · 6 career stages · Offline play**
 
-## Install
+## Screenshots
 
-1. Copy `poker.koplugin` to `koreader/plugins/` on the Kindle.
-2. Restart KOReader and open **Poker** from the tools menu or your launcher.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.png" alt="Career home"></td>
+    <td><img src="docs/screenshots/table.png" alt="Poker table"></td>
+    <td><img src="docs/screenshots/replay.png" alt="Hand replay"></td>
+  </tr>
+  <tr>
+    <td align="center">Career</td>
+    <td align="center">Table</td>
+    <td align="center">Hand review</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/history.png" alt="Hand history"></td>
+    <td><img src="docs/screenshots/player.png" alt="Opponent profile"></td>
+    <td><img src="docs/screenshots/venue.png" alt="Poker venue"></td>
+  </tr>
+  <tr>
+    <td align="center">History</td>
+    <td align="center">Opponent profile</td>
+    <td align="center">Venue</td>
+  </tr>
+</table>
 
-Saves go to `koreader/settings/poker/`. They are written at each of your actions, so closing KOReader mid-hand loses nothing.
+## The game
 
-## Develop
+### Build a poker career
 
-You need LuaJIT and, from LuaRocks, `busted` and `luacheck`.
+Progress through six career stages, from small cash games to competitive tournaments. Manage your bankroll, build your reputation, receive invitations, and consider staking offers.
 
-| Command | What it does |
-|---|---|
-| `make check` | Lint and the full test suite |
-| `make simulate HANDS=3000` | Bots play each other and the command prints stats per style |
-| `make bench` | Evaluator and equity speed |
-| `luajit tools/preview.lua out/` | Renders every screen to SVG at Kindle size |
-| `make deploy-usb` | Copies the plugin to a Kindle mounted at `/Volumes/Kindle` |
-| `KINDLE_HOST=<ip> make deploy` | Copies the plugin over KOReader's SSH server |
+Your bankroll determines where you can play. If you can no longer afford the cheapest table, your career is over.
 
-## Layout
+### Learn to read the table
 
-| Folder | Contents |
-|---|---|
-| `core/` | Cards, hand evaluator, equity and the immutable betting engine |
-| `ai/` | Bot styles, ranges and decisions |
-| `coach/` | Equity, EV and decision review |
-| `career/` | Stages, venues, reputation, staking and payouts |
-| `play/` | Running a table and saving the game |
-| `ui/` | Screen models, layout and drawing for KOReader |
-| `i18n/es/` | Every string the player sees |
+Play against 100 fictional opponents, each with a name, portrait, biography, and playing tendencies derived from 10 distinct AI archetypes.
 
-`spec/architecture_spec.lua` enforces these layers, so `core` never depends on `ui`.
+Playing styles are deliberately hidden. Recognizing patterns, identifying weaknesses, and adjusting your decisions are part of the game.
 
-## Editing content
+### Become a better player
 
-- Characters are in `poker/ai/data/characters.lua`.
-- Venues and tournaments are in `poker/career/data/venues.lua`.
-- Text is in `poker/i18n/es/`.
+An optional poker coach helps you understand the mathematics behind your decisions without playing the hand for you.
 
-Each file has a spec that checks it, so `make check` catches a broken entry.
+- **Equity:** estimate your chances of winning the hand.
+- **Pot odds:** understand the price of calling a bet.
+- **Expected value:** evaluate the potential profitability of a decision.
+- **Hand review:** revisit your decisions after the outcome is known.
+
+Every hand is recorded and can be replayed street by street. Filter your history by wins, significant losses, questionable decisions, or bookmarked hands.
+
+Dedicated training exercises cover pot odds, preflop opening, hand recognition, and equity estimation.
+
+## Designed for e-ink
+
+Kindle Poker is built specifically for the limitations of an e-ink device rather than adapted from a conventional desktop or mobile game.
+
+- Grayscale interface optimized for a 600 × 800 display.
+- Partial screen updates to minimize unnecessary refreshes.
+- Stable table layout across betting rounds.
+- Entirely local game logic and opponent AI.
+- Automatic saving after every player action.
+
+Close KOReader halfway through a hand and resume exactly where you left off.
+
+## Installation
+
+### Requirements
+
+- A jailbroken Kindle with KOReader installed.
+- The `poker.koplugin` directory from this repository.
+
+Developed for the Kindle Basic with a 600 × 800 display.
+
+### Setup
+
+1. Copy `poker.koplugin` into `koreader/plugins/`.
+2. Restart KOReader.
+3. Open **Poker** from the tools menu or your launcher.
+
+Save files are stored in `koreader/settings/poker/`.
+
+The current in-game language is Spanish.
+
+## Development
+
+Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent of KOReader, allowing simulations, automated tests, and performance benchmarks to run without a Kindle.
+
+### Requirements
+
+- LuaJIT
+- LuaRocks
+- Busted
+- Luacheck
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `make check` | Run linting and the full test suite |
+| `make simulate HANDS=3000` | Simulate hands between bots and compare playing styles |
+| `make bench` | Benchmark hand evaluation and equity calculations |
+| `luajit tools/preview.lua out/` | Render all screens as SVG previews |
+| `make deploy-usb` | Deploy to a Kindle mounted at `/Volumes/Kindle` |
+| `KINDLE_HOST=<ip> make deploy` | Deploy over KOReader's SSH server |
+
+## Architecture
+
+The game separates poker rules, opponent behavior, career progression, persistence, and presentation.
+
+| Module | Responsibility |
+| --- | --- |
+| `core/` | Cards, hand evaluation, equity, and immutable betting engine |
+| `ai/` | Opponent archetypes, hand ranges, and decision-making |
+| `coach/` | Expected value, equity, and decision analysis |
+| `career/` | Progression, venues, reputation, staking, and payouts |
+| `play/` | Table orchestration and persistence |
+| `ui/` | Screen models, layout, and KOReader rendering |
+| `i18n/es/` | Spanish localization |
+
+Architecture tests enforce module boundaries through `spec/architecture_spec.lua`, keeping the poker engine independent of the interface.
+
+### Simulation and testing
+
+The command-line simulator allows opponents to play thousands of hands against each other without rendering the interface.
+
+```sh
+make simulate HANDS=10000
+```
+
+This provides a way to observe bot behavior, compare playing styles, and investigate balance independently of the career mode.
+
+## Extending the game
+
+Game content is separated from its underlying mechanics.
+
+| Content | Location |
+| --- | --- |
+| Opponents | `poker/ai/data/characters.lua` |
+| Venues and tournaments | `poker/career/data/venues.lua` |
+| Localization | `poker/i18n/es/` |
+
+Content definitions have corresponding validation tests. Run `make check` after making changes.
+
+---
+
+Built for the quiet pleasure of playing poker on a Kindle.
