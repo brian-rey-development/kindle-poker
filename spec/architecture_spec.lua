@@ -27,6 +27,8 @@ local UI_SUBLAYERS = {
 local PURE_EXTERNAL = { bit = true }
 local KOREADER_LAYERS = { platform = true, ui = true, [MAIN] = true, [TOOLS] = true, [SUPPORT] = true }
 local AI_DATA_PATH = "^poker/ai/data/"
+local UI_MODELS_DIR = "ui/models"
+local CAREER_PATH = "^poker/career/"
 
 local function lua_files(dir)
     local out = {}
@@ -126,6 +128,14 @@ describe("layer contracts", function()
                             path .. " requires " .. name)
                     end
                 end
+            end
+        end
+    end)
+
+    pending("keeps the ui models off the career rules, so the gateway is the only ui file that reads them", function()
+        for _, path in ipairs(lua_files(PLUGIN .. UI_MODELS_DIR)) do
+            for _, name in ipairs(requires_of(path)) do
+                assert(not name:find(CAREER_PATH), path .. " requires " .. name)
             end
         end
     end)
