@@ -1,9 +1,11 @@
 local cards = require("poker/core/cards")
+local event_types = require("poker/core/engine/event_types")
 local kinds = require("poker/core/engine/kinds")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local mood = require("poker/core/engine/mood")
 local reducer = require("poker/core/engine/reducer")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 
 local session = {}
@@ -35,7 +37,7 @@ local function next_active_seat(s, seat)
     local n = #s.seats
     for step = 1, n do
         local candidate = (seat - 1 + step) % n + 1
-        if s.seats[candidate].status == "active" then
+        if s.seats[candidate].status == statuses.ACTIVE then
             return candidate
         end
     end
@@ -57,14 +59,14 @@ end
 local function build_seats(mode, roster)
     local seats = {}
     for seat = 1, mode.seats do
-        seats[seat] = { seat = seat, stack = 0, status = "open" }
+        seats[seat] = { seat = seat, stack = 0, status = statuses.OPEN }
     end
     for _, info in ipairs(roster) do
         seats[info.seat] = {
             seat = info.seat,
             info = util.deep_copy(info),
             stack = mode.starting_stack,
-            status = "active",
+            status = statuses.ACTIVE,
         }
     end
     return seats
@@ -156,7 +158,7 @@ end
 local function seat_stacks(s)
     local out = {}
     for _, entry in ipairs(s.seats) do
-        if entry.status == "active" then
+        if entry.status == statuses.ACTIVE then
             out[#out + 1] = { seat = entry.seat, stack = entry.stack }
         end
     end
@@ -170,10 +172,10 @@ local function start_error(s)
     if s.hand then
         return { code = "hand_in_progress" }
     end
-    if s.seats[HUMAN_SEAT].status ~= "active" then
+    if s.seats[HUMAN_SEAT].status ~= statuses.ACTIVE then
         return { code = "human_out" }
     end
-    if count_status(s, "active") < state.MIN_PLAYERS then
+    if count_status(s, statuses.ACTIVE) < state.MIN_PLAYERS then
         return { code = "not_enough_players" }
     end
 end
@@ -203,7 +205,7 @@ end
 
 -- Worst finish first: smaller starting stack, then the higher seat number.
 local function played_in(hand, seat)
-    return hand.players[seat].status ~= "out"
+    return hand.players[seat].status ~= statuses.OUT
 end
 
 local function busted_seats(s, hand)
@@ -242,17 +244,17 @@ local function without_mood(s, seat)
 end
 
 local function eliminate(s, events, seat, placement)
-    events[#events + 1] = { type = "eliminated", seat = seat, placement = placement }
+    events[#events + 1] = { type = event_types.ELIMINATED, seat = seat, placement = placement }
     s = without_mood(s, seat)
     if seat == HUMAN_SEAT then
-        return update_seat(s, seat, { stack = 0, status = "out" })
+        return update_seat(s, seat, { stack = 0, status = statuses.OUT })
     end
-    events[#events + 1] = { type = "seat_opened", seat = seat }
-    return update_seat(s, seat, { stack = 0, status = "open", info = CLEAR })
+    events[#events + 1] = { type = event_types.SEAT_OPENED, seat = seat }
+    return update_seat(s, seat, { stack = 0, status = statuses.OPEN, info = CLEAR })
 end
 
 local function eliminate_all(s, busted, events, elsewhere)
-    local alive = count_status(s, "active") + elsewhere
+    local alive = count_status(s, statuses.ACTIVE) + elsewhere
     local placements = {}
     for i, seat in ipairs(busted) do
         local placement = kinds.is_tournament(s.mode) and alive - i + 1 or nil
@@ -270,7 +272,7 @@ local function advance_level(s, events)
     end
     local level = levels[s.level + 1]
     events[#events + 1] = {
-        type = "level_up",
+        type = event_types.LEVEL_UP,
         level = s.level + 1,
         small_blind = level.small_blind,
         big_blind = level.big_blind,
@@ -281,7 +283,7 @@ end
 
 local function sole_survivor(s)
     for _, entry in ipairs(s.seats) do
-        if entry.status == "active" then
+        if entry.status == statuses.ACTIVE then
             return entry.seat
         end
     end
@@ -292,12 +294,12 @@ local function last_standing(s, alive, elsewhere)
 end
 
 local function game_result(s, placements, elsewhere)
-    local human, alive = s.seats[HUMAN_SEAT], count_status(s, "active")
-    if human.status == "out" then
+    local human, alive = s.seats[HUMAN_SEAT], count_status(s, statuses.ACTIVE)
+    if human.status == statuses.OUT then
         local decided = alive == 1 and elsewhere == 0
         return { placement = placements[HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }
     end
-    if human.status == "active" and last_standing(s, alive, elsewhere) then
+    if human.status == statuses.ACTIVE and last_standing(s, alive, elsewhere) then
         return { placement = kinds.is_tournament(s.mode) and 1 or nil, winner_seat = HUMAN_SEAT }
     end
 end
@@ -307,7 +309,9 @@ local function conclude(s, placements, events, elsewhere)
     if not result then
         return s
     end
-    events[#events + 1] = { type = "game_over", placement = result.placement, winner_seat = result.winner_seat }
+    events[#events + 1] = {
+        type = event_types.GAME_OVER, placement = result.placement, winner_seat = result.winner_seat,
+    }
     return update(s, { over = true })
 end
 
@@ -326,7 +330,7 @@ end
 
 function session.seat(s, seat_info, stack)
     local entry = s.seats[seat_info.seat]
-    if not entry or entry.status ~= "open" then
+    if not entry or entry.status ~= statuses.OPEN then
         return util.fail("seat_not_open", seat_info.seat)
     end
     if type(stack) ~= "number" or stack < 1 or stack ~= math.floor(stack) then
@@ -334,8 +338,8 @@ function session.seat(s, seat_info, stack)
     end
     local info = util.deep_copy(seat_info)
     return update_seat(without_mood(s, seat_info.seat), seat_info.seat,
-        { info = info, stack = stack, status = "active" }),
-        { { type = "seated", seat = seat_info.seat, seat_info = info, stack = stack } }
+        { info = info, stack = stack, status = statuses.ACTIVE }),
+        { { type = event_types.SEATED, seat = seat_info.seat, seat_info = info, stack = stack } }
 end
 
 function session.snapshot(s)

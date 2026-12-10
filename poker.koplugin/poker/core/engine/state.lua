@@ -1,18 +1,22 @@
+local cards = require("poker/core/cards")
+local event_types = require("poker/core/engine/event_types")
 local pots = require("poker/core/engine/pots")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 
 local state = {}
 
-local HOLE_CARDS = 2
 local FLOP_CARDS = 3
 local MIN_PLAYERS = 2
-local PREFLOP, FLOP, TURN, RIVER = "preflop", "flop", "turn", "river"
+local PREFLOP, FLOP, TURN, RIVER, SHOWDOWN = "preflop", "flop", "turn", "river", "showdown"
 local NEXT_STREET = { [PREFLOP] = FLOP, [FLOP] = TURN, [TURN] = RIVER }
 local STREET_CARDS = { [FLOP] = FLOP_CARDS, [TURN] = 1, [RIVER] = 1 }
 
 state.MIN_PLAYERS, state.HEADS_UP = MIN_PLAYERS, MIN_PLAYERS
+state.MAX_SEATS = 6
+state.MAX_OPPONENTS = state.MAX_SEATS - 1
 state.STREETS = { PREFLOP, FLOP, TURN, RIVER }
-state.PREFLOP, state.FLOP, state.TURN, state.RIVER = PREFLOP, FLOP, TURN, RIVER
+state.PREFLOP, state.FLOP, state.TURN, state.RIVER, state.SHOWDOWN = PREFLOP, FLOP, TURN, RIVER, SHOWDOWN
 
 function state.slice(list, first, last)
     local out = {}
@@ -38,15 +42,15 @@ function state.emit(st, event)
 end
 
 function state.is_seated(p)
-    return p.status ~= "out"
+    return p.status ~= statuses.OUT
 end
 
 function state.in_hand(p)
-    return p.status == "active" or p.status == "all_in"
+    return p.status == statuses.ACTIVE or p.status == statuses.ALL_IN
 end
 
 function state.can_act(p)
-    return p.status == "active"
+    return p.status == statuses.ACTIVE
 end
 
 function state.count(players, predicate)
@@ -71,7 +75,7 @@ local function seat_after(players, seat, predicate)
 end
 
 local function needs_action(st, p, active_count)
-    if p.status ~= "active" then
+    if p.status ~= statuses.ACTIVE then
         return false
     end
     if p.committed < st.current_bet then
@@ -117,13 +121,13 @@ local function post(st, p, amount, kind)
     end
     p.stack = p.stack - paid
     p.total_committed = p.total_committed + paid
-    if kind ~= "ante" then
+    if kind ~= event_types.BLIND.ANTE then
         p.committed = p.committed + paid
     end
     if p.stack == 0 then
-        p.status = "all_in"
+        p.status = statuses.ALL_IN
     end
-    state.emit(st, { type = "blind_posted", seat = p.seat, amount = paid, kind = kind })
+    state.emit(st, { type = event_types.BLIND_POSTED, seat = p.seat, amount = paid, kind = kind })
 end
 
 local function post_antes(st)
@@ -133,7 +137,7 @@ local function post_antes(st)
     end
     for _, p in ipairs(st.players) do
         if state.is_seated(p) then
-            post(st, p, ante, "ante")
+            post(st, p, ante, event_types.BLIND.ANTE)
         end
     end
     st.pots = pots.build(st.players)
@@ -152,16 +156,16 @@ end
 
 local function post_blinds(st)
     local small, big = blind_seats(st)
-    post(st, st.players[small], st.config.small_blind, "small")
-    post(st, st.players[big], st.config.big_blind, "big")
+    post(st, st.players[small], st.config.small_blind, event_types.BLIND.SMALL)
+    post(st, st.players[big], st.config.big_blind, event_types.BLIND.BIG)
     return big
 end
 
 local function deal_holes(st)
     for _, p in ipairs(st.players) do
         if state.is_seated(p) then
-            p.hole = deal_cards(st, HOLE_CARDS)
-            state.emit(st, { type = "hole_dealt", seat = p.seat, cards = p.hole })
+            p.hole = deal_cards(st, cards.HAND_SIZE)
+            state.emit(st, { type = event_types.HOLE_DEALT, seat = p.seat, cards = p.hole })
         end
     end
 end
@@ -178,7 +182,7 @@ local function open_next_street(st)
     for _, p in ipairs(st.players) do
         p.last_seen_bet = nil
     end
-    state.emit(st, { type = "street_dealt", street = street, cards = dealt })
+    state.emit(st, { type = event_types.STREET_DEALT, street = street, cards = dealt })
 end
 
 local function top_contributor(players)
@@ -202,7 +206,7 @@ local function return_uncalled(st)
     top.stack = top.stack + excess
     top.committed = top.committed - excess
     top.total_committed = top.total_committed - excess
-    state.emit(st, { type = "uncalled_returned", seat = top.seat, amount = excess })
+    state.emit(st, { type = event_types.UNCALLED_RETURNED, seat = top.seat, amount = excess })
 end
 
 local function take_rake(st)
@@ -213,7 +217,7 @@ local function take_rake(st)
     local net, taken = pots.take_rake(st.pots, rake)
     st.pots = net
     if taken > 0 then
-        state.emit(st, { type = "rake_taken", amount = taken })
+        state.emit(st, { type = event_types.RAKE_TAKEN, amount = taken })
     end
 end
 
@@ -223,7 +227,7 @@ local function pay_award(st, award)
         p.stack = p.stack + award.shares[i]
     end
     state.emit(st, {
-        type = "pot_awarded",
+        type = event_types.POT_AWARDED,
         pot_index = award.pot_index,
         amount = award.amount,
         winners = award.winners,
@@ -241,7 +245,7 @@ local function settle(st, values)
         p.committed = 0
     end
     st.current_bet, st.to_act = 0, nil
-    state.emit(st, { type = "hand_ended", stacks = state.stacks(st) })
+    state.emit(st, { type = event_types.HAND_ENDED, stacks = state.stacks(st) })
 end
 
 local function hand_value(p, board)
@@ -254,13 +258,13 @@ local function showdown(st)
     while st.street ~= RIVER do
         open_next_street(st)
     end
-    st.street = "showdown"
+    st.street = SHOWDOWN
     local values = {}
     for _, seat in ipairs(clockwise_seats(st)) do
         local p = st.players[seat]
         if state.in_hand(p) then
             values[seat] = hand_value(p, st.board)
-            state.emit(st, { type = "shown", seat = seat, cards = p.hole, hand_value = values[seat] })
+            state.emit(st, { type = event_types.SHOWN, seat = seat, cards = p.hole, hand_value = values[seat] })
         end
     end
     settle(st, values)
@@ -311,12 +315,12 @@ end
 local function initial_players(config, seat_stacks)
     local players = {}
     for seat = 1, config.seats do
-        players[seat] = { seat = seat, stack = 0, status = "out", committed = 0, total_committed = 0 }
+        players[seat] = { seat = seat, stack = 0, status = statuses.OUT, committed = 0, total_committed = 0 }
     end
     for _, entry in ipairs(seat_stacks) do
         local p = players[entry.seat]
-        assert(p and p.status == "out" and entry.stack > 0, "invalid seat stack")
-        p.stack, p.status = entry.stack, "active"
+        assert(p and p.status == statuses.OUT and entry.stack > 0, "invalid seat stack")
+        p.stack, p.status = entry.stack, statuses.ACTIVE
     end
     return players
 end
@@ -339,7 +343,7 @@ end
 
 local function announce(st)
     state.emit(st, {
-        type = "hand_started",
+        type = event_types.HAND_STARTED,
         hand_number = st.hand_number,
         button = st.button,
         stacks = state.stacks(st),

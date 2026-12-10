@@ -6,7 +6,6 @@ local util = require("poker/core/util")
 local preflop = {}
 
 local HEADS_UP_COLUMN = 1
-local MAX_OPPONENTS = 5
 local HEADS_UP = state.HEADS_UP
 local MAX_FRACTION = 0.95
 
@@ -48,7 +47,7 @@ function preflop.percentile(class)
 end
 
 function preflop.equity(class, opponents)
-    local column = util.clamp(opponents, 1, MAX_OPPONENTS)
+    local column = util.clamp(opponents, 1, state.MAX_OPPONENTS)
     return equity_table[class][column]
 end
 

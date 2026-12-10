@@ -1,6 +1,12 @@
-local state = require("poker/core/engine/state")
+local action_kinds = require("poker/core/engine/action_kinds")
 local actions = require("poker/core/engine/actions")
+local event_types = require("poker/core/engine/event_types")
+local state = require("poker/core/engine/state")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
+
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local reducer = {}
 
@@ -33,25 +39,25 @@ end
 
 local function all_in_kind(st, total)
     if total <= st.current_bet then
-        return "call"
+        return CALL
     end
-    return st.current_bet == 0 and "bet" or "raise"
+    return st.current_bet == 0 and BET or RAISE
 end
 
 local RESOLVERS = {
-    fold = function(_, legal, p)
-        return allow(legal.fold, "fold", p.committed)
+    [FOLD] = function(_, legal, p)
+        return allow(legal[FOLD], FOLD, p.committed)
     end,
-    check = function(_, legal, p)
-        return allow(legal.check, "check", p.committed)
+    [CHECK] = function(_, legal, p)
+        return allow(legal[CHECK], CHECK, p.committed)
     end,
-    call = function(_, legal)
-        return allow(legal.call, "call", legal.call)
+    [CALL] = function(_, legal)
+        return allow(legal[CALL], CALL, legal[CALL])
     end,
-    bet = ranged("bet"),
-    raise = ranged("raise"),
-    all_in = function(st, legal)
-        return allow(legal.all_in, legal.all_in and all_in_kind(st, legal.all_in), legal.all_in)
+    [BET] = ranged(BET),
+    [RAISE] = ranged(RAISE),
+    [ALL_IN] = function(st, legal)
+        return allow(legal[ALL_IN], legal[ALL_IN] and all_in_kind(st, legal[ALL_IN]), legal[ALL_IN])
     end,
 }
 
@@ -85,7 +91,7 @@ local function commit(st, p, total)
     p.stack, p.committed = p.stack - added, total
     p.total_committed = p.total_committed + added
     if p.stack == 0 then
-        p.status = "all_in"
+        p.status = statuses.ALL_IN
     end
     raise_level(st, total)
     p.last_seen_bet = st.current_bet
@@ -94,13 +100,13 @@ end
 
 local function perform(st, p, kind, total, reason)
     local added = 0
-    if kind == "fold" then
-        p.status = "folded"
+    if kind == FOLD then
+        p.status = statuses.FOLDED
     else
         added = commit(st, p, total)
     end
     state.emit(st, {
-        type = "acted",
+        type = event_types.ACTED,
         seat = p.seat,
         action = kind,
         to = p.committed,

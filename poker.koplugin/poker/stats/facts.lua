@@ -1,11 +1,13 @@
-local actions = require("poker/core/engine/actions")
+local action_kinds = require("poker/core/engine/action_kinds")
+local event_types = require("poker/core/engine/event_types")
 local hand_log = require("poker/core/engine/hand_log")
 local state = require("poker/core/engine/state")
 
 local facts = {}
 
-local PUTS_MONEY_IN = { call = true, bet = true, raise = true }
-local AGGRESSIVE = actions.AGGRESSIVE
+local CALL, FOLD = action_kinds.CALL, action_kinds.FOLD
+local PUTS_MONEY_IN = { [CALL] = true, [action_kinds.BET] = true, [action_kinds.RAISE] = true }
+local AGGRESSIVE = action_kinds.AGGRESSIVE
 
 local function on_started(f, event)
     f.big_blind = event.config.big_blind
@@ -26,7 +28,7 @@ end
 local function on_postflop_action(f, event)
     if AGGRESSIVE[event.action] then
         f.aggressive = f.aggressive + 1
-    elseif event.action == "call" then
+    elseif event.action == CALL then
         f.calls = f.calls + 1
     end
 end
@@ -35,7 +37,7 @@ local function on_acted(f, event)
     if event.seat ~= f.seat then
         return
     end
-    f.folded = f.folded or event.action == "fold"
+    f.folded = f.folded or event.action == FOLD
     if f.street == state.PREFLOP then
         on_preflop_action(f, event)
     else
@@ -65,14 +67,14 @@ local function on_ended(f, event)
 end
 
 local HANDLERS = {
-    hand_started = on_started,
-    hole_dealt = on_hole,
-    acted = on_acted,
-    street_dealt = on_street,
-    shown = on_shown,
-    pot_awarded = on_awarded,
-    rake_taken = on_rake,
-    hand_ended = on_ended,
+    [event_types.HAND_STARTED] = on_started,
+    [event_types.HOLE_DEALT] = on_hole,
+    [event_types.ACTED] = on_acted,
+    [event_types.STREET_DEALT] = on_street,
+    [event_types.SHOWN] = on_shown,
+    [event_types.POT_AWARDED] = on_awarded,
+    [event_types.RAKE_TAKEN] = on_rake,
+    [event_types.HAND_ENDED] = on_ended,
 }
 
 local function blank(seat)
@@ -83,23 +85,23 @@ local function blank(seat)
 end
 
 -- Reads one hand log from the point of view of a seat. Pots count what was awarded plus the rake.
-function facts.summarize(events, seat)
+function facts.summarize(log, seat)
     local f = blank(seat)
-    for _, event in ipairs(events) do
+    for _, event in ipairs(log) do
         local handler = HANDLERS[event.type]
         if handler then
             handler(f, event)
         end
     end
-    f.winners = hand_log.winners(events)
+    f.winners = hand_log.winners(log)
     f.net = (f.end_stack or f.start_stack or 0) - (f.start_stack or 0)
     return f
 end
 
-function facts.dealt_seats(events)
+function facts.dealt_seats(log)
     local seats = {}
-    for _, event in ipairs(events) do
-        if event.type == "hole_dealt" then
+    for _, event in ipairs(log) do
+        if event.type == event_types.HOLE_DEALT then
             seats[event.seat] = true
         end
     end

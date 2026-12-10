@@ -1,5 +1,7 @@
 local evaluator = require("poker/core/evaluator")
+local event_types = require("poker/core/engine/event_types")
 local hand_log = require("poker/core/engine/hand_log")
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 
 local mood = {}
@@ -14,7 +16,7 @@ local BAD_BEAT_HANDS = { straight = true, flush = true, full_house = true, quads
 local function beaten_seats(log)
     local winners, beaten = hand_log.winners(log), {}
     for _, event in ipairs(log) do
-        local strong = event.type == "shown" and BAD_BEAT_HANDS[evaluator.category(event.hand_value)]
+        local strong = event.type == event_types.SHOWN and BAD_BEAT_HANDS[evaluator.category(event.hand_value)]
         if strong and not winners[event.seat] then
             beaten[event.seat] = true
         end
@@ -42,7 +44,7 @@ end
 function mood.after_hand(moods, hand)
     local out, beaten = util.copy(moods), beaten_seats(hand.log)
     for seat, player in ipairs(hand.players) do
-        if player.status ~= "out" then
+        if player.status ~= statuses.OUT then
             local lost = (hand.log[1].stacks[seat] - player.stack) / hand.config.big_blind
             local heat = heat_after(mood.heat(moods, seat), lost, beaten[seat])
             out[seat] = heat > 0 and heat or nil

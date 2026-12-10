@@ -1,4 +1,6 @@
+local core_cards = require("poker/core/cards")
 local metrics = require("poker/ui/draw/metrics")
+local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local layout = {}
@@ -8,9 +10,6 @@ layout.PLATE_HEADER, layout.HERO_HEADER = 32, 36
 local REF_WIDTH = 600
 local MM_PER_INCH = 25.4
 local MIN_TOUCH_MM = 9
-local MAX_OPPONENTS = 5
-local BOARD_SIZE = 5
-local HAND_SIZE = 2
 local LONE_SEATS = 2
 
 local MARGIN = 16
@@ -185,14 +184,14 @@ local function card_row(kind, scale, count, place)
 end
 
 local function board_cards(frame, y)
-    return (card_row("board", frame.scale, BOARD_SIZE, function(total)
+    return (card_row("board", frame.scale, core_cards.BOARD_SIZE, function(total)
         return frame.left + centered(frame.width, total), y
     end))
 end
 
 local function hero_block(frame, ys, sizes, touch_min)
     local box = rect(frame.origin, ys.hero, frame.screen_width - 2 * frame.origin, sizes.hero)
-    local cards, total = card_row("hero", frame.scale, HAND_SIZE, function(_, h)
+    local cards, total = card_row("hero", frame.scale, core_cards.HAND_SIZE, function(_, h)
         return frame.left, box.y + centered(box.h, h)
     end)
     local y, h = cards[1].y, cards[1].h
@@ -260,7 +259,7 @@ local function header_block(width, sizes, scale, touch_min)
 end
 
 local function mini_cards(box, scale)
-    return (card_row("mini", scale, HAND_SIZE, function(total, h)
+    return (card_row("mini", scale, core_cards.HAND_SIZE, function(total, h)
         return box.x + box.w - scaled(MARGIN, scale) - total, box.y + centered(box.h, h)
     end))
 end
@@ -276,7 +275,7 @@ end
 
 function layout.compute(options)
     local count = options.opponents
-    assert(count >= 1 and count <= MAX_OPPONENTS, "opponents must be 1..5")
+    assert(count >= 1 and count <= state.MAX_OPPONENTS, "opponents must be 1.." .. state.MAX_OPPONENTS)
     local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
     local sizes = flow_heights(frame.scale, options.height)
     local ys = flow_positions(sizes)

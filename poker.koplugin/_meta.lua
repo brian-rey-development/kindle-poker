@@ -1,22 +1,19 @@
-local SPANISH_CODE = "^es[^%a]"
+local language_code = require("poker/i18n/language_code")
 
 local function is_spanish()
     local settings = rawget(_G, "G_reader_settings")
-    local code = settings and settings:readSetting("language")
-    if type(code) ~= "string" then return false end
-    local lowered = code:lower()
-    return lowered == "es" or lowered:find(SPANISH_CODE) ~= nil
+    return language_code.is_spanish(settings and settings:readSetting("language"))
 end
 
 local TEXTS = {
     description = {
-        es = "Texas Hold'em sin conexión, con carrera, 100 rivales y entrenador.",
-        en = "Offline Texas Hold'em with a career, 100 rivals and a coach.",
+        [language_code.SPANISH] = "Texas Hold'em sin conexión, con carrera, 100 rivales y entrenador.",
+        [language_code.ENGLISH] = "Offline Texas Hold'em with a career, 100 rivals and a coach.",
     },
 }
 
 local function pick(texts)
-    return is_spanish() and texts.es or texts.en
+    return texts[is_spanish() and language_code.SPANISH or language_code.ENGLISH]
 end
 
 return {

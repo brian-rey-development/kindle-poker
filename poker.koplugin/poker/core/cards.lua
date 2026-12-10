@@ -8,6 +8,8 @@ local SUIT_COUNT = 4
 local DECK_SIZE = #RANKS * SUIT_COUNT
 
 cards.DECK_SIZE = DECK_SIZE
+cards.HAND_SIZE = 2
+cards.BOARD_SIZE = 5
 cards.RANK_COUNT = #RANKS
 cards.SUIT_COUNT = SUIT_COUNT
 

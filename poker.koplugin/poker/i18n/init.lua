@@ -1,3 +1,4 @@
+local language_code = require("poker/i18n/language_code")
 local locale = require("poker/i18n/locale")
 
 local i18n = {}
@@ -35,22 +36,15 @@ function i18n.new(lang, extra)
     end
 end
 
-i18n.GAME_LANGUAGE = "es"
-i18n.FALLBACK_LANGUAGE = "en"
+i18n.GAME_LANGUAGE = language_code.SPANISH
+i18n.FALLBACK_LANGUAGE = language_code.ENGLISH
 
-local SUPPORTED = { es = true, en = true }
-local SPANISH_CODE = "^es[^%a]"
-
-local function is_spanish(code)
-    if type(code) ~= "string" then return false end
-    local lowered = code:lower()
-    return lowered == "es" or lowered:find(SPANISH_CODE) ~= nil
-end
+local SUPPORTED = { [language_code.SPANISH] = true, [language_code.ENGLISH] = true }
 
 -- preference is "auto", "es" or "en". Anything else counts as "auto", which follows the language KOReader uses.
 function i18n.resolve(preference, koreader_language)
     if SUPPORTED[preference] then return preference end
-    return is_spanish(koreader_language) and "es" or i18n.FALLBACK_LANGUAGE
+    return language_code.is_spanish(koreader_language) and language_code.SPANISH or i18n.FALLBACK_LANGUAGE
 end
 
 return i18n

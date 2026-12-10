@@ -1,5 +1,6 @@
-local state = require("poker/core/engine/state")
 local actions = require("poker/core/engine/actions")
+local event_types = require("poker/core/engine/event_types")
+local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local view = {}
@@ -80,9 +81,9 @@ end
 local function visible_history(log, seat)
     local history = {}
     for _, event in ipairs(log) do
-        if event.type == "acted" and event.seat ~= seat and event.reason then
+        if event.type == event_types.ACTED and event.seat ~= seat and event.reason then
             history[#history + 1] = without_reason(event)
-        elseif event.type ~= "hole_dealt" or event.seat == seat then
+        elseif event.type ~= event_types.HOLE_DEALT or event.seat == seat then
             history[#history + 1] = event
         end
     end
@@ -115,7 +116,7 @@ function view.for_seat(st, seat, roster)
         blinds = { small = config.small_blind, big = config.big_blind, ante = config.ante },
         pot = pot_total(st),
         to_call = to_call(st, me),
-        legal = seat == st.to_act and actions.legal(st) or { fold = false, check = false },
+        legal = seat == st.to_act and actions.legal(st) or actions.none(),
         seats = seat_views(st, roster),
         active_opponents = #view.opponents(st.players, seat),
         history = visible_history(st.log, seat),

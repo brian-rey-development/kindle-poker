@@ -1,9 +1,10 @@
+local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
 
 local pots = {}
 
 local function is_contender(player)
-    return player.status ~= "folded" and player.status ~= "out"
+    return player.status ~= statuses.FOLDED and player.status ~= statuses.OUT
 end
 
 local function contender_levels(players)

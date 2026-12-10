@@ -1,0 +1,18 @@
+return {
+    HAND_STARTED = "hand_started",
+    BLIND_POSTED = "blind_posted",
+    HOLE_DEALT = "hole_dealt",
+    ACTED = "acted",
+    STREET_DEALT = "street_dealt",
+    UNCALLED_RETURNED = "uncalled_returned",
+    SHOWN = "shown",
+    RAKE_TAKEN = "rake_taken",
+    POT_AWARDED = "pot_awarded",
+    HAND_ENDED = "hand_ended",
+    ELIMINATED = "eliminated",
+    SEAT_OPENED = "seat_opened",
+    SEATED = "seated",
+    LEVEL_UP = "level_up",
+    GAME_OVER = "game_over",
+    BLIND = { SMALL = "small", BIG = "big", ANTE = "ante" },
+}

@@ -1,6 +1,6 @@
 package.path = "poker.koplugin/?.lua;" .. package.path
 
-local actions = require("poker/core/engine/actions")
+local action_kinds = require("poker/core/engine/action_kinds")
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
 local clock = require("poker/core/clock")
@@ -148,18 +148,18 @@ local function new_flags()
 end
 
 local function note_preflop(flags, kind, raised)
-    local raising = actions.AGGRESSIVE[kind] == true
-    flags.vpip = flags.vpip or raising or kind == "call"
+    local raising = action_kinds.AGGRESSIVE[kind] == true
+    flags.vpip = flags.vpip or raising or kind == action_kinds.CALL
     flags.pfr = flags.pfr or raising
-    flags.limp = flags.limp or (kind == "call" and not raised)
+    flags.limp = flags.limp or (kind == action_kinds.CALL and not raised)
 end
 
 local function note_postflop(flags, kind)
-    if actions.AGGRESSIVE[kind] then
+    if action_kinds.AGGRESSIVE[kind] then
         flags.aggressive = flags.aggressive + 1
-    elseif kind == "call" then
+    elseif kind == action_kinds.CALL then
         flags.calls = flags.calls + 1
-    elseif kind == "fold" then
+    elseif kind == action_kinds.FOLD then
         flags.folds = flags.folds + 1
     end
 end
@@ -174,14 +174,14 @@ local function on_street(reader, e)
 end
 
 local function on_acted(reader, e)
-    local flags, raising = reader.flags[e.seat], actions.AGGRESSIVE[e.action] == true
+    local flags, raising = reader.flags[e.seat], action_kinds.AGGRESSIVE[e.action] == true
     if reader.street == "preflop" then
         note_preflop(flags, e.action, reader.raised)
         reader.raised = reader.raised or raising
     else
         note_postflop(flags, e.action)
     end
-    reader.folded[e.seat] = reader.folded[e.seat] or e.action == "fold"
+    reader.folded[e.seat] = reader.folded[e.seat] or e.action == action_kinds.FOLD
 end
 
 local HANDLERS = {

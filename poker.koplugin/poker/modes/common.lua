@@ -3,8 +3,6 @@ local util = require("poker/core/util")
 
 local common = {}
 
-local MAX_SEATS = 6
-
 function common.is_positive(value)
     return util.is_count(value, 1)
 end
@@ -14,7 +12,7 @@ function common.is_non_negative(value)
 end
 
 function common.is_seat_count(value)
-    return util.is_count(value, state.MIN_PLAYERS) and value <= MAX_SEATS
+    return util.is_count(value, state.MIN_PLAYERS) and value <= state.MAX_SEATS
 end
 
 function common.is_rake(value)

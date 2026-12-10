@@ -10,8 +10,7 @@ local evaluate7 = evaluator.evaluate7
 local draw_below, next_float = rng_module.draw_below, rng_module.next_float
 
 local DECK_SIZE = cards.DECK_SIZE
-local BOARD_SIZE = 5
-local HAND_SIZE = 2
+local BOARD_SIZE, HAND_SIZE = cards.BOARD_SIZE, cards.HAND_SIZE
 local VALID_BOARD_SIZES = { [0] = true, [3] = true, [4] = true, [5] = true }
 
 local BATCH_SIZE = 64

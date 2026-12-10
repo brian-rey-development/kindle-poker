@@ -4,11 +4,11 @@ local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
 local clocks = require("poker/core/clock")
 local rng = require("poker/core/rng")
+local state = require("poker/core/engine/state")
 
 local SEED = 20261209
 local SAMPLES = tonumber(arg and arg[1]) or 400000
 local OUTPUT = arg and arg[2] or "poker.koplugin/poker/ai/data/preflop_equity.lua"
-local MAX_OPPONENTS = 5
 
 local function random_opponents(count)
     local out = {}
@@ -31,7 +31,7 @@ end
 
 local function class_row(class, generator)
     local values = {}
-    for opponents = 1, MAX_OPPONENTS do
+    for opponents = 1, state.MAX_OPPONENTS do
         values[opponents] = string.format("%.4f", class_equity(class, opponents, generator))
     end
     return string.format("    [%d] = { %s }, -- %s", class, table.concat(values, ", "), combos.class_name(class))
