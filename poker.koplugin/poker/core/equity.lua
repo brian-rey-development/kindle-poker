@@ -15,6 +15,8 @@ local VALID_BOARD_SIZES = { [0] = true, [3] = true, [4] = true, [5] = true }
 
 local BATCH_SIZE = 64
 local DEFAULT_MAX_SAMPLES = 400000
+local DEFAULT_TARGET_STDERR = 0.005
+local MIN_PRECISE_SAMPLES = 4096
 local MAX_RESTARTS = 1000
 
 -- Deals this small are enumerated without measuring speed, so a river is always exact.
@@ -238,16 +240,16 @@ local function record(acc, weight, share, tied)
     end
 end
 
-local function finish(acc, exact)
+local function stderr_of(acc)
     local mean = acc.sum / acc.weight
-    local stderr = 0
-    if not exact then
-        local variance = math.max(0, acc.sumsq / acc.weight - mean * mean)
-        stderr = math.sqrt(variance / acc.n)
-    end
+    local variance = math.max(0, acc.sumsq / acc.weight - mean * mean)
+    return math.sqrt(variance / acc.n)
+end
+
+local function finish(acc, exact)
     return {
-        equity = mean, win = acc.win / acc.weight, tie = acc.tie / acc.weight,
-        samples = acc.n, stderr = stderr, exact = exact,
+        equity = acc.sum / acc.weight, win = acc.win / acc.weight, tie = acc.tie / acc.weight,
+        samples = acc.n, stderr = not exact and stderr_of(acc) or 0, exact = exact,
     }
 end
 
@@ -336,6 +338,10 @@ local function calibrated(run, elapsed)
     return elapsed >= CALIBRATION_MS or run.acc.n >= CALIBRATION_MAX_SAMPLES
 end
 
+local function precise_enough(run)
+    return run.acc.n >= MIN_PRECISE_SAMPLES and stderr_of(run.acc) <= run.target_stderr
+end
+
 local function simulate(run)
     local p, clock = run.p, run.opts.clock
     while true do
@@ -352,6 +358,9 @@ local function simulate(run)
             if exact_fits(run, elapsed, now) then
                 return run_exact(p)
             end
+        end
+        if precise_enough(run) then
+            return finish(run.acc, false)
         end
     end
 end
@@ -371,6 +380,7 @@ function equity.estimate(opts)
         p = p, opts = opts, acc = new_accumulator(), deals = deals, started = started,
         deadline = started + opts.budget_ms, try_exact = allow_exact,
         max_samples = opts.max_samples or DEFAULT_MAX_SAMPLES,
+        target_stderr = opts.target_stderr or DEFAULT_TARGET_STDERR,
     })
 end
 

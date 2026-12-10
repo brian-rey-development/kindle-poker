@@ -47,8 +47,8 @@ describe("pressure.range_strength", function()
     it("is one half for every possible hand and ranks stronger hands higher", function()
         local board_model = model()
         local everything = {}
-        for _, entry in ipairs(board_model.entries) do
-            everything[entry.index] = 1
+        for _, index in ipairs(board_model.order) do
+            everything[index] = 1
         end
         assert.is_true(math.abs(pressure.range_strength(board_model, everything) - 0.5) < EPSILON)
         local strong = pressure.range_strength(board_model, { [combo("Ac Qc")] = 1 })
