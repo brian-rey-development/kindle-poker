@@ -1,6 +1,9 @@
 local fixture = require("fixtures/hand_headsup")
 local hand_events = require("support/hand_events")
 local metrics = require("poker/stats/metrics")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE = action_kinds.BET, action_kinds.RAISE
 
 local HERO, BOT = 1, 2
 local BIG_BLIND = 50
@@ -40,18 +43,18 @@ local function review(verdicts)
     return out
 end
 
-local FOLDS_PREFLOP = hand({ events = { acted(HERO, "fold"), acted(BOT, "check") }, net = -25 })
+local FOLDS_PREFLOP = hand({ events = { acted(HERO, FOLD), acted(BOT, CHECK) }, net = -25 })
 local CALLS_TO_SHOWDOWN = hand({
     net = -300,
     review = review({ "good", "mistake" }),
     events = {
-        acted(HERO, "call", 50), acted(BOT, "check"), flop(), acted(BOT, "bet", 100), acted(HERO, "call", 100),
+        acted(HERO, CALL, 50), acted(BOT, CHECK), flop(), acted(BOT, BET, 100), acted(HERO, CALL, 100),
         shown(HERO), shown(BOT),
     },
 })
 local FOLDS_TO_RAISE = hand({
     net = -50,
-    events = { acted(BOT, "raise", 100), acted(HERO, "fold") },
+    events = { acted(BOT, RAISE, 100), acted(HERO, FOLD) },
 })
 
 describe("metrics", function()

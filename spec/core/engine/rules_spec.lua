@@ -3,6 +3,8 @@ local action_kinds = require("poker/core/engine/action_kinds")
 local actions = require("poker/core/engine/actions")
 local reducer = require("poker/core/engine/reducer")
 local freeze = require("support/freeze")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local BOARD = "2c 7d 9h 3s 4c"
 
@@ -39,7 +41,7 @@ describe("seating and blinds", function()
         assert.are.equal(1, st.to_act)
         st = harness.play(st, { "1 call" })
         assert.are.equal(2, st.to_act)
-        assert.is_true(actions.legal(st).check)
+        assert.is_true(actions.legal(st)[CHECK])
         st = harness.play(st, { "2 check" })
         assert.are.equal("flop", st.street)
         assert.are.equal(2, st.to_act)
@@ -62,8 +64,8 @@ describe("seating and blinds", function()
         st = harness.play(st, { "1 call", "2 call" })
         local legal = actions.legal(st)
         assert.are.equal(3, st.to_act)
-        assert.is_true(legal.check)
-        assert.are.same({ min = 20, max = 1000 }, legal.raise)
+        assert.is_true(legal[CHECK])
+        assert.are.same({ min = 20, max = 1000 }, legal[RAISE])
     end)
 
     it("collects antes as dead money that does not count toward the street bet", function()
@@ -74,7 +76,7 @@ describe("seating and blinds", function()
         assert.are.equal(7, st.players[2].total_committed)
         assert.are.equal(5, st.players[2].committed)
         assert.are.same({ { amount = 6, eligible = { 1, 2, 3 } } }, st.pots)
-        assert.are.equal(10, actions.legal(st).call)
+        assert.are.equal(10, actions.legal(st)[CALL])
     end)
 end)
 
@@ -82,17 +84,17 @@ describe("raise sizes", function()
     it("makes the minimum raise the size of the last full raise", function()
         local st = hand({ [1] = 1000, [2] = 1000, [3] = 1000 },
             { [1] = "As Ad", [2] = "Kc Kd", [3] = "Qc Qd" }, { button = 1 })
-        assert.are.same({ min = 20, max = 1000 }, actions.legal(st).raise)
+        assert.are.same({ min = 20, max = 1000 }, actions.legal(st)[RAISE])
         st = harness.play(st, { "1 raise 30" })
-        assert.are.same({ min = 50, max = 1000 }, actions.legal(st).raise)
+        assert.are.same({ min = 50, max = 1000 }, actions.legal(st)[RAISE])
         st = harness.play(st, { "2 raise 100" })
-        assert.are.same({ min = 170, max = 1000 }, actions.legal(st).raise)
+        assert.are.same({ min = 170, max = 1000 }, actions.legal(st)[RAISE])
     end)
 
     it("restarts the minimum bet at the big blind on each street", function()
         local st = hand({ [1] = 1000, [2] = 1000 }, { [1] = "As Ad", [2] = "Kc Kd" })
         st = harness.play(st, { "1 raise 100", "2 call" })
-        assert.are.same({ min = 10, max = 900 }, actions.legal(st).bet)
+        assert.are.same({ min = 10, max = 900 }, actions.legal(st)[BET])
     end)
 end)
 
@@ -106,16 +108,16 @@ describe("short all-ins", function()
         local st = harness.play(three_way(60), { "1 raise 40", "2 call", "3 all_in" })
         local legal = actions.legal(st)
         assert.are.equal(1, st.to_act)
-        assert.are.equal(60, legal.call)
-        assert.is_nil(legal.raise)
-        assert.is_nil(legal.all_in)
+        assert.are.equal(60, legal[CALL])
+        assert.is_nil(legal[RAISE])
+        assert.is_nil(legal[ALL_IN])
         st = harness.play(st, { "1 call" })
-        assert.is_nil(actions.legal(st).raise)
+        assert.is_nil(actions.legal(st)[RAISE])
     end)
 
     it("reopens the betting when the all-in is a full raise", function()
         local st = harness.play(three_way(110), { "1 raise 40", "2 call", "3 all_in" })
-        assert.are.same({ min = 180, max = 1000 }, actions.legal(st).raise)
+        assert.are.same({ min = 180, max = 1000 }, actions.legal(st)[RAISE])
     end)
 
     it("keeps the minimum raise unchanged after a short all-in", function()
@@ -132,21 +134,21 @@ describe("short all-ins", function()
     it("reopens the betting when several short all-ins add up to a full raise", function()
         local st = harness.play(four_way(190), { "3 raise 100", "4 call", "1 all_in", "2 all_in" })
         assert.are.equal(3, st.to_act)
-        assert.are.same({ min = 280, max = 1000 }, actions.legal(st).raise)
+        assert.are.same({ min = 280, max = 1000 }, actions.legal(st)[RAISE])
     end)
 
     it("keeps the betting closed while the short all-ins fall short of a full raise", function()
         local st = harness.play(four_way(160), { "3 raise 100", "4 call", "1 all_in", "2 all_in" })
         assert.are.equal(3, st.to_act)
-        assert.is_nil(actions.legal(st).raise)
+        assert.is_nil(actions.legal(st)[RAISE])
     end)
 
     it("lets a stack shorter than the bet call for less through call or all_in alike", function()
         local st = hand({ [1] = 1000, [2] = 150 }, { [1] = "As Ad", [2] = "Kc Kd" })
         st = harness.play(st, { "1 raise 400" })
-        assert.are.equal(150, actions.legal(st).call)
-        local by_call, call_events = harness.act(st, 2, { type = "call" })
-        local by_all_in, all_in_events = harness.act(st, 2, { type = "all_in" })
+        assert.are.equal(150, actions.legal(st)[CALL])
+        local by_call, call_events = harness.act(st, 2, { type = CALL })
+        local by_all_in, all_in_events = harness.act(st, 2, { type = ALL_IN })
         assert.are.same(by_all_in, by_call)
         assert.are.same(all_in_events, call_events)
         assert.is_true(call_events[1].all_in)
@@ -154,11 +156,11 @@ describe("short all-ins", function()
 
     it("treats an all_in equal to the raise maximum as the same move as that raise", function()
         local st = three_way(1000)
-        local by_raise, raise_events = harness.act(st, 1, { type = "raise", amount = 1000 })
-        local by_all_in, all_in_events = harness.act(st, 1, { type = "all_in" })
+        local by_raise, raise_events = harness.act(st, 1, { type = RAISE, amount = 1000 })
+        local by_all_in, all_in_events = harness.act(st, 1, { type = ALL_IN })
         assert.are.same(by_raise, by_all_in)
         assert.are.same(raise_events, all_in_events)
-        assert.are.equal("raise", all_in_events[1].action)
+        assert.are.equal(RAISE, all_in_events[1].action)
     end)
 end)
 
@@ -252,8 +254,8 @@ describe("reducer", function()
     it("never changes the state it receives", function()
         local st = hand({ [1] = 1000, [2] = 1000, [3] = 1000 },
             { [1] = "As Ad", [2] = "Kc Kd", [3] = "Qc Qd" }, { button = 1 })
-        for _, step in ipairs({ { 1, { type = "raise", amount = 30 } }, { 2, { type = "call" } },
-            { 3, { type = "fold" } } }) do
+        for _, step in ipairs({ { 1, { type = RAISE, amount = 30 } }, { 2, { type = CALL } },
+            { 3, { type = FOLD } } }) do
             local before = st
             freeze.assert_unchanged(before, function()
                 st = harness.act(before, step[1], step[2])
@@ -264,14 +266,14 @@ describe("reducer", function()
 
     it("rejects actions once the hand is over", function()
         local st = harness.play(hand({ [1] = 1000, [2] = 1000 }, { [1] = "As Ad", [2] = "Kc Kd" }, {}), { "1 fold" })
-        local result, err = reducer.apply(st, 2, { type = "check" })
+        local result, err = reducer.apply(st, 2, { type = CHECK })
         assert.is_nil(result)
         assert.are.equal("hand_over", err.code)
     end)
 
     it("rejects a seat that is not on turn", function()
         local st = hand({ [1] = 1000, [2] = 1000 }, { [1] = "As Ad", [2] = "Kc Kd" })
-        local result, err = reducer.apply(st, 2, { type = "call" })
+        local result, err = reducer.apply(st, 2, { type = CALL })
         assert.is_nil(result)
         assert.are.equal("not_your_turn", err.code)
     end)
@@ -279,11 +281,11 @@ describe("reducer", function()
     it("refuses a move the seat cannot make with a coded error that names the move", function()
         local st = hand({ [1] = 1000, [2] = 1000 }, { [1] = "As Ad", [2] = "Kc Kd" })
         local cases = {
-            { { type = "check" }, "illegal_action" },
-            { { type = "bet", amount = 40 }, "illegal_action" },
-            { { type = "raise", amount = 11 }, "invalid_amount" },
-            { { type = "raise", amount = 30.5 }, "invalid_amount" },
-            { { type = "raise", amount = 99999 }, "invalid_amount" },
+            { { type = CHECK }, "illegal_action" },
+            { { type = BET, amount = 40 }, "illegal_action" },
+            { { type = RAISE, amount = 11 }, "invalid_amount" },
+            { { type = RAISE, amount = 30.5 }, "invalid_amount" },
+            { { type = RAISE, amount = 99999 }, "invalid_amount" },
             { { type = "juggle" }, "unknown_action" },
         }
         for _, case in ipairs(cases) do

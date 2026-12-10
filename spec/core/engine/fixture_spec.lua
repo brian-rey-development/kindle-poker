@@ -2,6 +2,9 @@ local fixture = require("fixtures/hand_headsup")
 local harness = require("core/engine/harness")
 local actions = require("poker/core/engine/actions")
 local freeze = require("support/freeze")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE = action_kinds.BET, action_kinds.RAISE
 
 local C = harness.C
 
@@ -40,11 +43,11 @@ describe("the shared heads-up fixture", function()
     it("produces the fixture events action by action", function()
         local st = fixture_hand()
         local script = {
-            { 1, { type = "raise", amount = 150 } },
-            { 2, { type = "call", reason = bot_reason(7) } },
-            { 2, { type = "check", reason = bot_reason(9) } },
-            { 1, { type = "bet", amount = 200 } },
-            { 2, { type = "fold", reason = bot_reason(11) } },
+            { 1, { type = RAISE, amount = 150 } },
+            { 2, { type = CALL, reason = bot_reason(7) } },
+            { 2, { type = CHECK, reason = bot_reason(9) } },
+            { 1, { type = BET, amount = 200 } },
+            { 2, { type = FOLD, reason = bot_reason(11) } },
         }
         local produced = {}
         for _, step in ipairs(script) do

@@ -42,7 +42,7 @@ function pots.build(players)
     return built
 end
 
-function pots.total(pot_list)
+local function total_of(pot_list)
     local sum = 0
     for _, pot in ipairs(pot_list) do
         sum = sum + pot.amount
@@ -51,7 +51,7 @@ function pots.total(pot_list)
 end
 
 function pots.take_rake(pot_list, rake)
-    local owed = math.min(rake.cap, math.floor(pots.total(pot_list) * rake.percent / util.PER_HUNDRED))
+    local owed = math.min(rake.cap, math.floor(total_of(pot_list) * rake.percent / util.PER_HUNDRED))
     local remaining, net = owed, {}
     for i, pot in ipairs(pot_list) do
         local cut = math.min(pot.amount, remaining)

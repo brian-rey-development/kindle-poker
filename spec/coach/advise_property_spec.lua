@@ -4,6 +4,8 @@ local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local view_of = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK = action_kinds.FOLD, action_kinds.CHECK
 
 random_play.install_evaluator()
 
@@ -41,7 +43,7 @@ describe("coach.advise", function()
                 local advice = assert(analyze.advise(view, generator, clock, BUDGET_MS))
                 local applied = reducer.apply(st, st.to_act, advice.recommended)
                 assert.is_truthy(applied, "illegal advice " .. tostring(advice.recommended.type))
-                assert.is_false(view.legal.check and advice.recommended.type == "fold")
+                assert.is_false(view.legal[CHECK] and advice.recommended.type == FOLD)
                 st = applied
             end
         end

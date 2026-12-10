@@ -2,6 +2,9 @@ local cards = require("poker/core/cards")
 local ev = require("poker/coach/ev")
 local preflop = require("poker/ai/preflop")
 local rng = require("poker/core/rng")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local RAISE, ALL_IN = action_kinds.RAISE, action_kinds.ALL_IN
 
 local BUDGET_MS = 40
 
@@ -10,7 +13,7 @@ local function first_to_act()
     return {
         seat = 1, hole = hole, board = {}, street = "preflop", button = 1,
         blinds = { small = 25, big = 50, ante = 0 }, pot = 75, to_call = 50,
-        legal = { fold = true, check = false, call = 50, raise = { min = 100, max = 5000 }, all_in = 5000 },
+        legal = { [FOLD] = true, [CHECK] = false, [CALL] = 50, [RAISE] = { min = 100, max = 5000 }, [ALL_IN] = 5000 },
         seats = {
             { seat = 1, stack = 5000, committed = 0, status = "active", position = "btn" },
             { seat = 2, stack = 4950, committed = 50, status = "active", position = "bb" },

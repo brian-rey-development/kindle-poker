@@ -5,6 +5,9 @@ local rng = require("poker/core/rng")
 local util = require("poker/core/util")
 local career_record = require("poker/career/record")
 local tables = require("poker/career/tables")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local gen = {}
 
@@ -366,12 +369,12 @@ function gen.legal_action(legal, r)
             options[#options + 1] = action
         end
     end
-    add(legal.check and 1 or 2, { type = "fold" })
-    add(legal.check and 6 or 0, { type = "check" })
-    add(legal.call and 7 or 0, { type = "call" })
-    add(legal.bet and 4 or 0, legal.bet and { type = "bet", amount = sized(r, legal.bet) })
-    add(legal.raise and 4 or 0, legal.raise and { type = "raise", amount = sized(r, legal.raise) })
-    add(legal.all_in and 2 or 0, { type = "all_in" })
+    add(legal[CHECK] and 1 or 2, { type = FOLD })
+    add(legal[CHECK] and 6 or 0, { type = CHECK })
+    add(legal[CALL] and 7 or 0, { type = CALL })
+    add(legal[BET] and 4 or 0, legal[BET] and { type = BET, amount = sized(r, legal[BET]) })
+    add(legal[RAISE] and 4 or 0, legal[RAISE] and { type = RAISE, amount = sized(r, legal[RAISE]) })
+    add(legal[ALL_IN] and 2 or 0, { type = ALL_IN })
     return gen.pick(r, options)
 end
 

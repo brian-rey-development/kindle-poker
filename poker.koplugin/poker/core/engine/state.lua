@@ -92,7 +92,7 @@ local function next_actor(st, after_seat)
     end)
 end
 
-function state.stacks(st)
+local function stacks_of(st)
     local out = {}
     for i, p in ipairs(st.players) do
         out[i] = p.stack
@@ -246,7 +246,7 @@ local function settle(st, values)
         p.committed = 0
     end
     st.current_bet, st.to_act = 0, nil
-    state.emit(st, { type = event_types.HAND_ENDED, stacks = state.stacks(st) })
+    state.emit(st, { type = event_types.HAND_ENDED, stacks = stacks_of(st) })
 end
 
 local function hand_value(p, board)
@@ -346,7 +346,7 @@ local function announce(st)
         type = event_types.HAND_STARTED,
         hand_number = st.hand_number,
         button = st.button,
-        stacks = state.stacks(st),
+        stacks = stacks_of(st),
         config = st.config,
     })
 end

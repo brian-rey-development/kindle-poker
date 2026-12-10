@@ -18,13 +18,8 @@ local function delta_reader(cache)
     end
 end
 
-function summary.new()
-    local cache = { deltas = util.memo(nil, true), results = {} }
-    cache.read = delta_reader(cache)
-    return cache
-end
-
-local shared = summary.new()
+local shared = { deltas = util.memo(nil, true), results = {} }
+shared.read = delta_reader(shared)
 
 local function stamp_of(records)
     return { count = #records, first = records[1], last = records[#records] }
@@ -45,18 +40,16 @@ local function cached(cache, name, records, build)
 end
 
 -- Same result as metrics.compute. It is recomputed only when the history grows, shrinks or turns over.
-function summary.compute(records, seat, cache)
-    local use = cache or shared
-    return cached(use, "seat:" .. tostring(seat), records, function()
-        return metrics.compute(records, seat, use.read)
+function summary.compute(records, seat)
+    return cached(shared, "seat:" .. tostring(seat), records, function()
+        return metrics.compute(records, seat, shared.read)
     end)
 end
 
 -- Same result as metrics.observed, kept apart for each character.
-function summary.observed(records, character_id, cache)
-    local use = cache or shared
-    return cached(use, "character:" .. tostring(character_id), records, function()
-        return metrics.observed(records, character_id, use.read)
+function summary.observed(records, character_id)
+    return cached(shared, "character:" .. tostring(character_id), records, function()
+        return metrics.observed(records, character_id, shared.read)
     end)
 end
 

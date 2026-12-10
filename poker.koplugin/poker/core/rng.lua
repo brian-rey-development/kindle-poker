@@ -72,7 +72,7 @@ function rng.derive(seed, label)
 end
 
 -- xoshiro128**. The state mutates in place because this runs inside the equity loop.
-function rng.next_u32(r)
+local function next_u32(r)
     local s0, s1, s2, s3 = r[1], r[2], r[3], r[4]
     local result = imul(rol(imul(s1, SCRAMBLE_MULTIPLY_A), SCRAMBLE_ROTATE), SCRAMBLE_MULTIPLY_B)
     local t = lshift(s1, STATE_SHIFT)
@@ -87,9 +87,9 @@ end
 -- Draws from 1 to n without checking n, for hot loops whose caller has already proved 1 <= n <= 2^32.
 function rng.draw_below(r, n)
     local limit = TWO_32 - TWO_32 % n
-    local u = rng.next_u32(r)
+    local u = next_u32(r)
     while u >= limit do
-        u = rng.next_u32(r)
+        u = next_u32(r)
     end
     return u % n + 1
 end
@@ -102,7 +102,7 @@ function rng.next_int(r, n)
 end
 
 function rng.next_float(r)
-    return rng.next_u32(r) / TWO_32
+    return next_u32(r) / TWO_32
 end
 
 function rng.snapshot(r)

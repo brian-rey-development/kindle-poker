@@ -4,6 +4,9 @@ local actions = require("poker/core/engine/actions")
 local reducer = require("poker/core/engine/reducer")
 local session = require("poker/core/engine/session")
 local sessions = require("support/sessions")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local random_play = {}
 
@@ -114,12 +117,12 @@ function random_play.random_action(legal, rng)
             options[#options + 1] = action
         end
     end
-    add(legal.check and 1 or 2, { type = "fold" })
-    add(legal.check and 8 or 0, { type = "check" })
-    add(legal.call and 8 or 0, { type = "call" })
-    add(legal.bet and 3 or 0, legal.bet and { type = "bet", amount = amount_in(legal.bet, rng) })
-    add(legal.raise and 3 or 0, legal.raise and { type = "raise", amount = amount_in(legal.raise, rng) })
-    add(legal.all_in and 1 or 0, { type = "all_in" })
+    add(legal[CHECK] and 1 or 2, { type = FOLD })
+    add(legal[CHECK] and 8 or 0, { type = CHECK })
+    add(legal[CALL] and 8 or 0, { type = CALL })
+    add(legal[BET] and 3 or 0, legal[BET] and { type = BET, amount = amount_in(legal[BET], rng) })
+    add(legal[RAISE] and 3 or 0, legal[RAISE] and { type = RAISE, amount = amount_in(legal[RAISE], rng) })
+    add(legal[ALL_IN] and 1 or 0, { type = ALL_IN })
     return pick(rng, options)
 end
 
@@ -129,12 +132,12 @@ end
 
 local function kind_attempts(legal)
     local list = {}
-    for _, kind in ipairs({ "check", "call", "all_in" }) do
+    for _, kind in ipairs({ CHECK, CALL, ALL_IN }) do
         if not legal[kind] then
             list[#list + 1] = { type = kind }
         end
     end
-    for _, kind in ipairs({ "bet", "raise" }) do
+    for _, kind in ipairs({ BET, RAISE }) do
         list[#list + 1] = { type = kind }
         for _, amount in ipairs(bad_amounts(legal[kind] or { min = 10, max = 20 })) do
             list[#list + 1] = { type = kind, amount = amount }
@@ -146,7 +149,7 @@ end
 function random_play.illegal_actions(st, legal)
     local seat = st.to_act
     local list = {
-        { seat = seat % #st.players + 1, action = { type = "fold" } },
+        { seat = seat % #st.players + 1, action = { type = FOLD } },
         { seat = seat, action = { type = "dance" } },
         { seat = seat, action = nil },
     }

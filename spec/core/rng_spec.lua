@@ -6,22 +6,22 @@ describe("rng", function()
     it("repeats the same sequence for the same seed", function()
         local a, b = rng.new(REFERENCE_SEED), rng.new(REFERENCE_SEED)
         for _ = 1, 1000 do
-            assert.are.equal(a:next_u32(), b:next_u32())
+            assert.are.equal(a:next_float(), b:next_float())
         end
     end)
 
     it("resumes exactly from a snapshot", function()
         local r = rng.new(REFERENCE_SEED)
-        for _ = 1, 50 do r:next_u32() end
+        for _ = 1, 50 do r:next_float() end
         local copy = rng.restore(r:snapshot())
         for _ = 1, 100 do
-            assert.are.equal(r:next_u32(), copy:next_u32())
+            assert.are.equal(r:next_float(), copy:next_float())
         end
     end)
 
     it("gives independent streams per label", function()
         local deal, bots = rng.derive(REFERENCE_SEED, "deal"), rng.derive(REFERENCE_SEED, "bots")
-        assert.are_not.equal(deal:next_u32(), bots:next_u32())
+        assert.are_not.equal(deal:next_float(), bots:next_float())
     end)
 
     it("draws below n on the same stream as next_int", function()

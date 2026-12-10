@@ -10,6 +10,8 @@ local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK = action_kinds.FOLD, action_kinds.CHECK
 
 local RANDOM_HANDS = 800
 local DEADLINE_MS = 25
@@ -42,8 +44,8 @@ describe("decide on random engine states", function()
     local function assert_sound(st, decision)
         local action = with_reason(decision)
         assert.is_truthy(reducer.apply(st, st.to_act, action), "illegal " .. tostring(action.type))
-        if actions.legal(st).check then
-            assert.are_not.equal("fold", action.type)
+        if actions.legal(st)[CHECK] then
+            assert.are_not.equal(FOLD, action.type)
         end
         local reason = decision.reason
         assert.is_true(LINES[reason.line], tostring(reason.line))

@@ -10,7 +10,7 @@ local util = require("poker/core/util")
 
 local session = {}
 
-local VERSION = 1
+local SNAPSHOT_VERSION = 1
 local HUMAN_SEAT = 1
 session.HUMAN_SEAT = HUMAN_SEAT
 
@@ -88,7 +88,7 @@ end
 
 local function fresh_session(mode, roster, rngs, previous_button)
     return {
-        version = VERSION,
+        version = SNAPSHOT_VERSION,
         mode = util.deep_copy(mode),
         seats = build_seats(mode, roster),
         button = previous_button,
@@ -371,7 +371,7 @@ local function valid_moods(moods)
 end
 
 function session.restore(t)
-    local valid = type(t) == "table" and t.version == VERSION and type(t.mode) == "table"
+    local valid = type(t) == "table" and t.version == SNAPSHOT_VERSION and type(t.mode) == "table"
         and type(t.seats) == "table" and #t.seats == t.mode.seats and valid_rngs(t.rngs)
         and valid_moods(t.moods)
     if not valid then

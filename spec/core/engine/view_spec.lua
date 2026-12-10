@@ -1,5 +1,7 @@
 local harness = require("core/engine/harness")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CALL = action_kinds.FOLD, action_kinds.CALL
 
 local HOLES = { [1] = "As Ad", [2] = "Kc Kd", [3] = "Qc Qd", [4] = "Jc Jd", [5] = "Tc Td", [6] = "9c 9d" }
 
@@ -65,8 +67,8 @@ describe("view.for_seat", function()
     end)
 
     it("strips the reasons of other seats' decisions but not its own", function()
-        local st = harness.act(table_of(3, 3), 3, { type = "call", reason = { line = "value", equity = 0.9 } })
-        st = harness.act(st, 1, { type = "call", reason = { line = "pot_odds", equity = 0.3 } })
+        local st = harness.act(table_of(3, 3), 3, { type = CALL, reason = { line = "value", equity = 0.9 } })
+        st = harness.act(st, 1, { type = CALL, reason = { line = "pot_odds", equity = 0.3 } })
         local acted = harness.of_type(view.for_seat(st, 1).history, "acted")
         assert.is_nil(acted[1].reason)
         assert.are.equal("pot_odds", acted[2].reason.line)
@@ -88,8 +90,8 @@ describe("view.for_seat", function()
     it("offers legal actions only to the seat on turn", function()
         local st = table_of(3, 3)
         assert.are.equal(3, st.to_act)
-        assert.is_true(view.for_seat(st, 3).legal.fold)
-        assert.is_false(view.for_seat(st, 1).legal.fold)
+        assert.is_true(view.for_seat(st, 3).legal[FOLD])
+        assert.is_false(view.for_seat(st, 1).legal[FOLD])
     end)
 
     it("carries profile ids and positions for every seat", function()

@@ -7,6 +7,8 @@ local rng = require("poker/core/rng")
 local strength = require("poker/ai/strength")
 local state = require("poker/core/engine/state")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local RANDOM_HANDS = 400
 local STACK = 1000
@@ -33,7 +35,7 @@ local function total(range)
 end
 
 local function in_hand(entry)
-    return entry.status == "active" or entry.status == "all_in"
+    return entry.status == "active" or entry.status == ALL_IN
 end
 
 local function assert_clean(seat_view, range)
@@ -89,7 +91,7 @@ describe("ranges.estimate", function()
     it("narrows a seat's range once it raises before the flop", function()
         local st = table_of(3)
         local before = range_of(st, 3)
-        local after = range_of(harness.act(st, 3, { type = "raise", amount = 30 }), 3)
+        local after = range_of(harness.act(st, 3, { type = RAISE, amount = 30 }), 3)
         assert.is_true(total(after) < total(before) * 0.65)
         local premium, trash = combo("AhAd"), combo("8s3h")
         assert.is_true(after[premium] / after[trash] > before[premium] / before[trash])
@@ -98,7 +100,7 @@ describe("ranges.estimate", function()
     it("narrows a seat's range toward strong hands and draws once it bets the flop", function()
         local flop = harness.play(table_of(3), { "3 call", "1 call", "2 check", "1 check", "2 check" })
         local checked = range_of(flop, 3)
-        local bet = range_of(harness.act(flop, 3, { type = "bet", amount = 30 }), 3)
+        local bet = range_of(harness.act(flop, 3, { type = BET, amount = 30 }), 3)
         assert.is_true(total(bet) < total(checked) * 0.75)
         local set, air = combo("9h9s"), combo("Th8d")
         assert.is_true(bet[set] / bet[air] > checked[set] / checked[air])

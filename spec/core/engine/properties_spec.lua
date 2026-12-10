@@ -4,12 +4,23 @@ local reducer = require("poker/core/engine/reducer")
 local state = require("poker/core/engine/state")
 local rng = require("poker/core/rng")
 local freeze = require("support/freeze")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 random_play.install_evaluator()
 
 local HANDS = 1500
 local REPLAYED_HANDS = 150
 local MAX_ACTIONS_PER_HAND = 200
+
+local function stacks_of(st)
+    local out = {}
+    for i, p in ipairs(st.players) do
+        out[i] = p.stack
+    end
+    return out
+end
 
 local function new_hand(seed)
     local scenario = random_play.scenario(rng.new(seed))
@@ -19,12 +30,12 @@ end
 
 local function every_legal_action(legal)
     local list = {}
-    for _, kind in ipairs({ "fold", "check", "call", "all_in" }) do
+    for _, kind in ipairs({ FOLD, CHECK, CALL, ALL_IN }) do
         if legal[kind] then
             list[#list + 1] = { type = kind }
         end
     end
-    for _, kind in ipairs({ "bet", "raise" }) do
+    for _, kind in ipairs({ BET, RAISE }) do
         local range = legal[kind]
         if range then
             local middle = math.floor((range.min + range.max) / 2)
@@ -39,10 +50,10 @@ end
 local function assert_legal_shape(st, legal)
     local p = st.players[st.to_act]
     local top = p.stack + p.committed
-    assert.are.equal(legal.check, legal.call == nil)
-    assert.is_true(legal.call == nil or (legal.call > p.committed and legal.call <= top))
-    assert.is_true(legal.all_in == nil or legal.all_in == top)
-    for _, kind in ipairs({ "bet", "raise" }) do
+    assert.are.equal(legal[CHECK], legal[CALL] == nil)
+    assert.is_true(legal[CALL] == nil or (legal[CALL] > p.committed and legal[CALL] <= top))
+    assert.is_true(legal[ALL_IN] == nil or legal[ALL_IN] == top)
+    for _, kind in ipairs({ BET, RAISE }) do
         local range = legal[kind]
         assert.is_true(range == nil or (range.min > st.current_bet and range.min <= range.max and range.max <= top))
     end
@@ -149,7 +160,7 @@ describe("engine properties over random hands", function()
                     assert.are.equal(#award.winners, #award.shares)
                 end
             end
-            assert.are.same(state.stacks(result.final), result.events[#result.events].stacks)
+            assert.are.same(stacks_of(result.final), result.events[#result.events].stacks)
         end
     end)
 

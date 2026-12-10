@@ -47,7 +47,7 @@ function sizing.bluff_fraction(ctx)
 end
 
 -- Street total for a bet or raise of `fraction` of the pot once the call is counted.
-function sizing.total(ctx, fraction)
+local function total_for(ctx, fraction)
     local owed = ctx.to_call
     return ctx.committed + owed + util.round(fraction * (ctx.pot + owed))
 end
@@ -63,7 +63,7 @@ function sizing.commit(ctx, total)
 end
 
 function sizing.action(ctx, fraction)
-    return intent.aggress(ctx.legal, sizing.commit(ctx, sizing.total(ctx, fraction)))
+    return intent.aggress(ctx.legal, sizing.commit(ctx, total_for(ctx, fraction)))
 end
 
 return sizing

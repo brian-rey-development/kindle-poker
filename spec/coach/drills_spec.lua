@@ -5,6 +5,8 @@ local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
 local rng = require("poker/core/rng")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD = action_kinds.FOLD
 
 local SEED = 2026
 local SAMPLES = 150
@@ -94,7 +96,7 @@ describe("preflop open drills", function()
                 assert.are.equal("open", drill.answer, where)
             end
             if trash[name] then
-                assert.are.equal("fold", drill.answer, where)
+                assert.are.equal(FOLD, drill.answer, where)
             end
         end
     end)

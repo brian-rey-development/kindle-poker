@@ -8,12 +8,15 @@ local ranges = require("poker/ai/ranges")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local DEALS = 300
 local SEEDS = 300
 local STACK = 1000
 local SIX = { 1, 2, 3, 4, 5, 6 }
-local BETS = { bet = true, raise = true, all_in = true }
+local BETS = { [BET] = true, [RAISE] = true, [ALL_IN] = true }
 
 local function roster_of(profile_id)
     local roster = {}
@@ -38,10 +41,10 @@ local function random_deal(number, prelude)
 end
 
 local function preflop_mix(profile_id, prelude)
-    local counts = { fold = 0, call = 0, check = 0, raise = 0 }
+    local counts = { [FOLD] = 0, [CALL] = 0, [CHECK] = 0, [RAISE] = 0 }
     for number = 1, DEALS do
         local kind = decision(random_deal(number, prelude), profile_id, number).action.type
-        kind = BETS[kind] and "raise" or kind
+        kind = BETS[kind] and RAISE or kind
         counts[kind] = counts[kind] + 1
     end
     return counts
@@ -62,10 +65,10 @@ local function check_to(street_count)
 end
 
 local function rates(st, profile_id, level)
-    local seen = { bet = 0, call = 0, fold = 0, check = 0 }
+    local seen = { [BET] = 0, [CALL] = 0, [FOLD] = 0, [CHECK] = 0 }
     for seed = 1, SEEDS do
         local kind = decision(st, profile_id, seed, level).action.type
-        kind = BETS[kind] and (st.current_bet > 0 and "raise" or "bet") or kind
+        kind = BETS[kind] and (st.current_bet > 0 and RAISE or BET) or kind
         seen[kind] = (seen[kind] or 0) + 1
     end
     for kind, count in pairs(seen) do
@@ -158,7 +161,7 @@ describe("pro", function()
 
     it("three-bets wider from the button than from under the gun, which a regular does not", function()
         local function reach(profile_id, position)
-            local _, high = preflop.band(profiles.get(profile_id), position, #SIX, "raise", 1, 3)
+            local _, high = preflop.band(profiles.get(profile_id), position, #SIX, RAISE, 1, 3)
             return high
         end
         assert.is_true(reach("pro", "btn") > 1.5 * reach("pro", "utg"))

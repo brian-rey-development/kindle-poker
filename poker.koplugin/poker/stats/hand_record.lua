@@ -7,7 +7,7 @@ local view = require("poker/core/engine/view")
 
 local hand_record = {}
 
-local VERSION = 1
+local RECORD_VERSION = 1
 
 local function finite_or_zero(value)
     if type(value) == "number" and not util.is_finite(value) then
@@ -108,7 +108,7 @@ end
 function hand_record.build(id, hand, mode_kind, roster, meta)
     local events = plain_events(hand.log)
     local out = {
-        version = VERSION,
+        version = RECORD_VERSION,
         id = id,
         hand_number = hand.hand_number,
         mode = mode_kind,

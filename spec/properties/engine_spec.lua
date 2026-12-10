@@ -2,6 +2,9 @@ local actions = require("poker/core/engine/actions")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
 local reducer = require("poker/core/engine/reducer")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local ILLEGAL_CODES = {
     not_your_turn = true, unknown_action = true, illegal_action = true, invalid_amount = true, hand_over = true,
@@ -70,19 +73,19 @@ end
 local function illegal_attempts(st, legal)
     local seat = st.to_act
     local list = {
-        { seat = seat % #st.players + 1, action = { type = "fold" }, code = "not_your_turn" },
+        { seat = seat % #st.players + 1, action = { type = FOLD }, code = "not_your_turn" },
         { seat = seat, action = { type = "dance" }, code = "unknown_action" },
         { seat = seat, action = nil, code = "unknown_action" },
-        { seat = seat, action = "fold", code = "unknown_action" },
+        { seat = seat, action = FOLD, code = "unknown_action" },
         { seat = seat, action = {}, code = "unknown_action" },
-        { seat = 0, action = { type = "fold" }, code = "not_your_turn" },
+        { seat = 0, action = { type = FOLD }, code = "not_your_turn" },
     }
-    for _, kind in ipairs({ "check", "call", "all_in" }) do
+    for _, kind in ipairs({ CHECK, CALL, ALL_IN }) do
         if not legal[kind] then
             list[#list + 1] = { seat = seat, action = { type = kind }, code = "illegal_action" }
         end
     end
-    for _, kind in ipairs({ "bet", "raise" }) do
+    for _, kind in ipairs({ BET, RAISE }) do
         local range = legal[kind]
         for _, amount in ipairs(illegal_amounts(range or { min = 10, max = 20 })) do
             list[#list + 1] = { seat = seat, action = { type = kind, amount = amount },
@@ -107,12 +110,12 @@ end
 local function assert_legal_accepted(st, legal)
     freeze.assert_unchanged(st, function()
         local before = st.to_act
-        for _, kind in ipairs({ "fold", "check", "call", "all_in" }) do
+        for _, kind in ipairs({ FOLD, CHECK, CALL, ALL_IN }) do
             if legal[kind] then
                 assert.is_table(reducer.apply(st, before, { type = kind }))
             end
         end
-        for _, kind in ipairs({ "bet", "raise" }) do
+        for _, kind in ipairs({ BET, RAISE }) do
             local range = legal[kind]
             for _, amount in ipairs(range and { range.min, range.max } or {}) do
                 assert.is_table(reducer.apply(st, before, { type = kind, amount = amount }))
@@ -247,7 +250,7 @@ describe("engine properties", function()
             ctx.case = "the finished hand"
             freeze.assert_unchanged(final, function()
                 for _, seat in ipairs({ 1, 2 }) do
-                    local next_state, err = reducer.apply(final, seat, { type = "check" })
+                    local next_state, err = reducer.apply(final, seat, { type = CHECK })
                     assert.is_nil(next_state)
                     assert.are.equal("hand_over", err.code)
                 end
