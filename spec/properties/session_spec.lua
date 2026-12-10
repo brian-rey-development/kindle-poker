@@ -2,18 +2,11 @@ local cash = require("poker/modes/cash")
 local freeze = require("support/freeze")
 local gen = require("support/gen")
 local session = require("poker/core/engine/session")
+local sessions = require("support/sessions")
 local structure = require("support/structure")
 
 local STEP_LIMIT = 1500
 local MAX_SEATS = 6
-
-local function roster(count)
-    local list = {}
-    for seat = 1, count do
-        list[seat] = { seat = seat, name = "Seat " .. seat, profile_id = seat > 1 and "tag" or nil }
-    end
-    return list
-end
 
 local function random_mode(r)
     local seats = gen.int(r, 3, MAX_SEATS)
@@ -27,22 +20,6 @@ local function random_mode(r)
         big_blind = level.big_blind, ante = level.ante, replace_busted = gen.chance(r, 60),
         rake = gen.chance(r, 30) and { percent = gen.int(r, 1, 10), cap = gen.int(r, 1, 100) } or nil,
     }))
-end
-
-local function open_seat(s)
-    for _, entry in ipairs(s.seats) do
-        if entry.status == "open" then
-            return entry.seat
-        end
-    end
-end
-
-local function total_stacks(s)
-    local sum = 0
-    for _, entry in ipairs(s.seats) do
-        sum = sum + entry.stack
-    end
-    return sum
 end
 
 local function reducer_step(s, r)
@@ -61,10 +38,9 @@ local function advance(s, r)
     if session.current_hand(s) then
         return reducer_step(s, r)
     end
-    local seat = open_seat(s)
+    local seat = sessions.open_seat(s)
     if seat then
-        local info = { seat = seat, name = "Bot " .. seat, profile_id = "tag", character_id = "ch_" .. seat }
-        return assert(session.seat(s, info, s.mode.starting_stack))
+        return assert(session.seat(s, sessions.bot(seat), s.mode.starting_stack))
     end
     local started, _, events = assert(session.start_hand(s))
     return started, events
@@ -94,31 +70,17 @@ local function refused_operations(s)
     return list
 end
 
-local function injected(events)
-    local sum = 0
-    for _, event in ipairs(events) do
-        sum = sum + (event.type == "seated" and event.stack or 0)
-    end
-    return sum
-end
-
-local function raked(hand)
-    local sum = 0
-    for _, event in ipairs(hand and hand.log or {}) do
-        sum = sum + (event.type == "rake_taken" and event.amount or 0)
-    end
-    return sum
-end
-
 local function play(seed, r)
     local mode = random_mode(r)
-    local s = assert(session.new(mode, roster(mode.seats), seed))
+    local s = assert(session.new(mode, sessions.roster(mode.seats), seed))
     local log = {}
     for _ = 1, STEP_LIMIT do
         local events, ended
         s, events, ended = advance(s, r)
-        log[#log + 1] = { events = events, injected = injected(events), raked = raked(ended), total = total_stacks(s),
-            between_hands = session.current_hand(s) == nil }
+        log[#log + 1] = {
+            events = events, injected = sessions.injected(events), raked = sessions.raked(ended and ended.log),
+            total = sessions.total_stacks(s), between_hands = session.current_hand(s) == nil,
+        }
         if s.over then
             break
         end
@@ -130,8 +92,8 @@ describe("session properties", function()
     it("conserves chips between hands once new seats and rake are counted", function()
         gen.property("session chip conservation", { cases = 60 }, function(r, ctx)
             local mode = random_mode(r)
-            local s = assert(session.new(mode, roster(mode.seats), ctx.seed))
-            local expected = total_stacks(s)
+            local s = assert(session.new(mode, sessions.roster(mode.seats), ctx.seed))
+            local expected = sessions.total_stacks(s)
             ctx.case = function()
                 return gen.inspect({ kind = mode.kind, seats = mode.seats, stack = mode.starting_stack,
                     replace = mode.replace_busted, rake = mode.rake })
@@ -139,9 +101,9 @@ describe("session properties", function()
             for _ = 1, STEP_LIMIT do
                 local events, ended
                 s, events, ended = advance(s, r)
-                expected = expected + injected(events) - raked(ended)
+                expected = expected + sessions.injected(events) - sessions.raked(ended and ended.log)
                 if not session.current_hand(s) then
-                    assert.are.equal(expected, total_stacks(s))
+                    assert.are.equal(expected, sessions.total_stacks(s))
                 end
                 if s.over then
                     break
@@ -167,7 +129,7 @@ describe("session properties", function()
     it("snapshots to an independent copy that restores to the same session", function()
         gen.property("snapshot and restore", { cases = 80 }, function(r, ctx)
             local mode = random_mode(r)
-            local s = assert(session.new(mode, roster(mode.seats), ctx.seed))
+            local s = assert(session.new(mode, sessions.roster(mode.seats), ctx.seed))
             for _ = 1, gen.int(r, 0, 120) do
                 if s.over then
                     break
@@ -190,7 +152,7 @@ describe("session properties", function()
     it("refuses a damaged snapshot with a code and never throws", function()
         gen.property("restore rejects damage", {}, function(r, ctx)
             local mode = random_mode(r)
-            local snapshot = session.snapshot(assert(session.new(mode, roster(mode.seats), ctx.seed)))
+            local snapshot = session.snapshot(assert(session.new(mode, sessions.roster(mode.seats), ctx.seed)))
             local damages = {
                 function(t) t.version = nil end,
                 function(t) t.version = t.version + 1 end,
@@ -215,7 +177,7 @@ describe("session properties", function()
     it("refuses operations that do not apply with a code and keeps the session as it was", function()
         gen.property("refused session operations", { cases = 120 }, function(r, ctx)
             local mode = random_mode(r)
-            local s = assert(session.new(mode, roster(mode.seats), ctx.seed))
+            local s = assert(session.new(mode, sessions.roster(mode.seats), ctx.seed))
             for _ = 1, gen.int(r, 0, 60) do
                 if s.over then
                     break
@@ -254,8 +216,8 @@ describe("session properties", function()
             local seats = gen.int(r, 3, MAX_SEATS)
             local mode = assert(structure.tournament({ seats = seats, starting_stack = gen.int(r, 200, 2000),
                 hands_per_level = 2 }))
-            local s = assert(session.new(mode, roster(seats), ctx.seed))
-            local placements, over, expected = {}, nil, total_stacks(s)
+            local s = assert(session.new(mode, sessions.roster(seats), ctx.seed))
+            local placements, over, expected = {}, nil, sessions.total_stacks(s)
             for _ = 1, STEP_LIMIT do
                 local events
                 s, events = advance(s, r)
@@ -264,7 +226,7 @@ describe("session properties", function()
                     over = event.type == "game_over" and event or over
                 end
                 if not session.current_hand(s) then
-                    assert.are.equal(expected, total_stacks(s))
+                    assert.are.equal(expected, sessions.total_stacks(s))
                 end
                 if s.over then
                     break

@@ -1,4 +1,3 @@
-local cards = require("poker/core/cards")
 local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
@@ -11,9 +10,7 @@ local MONTE_CARLO_SAMPLES = 40000
 local STDERRS = 4
 local MIN_TOLERANCE = 0.006
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand, single = combo_index.hand, combo_index.single
 
 local function fake_clock(step)
     local clock = { time = 0, calls = 0 }
@@ -24,11 +21,6 @@ local function fake_clock(step)
         return now
     end
     return clock
-end
-
-local function single(text)
-    local c1, c2 = unpack(hand(text))
-    return { [combo_index.of(c1, c2)] = 1 }
 end
 
 local function estimate(spec)

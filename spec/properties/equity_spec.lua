@@ -50,9 +50,7 @@ local function random_range(r, size, blocked, keep)
     return range
 end
 
-local function single(c1, c2)
-    return { [combo_index.of(c1, c2)] = 1 }
-end
+local single = combo_index.single
 
 local function pair_list(live)
     local out = {}

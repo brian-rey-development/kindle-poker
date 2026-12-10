@@ -1,18 +1,31 @@
+local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 
 local combo_index = {}
 
-local CARD_COUNT = 52
 local slots = {}
 
 for index = 1, combos.COUNT do
     local low, high = combos.cards(index)
-    slots[low * CARD_COUNT + high] = index
+    slots[low * cards.DECK_SIZE + high] = index
 end
 
 -- The slot of a pair of cards in a range, whatever the order of the two cards.
 function combo_index.of(c1, c2)
-    return slots[math.min(c1, c2) * CARD_COUNT + math.max(c1, c2)]
+    return slots[math.min(c1, c2) * cards.DECK_SIZE + math.max(c1, c2)]
+end
+
+-- The cards of a text such as "As Kd".
+function combo_index.hand(text)
+    return assert(cards.parse_list(text))
+end
+
+-- A range that holds one combo, given as two cards or as the text of both.
+function combo_index.single(first, second)
+    if second == nil then
+        first, second = unpack(combo_index.hand(first))
+    end
+    return { [combo_index.of(first, second)] = 1 }
 end
 
 return combo_index

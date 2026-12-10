@@ -1,17 +1,11 @@
 local harness = require("core/engine/harness")
 local session = require("poker/core/engine/session")
+local sessions = require("support/sessions")
 local structure = require("support/structure")
 
 local BOARD = "2c 7d 9h Js 4c"
 
-local function roster(count)
-    local list = { { seat = 1, name = "Vos" } }
-    for seat = 2, count do
-        list[seat] = { seat = seat, name = "Bot " .. seat, profile_id = "tag", character_id = "ch_" .. seat,
-            difficulty = "normal" }
-    end
-    return list
-end
+local roster = sessions.roster
 
 local function tweak(s, change)
     local t = session.snapshot(s)

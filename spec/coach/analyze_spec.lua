@@ -2,7 +2,6 @@ local env = require("support/coach_env")
 local fixture = require("fixtures/hand_headsup")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
-local cards = require("poker/core/cards")
 local combo_index = require("support/combo_index")
 local rng = require("poker/core/rng")
 
@@ -11,17 +10,11 @@ local BUDGET_MS = 40
 local HERO_STACK = 5000
 local EPSILON = 1e-9
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand, single = combo_index.hand, combo_index.single
 
 local function combo(text)
     local c1, c2 = unpack(hand(text))
     return combo_index.of(c1, c2)
-end
-
-local function single(text)
-    return { [combo(text)] = 1 }
 end
 
 local function weighted(entries)

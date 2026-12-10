@@ -1,4 +1,5 @@
 local fixture = require("fixtures/hand_headsup")
+local hand_events = require("support/hand_events")
 local hand_record = require("poker/stats/hand_record")
 local metrics = require("poker/stats/metrics")
 local summary = require("poker/stats/summary")
@@ -8,9 +9,7 @@ local BIG_BLIND = 50
 local RECORD_COUNT = 40
 local CHARACTER = "rival"
 
-local function acted(seat, action, to)
-    return { type = "acted", seat = seat, action = action, to = to or 0, added = 0, stack_after = 0 }
-end
+local acted = hand_events.acted
 
 local function hand(index)
     local net = (index % 5 - 2) * BIG_BLIND

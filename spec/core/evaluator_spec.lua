@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local combo_index = require("support/combo_index")
 local evaluator = require("poker/core/evaluator")
 local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
@@ -10,9 +11,7 @@ local SHARED_BOARD_PAIRS = 1500
 local ALLOCATION_RUNS = 100000
 local ALLOCATION_TOLERANCE_KB = 8
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand = combo_index.hand
 
 local function value(text)
     return evaluator.evaluate(hand(text))
