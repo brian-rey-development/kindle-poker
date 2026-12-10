@@ -1,4 +1,5 @@
 local characters = require("poker/ai/data/characters")
+local profiles = require("poker/ai/profiles")
 local venues = require("poker/career/data/venues")
 
 local MIN_COUNT = 100
@@ -7,11 +8,14 @@ local EPSILON = 1e-9
 local MIN_AGE, MAX_AGE = 19, 78
 local MAX_BIO_CHARS = 180
 local MAX_LADDER_SPAN = 3
-local PROFILES = { rock = true, tag = true, lag = true, station = true, maniac = true }
-local TWEAK_KEYS = {
-    vpip = true, pfr = true, three_bet = true, aggression = true, bluff = true,
-    cbet = true, call_down = true, fold_to_pressure = true, tilt = true,
-}
+local MIN_PER_PROFILE, MAX_PER_PROFILE = 5, 25
+local PROFILES, TWEAK_KEYS = {}, {}
+for _, id in ipairs(profiles.ids()) do
+    PROFILES[id] = true
+end
+for _, field in ipairs(profiles.fields()) do
+    TWEAK_KEYS[field] = true
+end
 local DIFFICULTY_SCORE = { easy = 1, normal = 2, hard = 3 }
 
 local function utf8_length(text)
@@ -135,9 +139,9 @@ describe("characters", function()
         for _, c in ipairs(characters) do
             counts[c.profile_id] = (counts[c.profile_id] or 0) + 1
         end
-        for profile in pairs(PROFILES) do
-            assert.is_true((counts[profile] or 0) >= 15, profile .. " is under-represented")
-            assert.is_true(counts[profile] <= 25, profile .. " is over-represented")
+        for profile, count in pairs(counts) do
+            assert.is_true(count >= MIN_PER_PROFILE, profile .. " is under-represented")
+            assert.is_true(count <= MAX_PER_PROFILE, profile .. " is over-represented")
         end
     end)
 

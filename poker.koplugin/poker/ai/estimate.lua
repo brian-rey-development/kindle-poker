@@ -6,8 +6,17 @@ local state = require("poker/core/engine/state")
 
 local estimate = {}
 
+-- A profile that reads opponents narrows every range with full attention, at any difficulty.
+local function reading(ctx)
+    local reads = ctx.profile.reads
+    if reads > 0 then
+        return "all", math.max(ctx.setting.attention, reads)
+    end
+    return ctx.setting.ranges, ctx.setting.attention
+end
+
 local function wants_range(ctx, seat)
-    local mode = ctx.setting.ranges
+    local mode = reading(ctx)
     if mode == "all" then
         return true
     end
@@ -38,7 +47,8 @@ local function run(ctx, opponents)
 end
 
 local function raw_equity(ctx)
-    local attentive = dice.chance(ctx.roll, ctx.setting.attention)
+    local _, attention = reading(ctx)
+    local attentive = dice.chance(ctx.roll, attention)
     local result = run(ctx, opponents_of(ctx, attentive)) or run(ctx, opponents_of(ctx, false))
     return result and result.equity or 1 / (ctx.opponents + 1)
 end

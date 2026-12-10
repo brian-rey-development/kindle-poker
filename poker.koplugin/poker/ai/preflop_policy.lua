@@ -51,6 +51,17 @@ end
 
 local CHOICES = { raise = raise_choice, call = call_choice, check = pass_choice, fold = pass_choice }
 
+-- A limper flat-calls or checks instead of raising, but a short stack still shoves.
+local function limp_instead(ctx, choice, raises)
+    if choice ~= "raise" or raises > 0 or ctx.stack <= SHORT_STACK_BB * ctx.bb then
+        return choice
+    end
+    if ctx.profile.limp <= 0 or not dice.chance(ctx.roll, ctx.profile.limp) then
+        return choice
+    end
+    return ctx.legal.call and "call" or "check"
+end
+
 local function choose(ctx, class, raises)
     local noise = dice.gauss(ctx.roll, ctx.setting.preflop_noise)
     local choice = preflop.choose(ctx.profile, ctx.position, ctx.players, raises, ctx.to_call / ctx.bb,
@@ -58,7 +69,7 @@ local function choose(ctx, class, raises)
     if choice == "fold" and ctx.to_call > 0 and ctx.pot_odds < CHEAP_CALL_ODDS then
         return "call"
     end
-    return choice
+    return limp_instead(ctx, choice, raises)
 end
 
 -- Equity against random hands overstates a hand that faces a raise, so each raise takes a share off it.

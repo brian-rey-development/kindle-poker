@@ -1,6 +1,7 @@
 local cards = require("poker/core/cards")
 local rng = require("poker/core/rng")
 local state = require("poker/core/engine/state")
+local mood = require("poker/core/engine/mood")
 local reducer = require("poker/core/engine/reducer")
 
 local session = {}
@@ -124,6 +125,7 @@ local function fresh_session(mode, roster, rngs, previous_button)
         level = 1,
         hands_in_level = 0,
         rngs = rngs,
+        moods = {},
         over = false,
     }
 end
@@ -145,6 +147,11 @@ end
 
 function session.with_rng(s, label, generator)
     return update(s, { rngs = store_rng(s.rngs, label, generator) })
+end
+
+-- How hot a seat is from 0 to 1, which the driver hands to the profiles module.
+function session.mood(s, seat)
+    return mood.heat(s.moods, seat)
 end
 
 function session.current_hand(s)
@@ -254,8 +261,17 @@ local function replaces_bot(s, seat)
     return s.mode.replace_busted and seat ~= HUMAN_SEAT
 end
 
+local function without_mood(s, seat)
+    local moods = {}
+    for other, heat in pairs(s.moods) do
+        moods[other] = other ~= seat and heat or nil
+    end
+    return update(s, { moods = moods })
+end
+
 local function eliminate(s, events, seat, placement)
     events[#events + 1] = { type = "eliminated", seat = seat, placement = placement }
+    s = without_mood(s, seat)
     if not replaces_bot(s, seat) then
         return update_seat(s, seat, { stack = 0, status = "out" })
     end
@@ -323,7 +339,8 @@ function session.finish_hand(s, hand)
         return failure("hand_not_over")
     end
     local events = {}
-    local settled, placements = eliminate_all(copy_stacks(s, hand), busted_seats(s, hand), events)
+    local cooled = update(copy_stacks(s, hand), { moods = mood.after_hand(s.moods, hand) })
+    local settled, placements = eliminate_all(cooled, busted_seats(s, hand), events)
     settled = conclude(advance_level(settled, events), placements, events)
     return update(settled, { hand = CLEAR }), events
 end
@@ -353,7 +370,8 @@ function session.seat(s, seat_info, stack)
         return failure("invalid_stack", stack)
     end
     local info = deep_copy(seat_info)
-    return update_seat(s, seat_info.seat, { info = info, stack = stack, status = "active" }),
+    return update_seat(without_mood(s, seat_info.seat), seat_info.seat,
+        { info = info, stack = stack, status = "active" }),
         { { type = "seated", seat = seat_info.seat, seat_info = info, stack = stack } }
 end
 
@@ -373,13 +391,32 @@ local function valid_rngs(rngs)
     return true
 end
 
+local function valid_moods(moods)
+    if moods == nil then
+        return true
+    end
+    if type(moods) ~= "table" then
+        return false
+    end
+    for seat, heat in pairs(moods) do
+        if type(seat) ~= "number" or type(heat) ~= "number" or heat < 0 or heat > 1 then
+            return false
+        end
+    end
+    return true
+end
+
+-- Snapshots written before moods existed carry none, which reads as every seat being calm.
 function session.restore(t)
     local valid = type(t) == "table" and t.version == VERSION and type(t.mode) == "table"
         and type(t.seats) == "table" and #t.seats == t.mode.seats and valid_rngs(t.rngs)
+        and valid_moods(t.moods)
     if not valid then
         return failure("invalid_snapshot")
     end
-    return deep_copy(t)
+    local restored = deep_copy(t)
+    restored.moods = restored.moods or {}
+    return restored
 end
 
 return session

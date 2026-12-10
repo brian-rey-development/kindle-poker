@@ -129,15 +129,22 @@ La equity antes del flop de las 169 manos iniciales contra 1 a 5 rivales al azar
 
 ### Rivales
 
-Una personalidad es un conjunto de datos y no código. Cada perfil tiene un rango de manos que juega, frecuencias de subida y de farol, un factor de agresión y una tendencia a pagar. Hay cinco perfiles base.
+Una personalidad es un conjunto de datos y no código. Cada perfil tiene un rango de manos que juega, frecuencias de subida y de farol, un factor de agresión y una tendencia a pagar. Hay diez perfiles base, todos del mismo modelo de parámetros. Cada uno tiene un patrón que un jugador atento nota en 20 a 50 manos, y la interfaz nunca muestra el nombre del perfil en la mesa.
 
-| Perfil | Estilo |
-|---|---|
-| Roca | Juega muy pocas manos y casi nunca farolea. |
-| Tiburón (TAG) | Juega pocas manos y las juega fuerte. |
-| Loco (LAG) | Juega muchas manos y presiona con subidas. |
-| Calling station | Paga casi todo y casi nunca sube. |
-| Maníaco | Sube con cualquier cosa. |
+| Perfil | VPIP / PFR | Cómo se lee |
+|---|---|---|
+| Roca | 12 / 9 | Juega muy pocas manos y casi nunca farolea. |
+| Tiburón (TAG) | 22 / 18 | Juega pocas manos y las juega fuerte. |
+| Loco (LAG) | 34 / 26 | Juega muchas manos y presiona con subidas. |
+| Calling station | 45 / 8 | Paga casi todo y casi nunca sube, y a veces solo iguala la ciega. |
+| Maníaco | 60 / 40 | Sube con cualquier cosa. |
+| Nit | 8 / 6 | Solo entra con premium y abandona ante cualquier presión salvo mano muy fuerte. |
+| Ballena | 55 / 6 | Iguala la ciega con casi todo, paga de más y de tanto en tanto lanza una apuesta enorme con nada. |
+| Trampero | 20 / 12 | Pasa las manos fuertes en flop y turn y después sube o apuesta grande en el river, así que su agresividad tardía es fuerza. |
+| Tilter | 22 / 18 | Juega como un TAG hasta que pierde un pozo grande, y entonces se vuelve suelto y agresivo por unas 16 manos. |
+| Pro | 24 / 20 | Siempre estima los rangos rivales, mezcla faroles y tamaños, sube más desde posición y ajusta a lo que ve en la mesa. |
+
+El ánimo del tilter vive en la sesión, y el `tilt` de cada perfil dice cuánto se nota en él, así que también afecta un poco a los demás.
 
 La dificultad es independiente del perfil y controla cuánto ruido hay en la lectura de la equity, si el bot estima el rango del rival o lo trata como mano al azar, y si ajusta el tamaño de sus apuestas al pozo. Un tiburón fácil comete errores de tiburón, y un tiburón difícil casi no comete errores.
 
