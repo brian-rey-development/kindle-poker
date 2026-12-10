@@ -23,6 +23,13 @@ describe("settings that cannot be saved", function()
         unchanged_after(function(game) return game:note_drill("pot_odds", true) end)
     end)
 
+    it("update the progress a screen already holds once the save works", function()
+        local game = play_env.new_game(memory_storage.new())
+        local shown = game:drill_progress()
+        assert(game:note_drill("pot_odds", true))
+        assert.are.equal(1, shown.pot_odds.done)
+    end)
+
     it("stop a new career before anything is erased", function()
         unchanged_after(function(game) return game:new_career() end)
     end)

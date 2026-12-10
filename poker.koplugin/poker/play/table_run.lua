@@ -195,10 +195,11 @@ function Run:settle()
     return self:save(updated)
 end
 
--- A hero action is only marked here, so the screen can show it first. `flush` writes it before any bot
--- answers, so a kill cannot let the player redo it. Bot turns replay from the seed.
+-- A move is only marked here, so the screen can show it first. `flush` writes a hero action before any bot
+-- answers, so a kill cannot let the player redo it. Bot moves wait for that write or for the Kindle to sleep,
+-- because their time budget means a replay can differ from what the player saw.
 -- A failed save returns nil and the error, with the events third because the table has already moved.
-function Run:step(next_session, events, by_hero)
+function Run:step(next_session, events)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
@@ -206,7 +207,7 @@ function Run:step(next_session, events, by_hero)
         if not saved then
             return nil, err, events
         end
-    elseif by_hero then
+    elseif #events > 0 then
         self.unsaved = true
     end
     return events
@@ -217,7 +218,7 @@ function Run:human_act(action)
     if not next_session then
         return nil, events
     end
-    return self:step(next_session, events, true)
+    return self:step(next_session, events)
 end
 
 function Run:advance()

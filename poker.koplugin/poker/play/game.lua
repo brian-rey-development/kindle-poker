@@ -51,6 +51,12 @@ local function with_settings(self, change)
     if not saved then
         return nil, err
     end
+    -- The training screen keeps a reference to the drill progress, so that table is updated in place.
+    local drills = self.settings.drills
+    for kind, progress in pairs(next_settings.drills) do
+        drills[kind] = progress
+    end
+    next_settings.drills = drills
     self.settings = next_settings
     return true
 end

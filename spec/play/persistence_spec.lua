@@ -124,10 +124,21 @@ describe("resuming a table", function()
     it("writes nothing on a flush when nothing changed", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
-        run:advance()
         local before = backend.saves
         assert.is_true(run:flush())
         assert.are.equal(before, backend.saves)
+    end)
+
+    it("writes the bot moves once on a flush, so a restart shows the same table", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        local before = backend.saves
+        assert(run:flush())
+        assert(run:flush())
+        assert.are.equal(before + 1, backend.saves)
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.are.equal(#run.hand.log, #resumed.hand.log)
     end)
 
     it("keeps a shove that was made before the bots acted, so a kill cannot undo it", function()
