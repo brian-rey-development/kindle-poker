@@ -45,16 +45,21 @@ local function read_shard(backend, index)
     return records
 end
 
-local function shard_of(id)
-    return math.floor((id - 1) / SHARD_SIZE)
+-- A ring keeps the size it was written with, because the number of a file comes from the hand id.
+local function size_of(meta)
+    return is_count(meta.size) and meta.size > 0 and meta.size or SHARD_SIZE
+end
+
+local function shard_of(self, id)
+    return math.floor((id - 1) / self.size)
 end
 
 -- The history is a ring of small files, so saving a hand writes at most three hands, never the whole ring.
 function history_store.new(backend)
-    local self = setmetatable({ backend = backend, tail = {} }, History)
+    local self = setmetatable({ backend = backend, tail = {}, size = SHARD_SIZE }, History)
     local meta = guarded_load(backend, META_NAME)
     if valid_meta(meta) then
-        self.first, self.last = meta.first, meta.last
+        self.first, self.last, self.size = meta.first, meta.last, size_of(meta)
         self.tail = read_shard(backend, meta.last)
     end
     return self
@@ -65,7 +70,8 @@ local function remove_shard(self, index)
 end
 
 local function save_meta(self, first, last)
-    return store.guarded_save(self.backend, META_NAME, { version = HISTORY_VERSION, first = first, last = last })
+    return store.guarded_save(self.backend, META_NAME,
+        { version = HISTORY_VERSION, first = first, last = last, size = self.size })
 end
 
 -- The files that exist, as an empty span when the ring has none.
@@ -80,7 +86,7 @@ end
 -- Memory and old files change only after the new bounds are on disk.
 local function open_shard(self, index)
     local first, previous = self.first or index, self.last
-    local kept = math.max(first, index - MAX_SHARDS + 1)
+    local kept = math.max(first, index - math.ceil(RING_HANDS / self.size) + 1)
     -- Rows already saved for this shard would describe hands that are about to be replaced.
     history_index.forget(self.backend, index, index)
     local saved, err = save_meta(self, kept, index)
@@ -103,7 +109,7 @@ function History:append(record)
     if last and last.id == record.id then
         return true
     end
-    local index = shard_of(record.id)
+    local index = shard_of(self, record.id)
     if index ~= self.last then
         local opened, err = open_shard(self, index)
         if not opened then
@@ -137,7 +143,7 @@ function History:rows(wanted)
         local rows = history_index.rows(self, chunk)
         for position = #rows, 1, -1 do
             local row = rows[position]
-            if shard_of(row.summary.id) < self.first or (wanted and not wanted(row)) then
+            if shard_of(self, row.summary.id) < self.first or (wanted and not wanted(row)) then
                 return out
             end
             out[#out + 1] = row
@@ -158,7 +164,7 @@ function History:of_run(run_id)
 end
 
 function History:find(id)
-    local index = shard_of(id)
+    local index = shard_of(self, id)
     if not self.last or index < self.first or index > self.last then
         return nil
     end
@@ -178,8 +184,8 @@ function History:reset()
     for index = first, last do
         remove_shard(self, index)
     end
-    self.first, self.last, self.tail = nil, nil, {}
-    return store.guarded_save(self.backend, META_NAME, { version = HISTORY_VERSION, first = 0, last = 0 })
+    self.first, self.last, self.tail, self.size = nil, nil, {}, SHARD_SIZE
+    return save_meta(self, 0, 0)
 end
 
 return history_store
