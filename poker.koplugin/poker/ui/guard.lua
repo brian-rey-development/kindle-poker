@@ -7,9 +7,13 @@ local guard = {}
 -- Runs game logic from a KOReader callback. An error becomes a message and the saved state stays as it was,
 -- because every save happens only after the logic that produced it finished.
 function guard.call(t, step, ...)
+    return guard.attempt(step, function(err) guard.report(t, err) end, ...)
+end
+
+function guard.attempt(step, on_error, ...)
     local ok, result = xpcall(step, debug.traceback, ...)
     if ok then return true, result end
-    guard.report(t, result)
+    if on_error then on_error(result) end
     return false, result
 end
 

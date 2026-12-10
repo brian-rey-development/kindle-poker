@@ -1,4 +1,5 @@
 local Device = require("device")
+local UIManager = require("ui/uimanager")
 
 local portrait = {}
 
@@ -27,6 +28,12 @@ function portrait.close(widget)
     local rotation = original_rotation
     original_rotation = nil
     Device.screen:setRotationMode(rotation)
+end
+
+-- A poker screen that takes over paints itself, so only the way back to KOReader needs the full refresh.
+function portrait.release(widget)
+    portrait.close(widget)
+    if holders == 0 then UIManager:setDirty(nil, "full") end
 end
 
 function portrait.open(widget, setup)

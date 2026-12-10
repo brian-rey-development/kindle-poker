@@ -34,16 +34,22 @@ end
 function TableApp:cancel_timer()
     if not self.timer then return end
     UIManager:unschedule(self.timer)
-    self.timer = nil
+    self.timer, self.timer_waiting = nil, false
+end
+
+function TableApp:restore()
+    local run = self.game:resume()
+    if not run then return false end
+    self.source:rebind(run)
+    self:show(self.source:open(), "full")
+    return true
 end
 
 function TableApp:recover()
     self:cancel_timer()
-    local run = self.game:resume()
-    if run then
-        self.source:rebind(run)
-        return self:show(self.source:open(), "full")
-    end
+    local ok, restored = guard.call(self.t, function() return self:restore() end)
+    if not ok then return self:leave() end
+    if restored then return end
     UIManager:close(self.screen)
     guard.call(self.t, self.on_leave)
 end
@@ -62,6 +68,10 @@ function TableApp:schedule_rivals(frame)
     self.timer = function()
         self.timer = nil
         self:guarded(function() self:advance() end)
+    end
+    if self.screen.asleep then
+        self.timer_waiting = true
+        return
     end
     UIManager:scheduleIn(self.preferences.pause and PAUSE_SECONDS or 0, self.timer)
 end
@@ -188,14 +198,16 @@ end
 
 function TableApp:menu_closed()
     self.menu, self.confirming_leave = nil, false
-    self.screen:show_model(self:model_of(self.frame), "full")
+    self:guarded(function() self.screen:show_model(self:model_of(self.frame), "full") end)
 end
 
 function TableApp:open_menu()
     if self.menu then return end
-    self.menu = list_screen.show({
-        title = self.t("ui.menu.title"), items = self:menu_items(), on_close = function() self:menu_closed() end,
-    })
+    guard.call(self.t, function()
+        self.menu = list_screen.show({
+            title = self.t("ui.menu.title"), items = self:menu_items(), on_close = function() self:menu_closed() end,
+        })
+    end)
 end
 
 function TableApp:close_menu()
@@ -235,6 +247,7 @@ function TableApp.start(options)
         on_suspend = bind(self, self.suspend_timer),
         on_resume = bind(self, self.resume_timer),
         on_closed = bind(self, self.closed),
+        on_error = function(err) guard.report(self.t, err) end,
     }
     UIManager:show(self.screen)
     if self.frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(self.frame) end

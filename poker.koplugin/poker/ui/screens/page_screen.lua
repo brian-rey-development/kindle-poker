@@ -4,6 +4,7 @@ local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 
+local guard = require("poker/ui/guard")
 local ko_canvas = require("poker/ui/draw/ko_canvas")
 local page = require("poker/ui/draw/page")
 local page_layout = require("poker/ui/page_layout")
@@ -68,9 +69,7 @@ end
 -- A failing step shows its message and goes back to what the store says, so a half-applied change never stays
 -- on the screen.
 function PageScreen:safely(step)
-    local ok, err = xpcall(step, debug.traceback)
-    if ok then return end
-    if self.on_error then self.on_error(err) end
+    if guard.attempt(step, self.on_error) then return end
     pcall(function()
         self.nav:reload()
         self:rearrange()
@@ -80,8 +79,7 @@ end
 
 function PageScreen:finish(result)
     if self.on_exit then
-        local ok, err = xpcall(self.on_exit, debug.traceback, result)
-        if not ok and self.on_error then self.on_error(err) end
+        guard.attempt(self.on_exit, self.on_error, result)
     end
     UIManager:close(self)
 end
@@ -150,8 +148,7 @@ PageScreen.onSetRotationMode = portrait.ignore_rotation
 function PageScreen:onCloseWidget()
     suits.clear()
     ko_canvas.clear_cache()
-    portrait.close(self)
-    UIManager:setDirty(nil, "full")
+    portrait.release(self)
 end
 
 return PageScreen

@@ -82,7 +82,9 @@ describe("the plugin on KOReader's screens", function()
         assert.is_true(ko.driver.tap(hub, function(control)
             return control.go and control.go.args and control.go.args.venue_id == ladder.HOME
         end))
+        local flashes = ko.full_refreshes
         assert.is_true(ko.driver.tap(ko.driver.top(), "sit"))
+        assert.are.equal(flashes, ko.full_refreshes)
         local seat = ko.driver.top()
         assert.are.equal("poker_table", seat.name)
         assert.are.equal(1, #ko.windows)
@@ -146,6 +148,17 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(owned, worth(app.game))
     end)
 
+    it("keeps a throwing tap handler inside the screen and unlocks the table", function()
+        local window = ko.driver.top()
+        local shown = #ko.messages
+        local original = window.on_menu
+        window.on_menu = function() error("menu broke") end
+        assert.has_no.errors(function() ko.driver.tap(window, "menu") end)
+        window.on_menu = original
+        assert.is_true(#ko.messages > shown)
+        assert.is_false(window.locked)
+    end)
+
     it("draws again after the Kindle sleeps and wakes", function()
         local window = ko.driver.top()
         local drawn = ko.repaints
@@ -164,7 +177,9 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(owned + nets_of(app.game:records()), app.game:career().bankroll)
         assert.is_true(ko.driver.tap(result, function(control) return control.go and control.go.reset == "home" end))
         assert.are.equal("home", ko.driver.top().nav:frame().name)
+        local flashes = ko.full_refreshes
         ko.driver.top():onBack()
+        assert.are.equal(flashes + 1, ko.full_refreshes)
         assert.are.equal(0, #ko.windows)
         assert.are.equal(LANDSCAPE, ko.screen:getRotationMode())
         assert.are.same({}, leaked(before))
