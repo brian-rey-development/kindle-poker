@@ -148,7 +148,7 @@ local function close_paid_table(self, entry)
             prize = entry.result.prize, backer_share = entry.result.backer_share, backer = entry.result.backer,
         }, self.doc.career)
     end
-    return settle_over(self, self.doc.career, last)
+    return settle_over(self, (career.pass_day(self.doc.career)), last)
 end
 
 function Game:recover()
