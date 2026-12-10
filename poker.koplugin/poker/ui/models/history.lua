@@ -1,3 +1,4 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
@@ -112,7 +113,7 @@ function history.page(state, data, t)
     }
     local rows = matching(data.summaries, selected)
     if #rows == 0 then
-        blocks[#blocks + 1] = { kind = "text", ink = "dark", before = 12, text = empty_text(t, selected) }
+        blocks[#blocks + 1] = { kind = "text", ink = "dark", before = build.GAP.PARAGRAPH, text = empty_text(t, selected) }
     end
     local names = venue_names(data)
     for _, summary in ipairs(rows) do blocks[#blocks + 1] = row_of(t, summary, names) end

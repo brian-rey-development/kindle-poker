@@ -1,7 +1,6 @@
 local common = require("poker/ui/models/common")
 local replay = require("poker/ui/models/replay")
 local staking = require("poker/career/staking")
-local stats = require("poker/ui/models/stats")
 
 local gateway = {}
 
@@ -185,7 +184,7 @@ local function history_loaders(deps)
         stats = function()
             local records = game:records()
             return { metrics = deps.metrics.compute(records, HERO_SEAT),
-                series = stats.cumulative(nets_oldest_first(records)) }
+                nets = nets_oldest_first(records) }
         end,
         history = function()
             return { summaries = summaries_of(game:records(), game), venues = deps.venues.all(deps.language) }

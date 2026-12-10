@@ -1,6 +1,5 @@
 local demo_career = require("support/demo/career")
 local demo_records = require("support/demo/records")
-local stats = require("poker/ui/models/stats")
 
 local demo_gateway = {}
 
@@ -79,7 +78,7 @@ local function loaders(state)
         training = function() return { progress = { pot_odds = { done = 12, correct = 9 } } } end,
         drill = drill_data,
         stats = function()
-            return { metrics = demo_career.metrics(), series = stats.cumulative(demo_career.series()) }
+            return { metrics = demo_career.metrics(), nets = demo_career.series() }
         end,
         history = function() return { summaries = demo_career.summaries() } end,
         hand = function() return { record = demo_records.hand_record() } end,

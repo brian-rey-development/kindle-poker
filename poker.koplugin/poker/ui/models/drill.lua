@@ -1,6 +1,10 @@
+local build = require("poker/ui/models/blocks")
+local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 
 local drill_model = {}
+
+local GAP = build.GAP
 
 local BOARD_SLOTS = 5
 local MAX_FULL_STRIPS = 2
@@ -55,7 +59,7 @@ local function card_blocks(spot)
     local blocks = {}
     for index, strip in ipairs(strips) do
         blocks[index] = { kind = "cards", cards = strip.cards, slots = strip.slots, size = size, align = "left",
-            before = index == 1 and 8 or 0 }
+            before = index == 1 and GAP.STEP or GAP.NONE }
     end
     return blocks
 end
@@ -67,20 +71,20 @@ local function spot_line(t, spot)
         spot.position and t("ui.drill.position", { name = spot.position:upper() })
     )
     if not text then return nil end
-    return { kind = "text", size = "s", ink = "dark", text = text, before = 6 }
+    return build.small(text, GAP.CLOSE)
 end
 
 local function lead_blocks(t, state, data)
     local drill = data.drill
     local blocks = {
-        { kind = "text", size = "s", ink = "dark", text = t("ui.drill.counter", {
-            kind = t("ui.train.kind." .. drill.kind), n = state.done + (state.phase == "question" and 1 or 0) }) },
+        build.small(t("ui.drill.counter", {
+            kind = t("ui.train.kind." .. drill.kind), n = state.done + (state.phase == "question" and 1 or 0) })),
     }
     if state.phase == "question" then
-        blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = PROMPT_LINES, before = 6,
+        blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = PROMPT_LINES, before = GAP.CLOSE,
             text = t(drill.prompt.key, drill.prompt.params) }
     end
-    for _, block in ipairs(card_blocks(drill.spot)) do blocks[#blocks + 1] = block end
+    common.append(blocks, card_blocks(drill.spot))
     blocks[#blocks + 1] = spot_line(t, drill.spot)
     return blocks
 end
@@ -89,7 +93,7 @@ local function option_blocks(t, drill)
     local out = {}
     for index, option in ipairs(drill.options) do
         out[index] = { kind = "button", label = option_label(t, option), size = "l", id = OPTION_PREFIX .. option.id,
-            bottom = true, before = index == 1 and 14 or 10 }
+            bottom = true, before = index == 1 and GAP.LEAD or GAP.PAIR }
     end
     return out
 end
@@ -98,11 +102,11 @@ local function feedback_blocks(t, state, data)
     local drill, result = data.drill, state.result
     local right = find_option(drill, drill.answer)
     return {
-        { kind = "text", size = "l", bold = true, before = 14, text = t(result.correct and "ui.drill.correct"
+        { kind = "text", size = "l", bold = true, before = GAP.LEAD, text = t(result.correct and "ui.drill.correct"
             or "ui.drill.wrong") },
-        { kind = "text", bold = true, before = 6,
+        { kind = "text", bold = true, before = GAP.CLOSE,
             text = t("ui.drill.answer_was", { answer = sentence_case(option_label(t, right)) }) },
-        { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = 8,
+        { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = GAP.STEP,
             text = t(result.explain.key, result.explain.params) },
     }
 end
@@ -117,10 +121,9 @@ end
 function drill_model.page(state, data, t)
     local blocks = lead_blocks(t, state, data)
     if state.phase == "question" then
-        for _, block in ipairs(option_blocks(t, data.drill)) do blocks[#blocks + 1] = block end
-        return { id = "drill", back = true, blocks = blocks }
+        return { id = "drill", back = true, blocks = common.append(blocks, option_blocks(t, data.drill)) }
     end
-    for _, block in ipairs(feedback_blocks(t, state, data)) do blocks[#blocks + 1] = block end
+    common.append(blocks, feedback_blocks(t, state, data))
     return { id = "drill", back = true, blocks = blocks, footer = footer_of(t) }
 end
 

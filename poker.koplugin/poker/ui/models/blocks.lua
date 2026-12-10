@@ -1,0 +1,26 @@
+local util = require("poker/core/util")
+
+local blocks = {}
+
+blocks.GAP = {
+    NONE = 0, HAIR = 2, TIGHT = 4, CLOSE = 6, STEP = 8, PAIR = 10, PARAGRAPH = 12, LEAD = 14, BLOCK = 16,
+    GROUP = 18, SECTION = 20, CHAPTER = 22,
+}
+
+function blocks.fact(label, value, before)
+    return { kind = "fact", label = label, value = value, before = before }
+end
+
+function blocks.small(text, before, extra)
+    return util.merge({ kind = "text", size = "s", ink = "dark", text = text, before = before }, extra)
+end
+
+function blocks.section(text, before)
+    return { kind = "text", size = "s", bold = true, ink = "dark", text = text, before = before }
+end
+
+function blocks.subhead(text, before)
+    return { kind = "text", size = "m", bold = true, text = text, before = before, keep_next = true }
+end
+
+return blocks

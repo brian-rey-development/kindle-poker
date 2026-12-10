@@ -1,10 +1,11 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 
 local training = {}
 
 local KINDS = { "pot_odds", "preflop_open", "best_hand", "equity_guess" }
-local ACTION_GAP = 12
+local GAP = build.GAP
 
 function training.initial()
     return {}
@@ -55,7 +56,7 @@ local function follow_button(t, progress)
     return {
         kind = "button", style = "filled", label = t("ui.training.follow"),
         detail = t("ui.training.follow_detail", { kind = t("ui.train.kind." .. kind) }),
-        go = common.go("drill", { kind = kind }), before = ACTION_GAP,
+        go = common.go("drill", { kind = kind }), before = GAP.PARAGRAPH,
     }
 end
 

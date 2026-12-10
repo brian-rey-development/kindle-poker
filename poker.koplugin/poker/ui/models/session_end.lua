@@ -1,12 +1,12 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
-local stats = require("poker/ui/models/stats")
+local series = require("poker/ui/models/series")
 
 local session_end = {}
 
-local RESULT_GAP = 0
-local FACTS_GAP = 0
+local GAP = build.GAP
 local REVIEW_WEIGHT = 1.5
 
 function session_end.initial()
@@ -42,27 +42,23 @@ local function sub_of(t, data)
     return common.is_tournament(data.venue) and data.forfeited and t("ui.session.forfeit") or nil
 end
 
-local function fact(label, value, before)
-    return { kind = "fact", label = label, value = value, before = before }
-end
-
 local function pair_value(first, second)
     return first .. " / " .. second
 end
 
 local function tournament_facts(t, data)
     local entry = format.money(data.venue.buy_in.min)
-    if data.forfeited then return { fact(t("ui.venue.entry"), entry) } end
+    if data.forfeited then return { build.fact(t("ui.venue.entry"), entry) } end
     if not has_backer(data) then
-        return { fact(t("ui.session.entry_and_prize"), pair_value(entry, format.money(data.chips))) }
+        return { build.fact(t("ui.session.entry_and_prize"), pair_value(entry, format.money(data.chips))) }
     end
     local name = lines.full_name(data.by_id, data.backer)
-    return { fact(t("ui.session.prize_total"), format.money(data.chips + data.backer_share)),
-        fact(t("ui.session.backer_share", { name = name }), format.money(data.backer_share)) }
+    return { build.fact(t("ui.session.prize_total"), format.money(data.chips + data.backer_share)),
+        build.fact(t("ui.session.backer_share", { name = name }), format.money(data.backer_share)) }
 end
 
 local function cash_facts(t, data)
-    return { fact(t("ui.session.bought_and_out"), pair_value(format.money(data.bought_in), format.money(data.chips))) }
+    return { build.fact(t("ui.session.bought_and_out"), pair_value(format.money(data.bought_in), format.money(data.chips))) }
 end
 
 local function won_count(hands)
@@ -76,9 +72,9 @@ end
 local function hands_fact(t, data)
     local hands = hands_of(data)
     if common.is_tournament(data.venue) or #hands == 0 then
-        return fact(t("ui.session.hands"), common.count(t, "ui.count.hands", data.hands))
+        return build.fact(t("ui.session.hands"), common.count(t, "ui.count.hands", data.hands))
     end
-    return fact(t("ui.session.hands"), t("ui.session.won_of", {
+    return build.fact(t("ui.session.hands"), t("ui.session.won_of", {
         hands = common.count(t, "ui.count.hands", data.hands), won = won_count(hands) }))
 end
 
@@ -86,30 +82,17 @@ local function facts_of(t, data)
     local facts = common.is_tournament(data.venue) and tournament_facts(t, data) or cash_facts(t, data)
     if not has_backer(data) then facts[#facts + 1] = hands_fact(t, data) end
     if data.reputation_gain and data.reputation_gain > 0 then
-        facts[#facts + 1] = fact(t("ui.session.reputation"), "+" .. format.chips(data.reputation_gain))
+        facts[#facts + 1] = build.fact(t("ui.session.reputation"), "+" .. format.chips(data.reputation_gain))
     end
-    facts[#facts + 1] = fact(t("ui.session.bankroll"), format.money(data.bankroll))
-    facts[1].before = FACTS_GAP
+    facts[#facts + 1] = build.fact(t("ui.session.bankroll"), format.money(data.bankroll))
+    facts[1].before = GAP.NONE
     return facts
 end
 
-local function running_result(hands)
-    local series, total = { 0 }, 0
-    for index, hand in ipairs(hands) do
-        total = total + hand.net
-        series[index + 1] = total
-    end
-    return series
-end
-
 local function chart_block(t, hands)
-    local series = running_result(hands)
-    return {
-        kind = "chart", series = stats.thin(series), caption = t("ui.session.chart"),
-        last_text = format.signed_money(series[#series]), empty_text = "", before = RESULT_GAP,
-        max_text = format.signed_money(math.max(unpack(series))),
-        min_text = format.signed_money(math.min(unpack(series))),
-    }
+    local nets = {}
+    for index, hand in ipairs(hands) do nets[index] = hand.net end
+    return series.chart(t, series.running(nets, 0), { caption = "ui.session.chart", before = GAP.NONE })
 end
 
 local function extreme(hands, better)
@@ -140,9 +123,7 @@ local function blocks_of(t, data)
     local hands = hands_of(data)
     local blocks = { { kind = "heading", text = title_of(t, data), sub = sub_of(t, data) } }
     if #hands > 0 then blocks[#blocks + 1] = chart_block(t, hands) end
-    for _, block in ipairs(facts_of(t, data)) do blocks[#blocks + 1] = block end
-    for _, block in ipairs(highlights_of(t, hands)) do blocks[#blocks + 1] = block end
-    return blocks
+    return common.append(blocks, facts_of(t, data), highlights_of(t, hands))
 end
 
 local function next_screen(data)

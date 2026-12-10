@@ -150,7 +150,7 @@ end
 
 local function empty_variants()
     local stats = load("stats")
-    stats.series, stats.metrics = {}, { hands = 0 }
+    stats.nets, stats.metrics = {}, { hands = 0 }
     return {
         scene("stats", "stats", load("stats")),
         scene("stats_empty", "stats", stats),

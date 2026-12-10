@@ -1,7 +1,10 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 
 local career_over = {}
+
+local GAP = build.GAP
 
 function career_over.initial()
     return {}
@@ -24,8 +27,9 @@ local function buster_value(t, data)
     return t("ui.over.buster_value", { name = character.name, times = common.count(t, "ui.count.times", count) })
 end
 
-local function fact(label, value, before)
-    return { kind = "fact", label = label, value = value, before = before }
+local function days_text(t, summary)
+    if not summary.days then return format.MISSING end
+    return common.count(t, "ui.count.days", summary.days)
 end
 
 function career_over.page(_, data, t)
@@ -35,12 +39,12 @@ function career_over.page(_, data, t)
         blocks = {
             { kind = "heading", text = t("ui.over.title") },
             { kind = "text", text = t("ui.over.body", { bankroll = format.money(summary.bankroll or 0),
-                minimum = format.money(data.minimum_buy_in) }), before = 4 },
-            fact(t("ui.over.peak"), format.money(summary.peak_bankroll), 18),
-            fact(t("ui.over.hands"), common.count(t, "ui.count.hands", summary.hands)),
-            fact(t("ui.over.biggest_pot"), format.money(summary.biggest_pot)),
-            fact(t("ui.over.days"), summary.days and common.count(t, "ui.count.days", summary.days) or format.MISSING),
-            fact(t("ui.over.buster"), buster_value(t, data)),
+                minimum = format.money(data.minimum_buy_in) }), before = GAP.TIGHT },
+            build.fact(t("ui.over.peak"), format.money(summary.peak_bankroll), GAP.GROUP),
+            build.fact(t("ui.over.hands"), common.count(t, "ui.count.hands", summary.hands)),
+            build.fact(t("ui.over.biggest_pot"), format.money(summary.biggest_pot)),
+            build.fact(t("ui.over.days"), days_text(t, summary)),
+            build.fact(t("ui.over.buster"), buster_value(t, data)),
         },
         footer = {
             { label = t("ui.over.hall"), style = "outline", weight = 1.2, go = common.go("hall") },

@@ -37,9 +37,9 @@ local function find_text(page, text)
     return index and page.blocks[index] or nil
 end
 
-local function stats_data(series, hands, af)
+local function stats_data(nets, hands, af)
     local data = load("stats")
-    data.series = series
+    data.nets = nets
     data.metrics = { hands = hands, vpip = 0.26, pfr = 0.19, af = af or 2.4, wtsd = 0.27, coach_accuracy = 0.71 }
     return data
 end
@@ -56,7 +56,7 @@ describe("stats as three questions", function()
     end)
 
     it("turns the session total into USD per 100 hands", function()
-        local page = stats.page({}, stats_data({ 1000, 3240 }, 4), t)
+        local page = stats.page({}, stats_data({ 1000, 2240 }, 4), t)
         assert.are.equal("+USD 810,00", stat_named(page, "USD por 100 manos").value)
     end)
 

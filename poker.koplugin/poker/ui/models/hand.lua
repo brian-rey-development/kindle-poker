@@ -1,3 +1,4 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
@@ -5,6 +6,7 @@ local replay = require("poker/ui/models/replay")
 
 local hand_model = {}
 
+local GAP = build.GAP
 local HERO_SEAT = 1
 local EXPLAIN_LINES = 4
 local BOARD_SLOTS = 5
@@ -63,18 +65,14 @@ end
 local function review_blocks(t, review)
     local explain = common.optional_text(t, review.explain and review.explain.key,
         review.explain and review.explain.params)
-    local out = { { kind = "text", bold = true, before = 4, text = t("ui.hand.decision", {
+    local out = { { kind = "text", bold = true, before = GAP.TIGHT, text = t("ui.hand.decision", {
         action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) }) } }
     if explain then
-        out[#out + 1] = { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = 4, text = explain }
+        out[#out + 1] = { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = GAP.TIGHT, text = explain }
     end
-    out[#out + 1] = { kind = "text", size = "s", ink = "dark", before = 4, text = t("ui.hand.numbers", {
-        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }) }
+    out[#out + 1] = build.small(t("ui.hand.numbers", {
+        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }), GAP.TIGHT)
     return out
-end
-
-local function append(list, extra)
-    for _, item in ipairs(extra) do list[#list + 1] = item end
 end
 
 local function kind_of(action)
@@ -119,10 +117,10 @@ local function street_blocks(t, data, hero_seat, street)
     local out = {}
     for _, action in ipairs(street.actions) do
         local you = action.seat == hero_seat
-        out[#out + 1] = { kind = "text", bold = you, before = 4, text = action_line(t, data.record, hero_seat, action) }
-        for _, review in ipairs(slots[action] or {}) do append(out, review_blocks(t, review)) end
+        out[#out + 1] = { kind = "text", bold = you, before = GAP.TIGHT, text = action_line(t, data.record, hero_seat, action) }
+        for _, review in ipairs(slots[action] or {}) do common.append(out, review_blocks(t, review)) end
     end
-    if #out == 0 then out[1] = { kind = "text", ink = "dark", before = 4, text = t("ui.replay.quiet") } end
+    if #out == 0 then out[1] = { kind = "text", ink = "dark", before = GAP.TIGHT, text = t("ui.replay.quiet") } end
     return out
 end
 
@@ -130,9 +128,9 @@ local function result_blocks(t, data, hero_seat, run)
     local awards = award_lines(t, data.record, hero_seat, run)
     local out = {}
     if #awards > 0 then
-        out[1] = { kind = "text", before = 12, text = table.concat(awards, "\n") }
+        out[1] = { kind = "text", before = GAP.PARAGRAPH, text = table.concat(awards, "\n") }
     end
-    out[#out + 1] = { kind = "text", bold = true, before = 8, text = common.net_text(t, run.net, format.money) }
+    out[#out + 1] = { kind = "text", bold = true, before = GAP.STEP, text = common.net_text(t, run.net, format.money) }
     return out
 end
 
@@ -172,11 +170,11 @@ function hand_model.page(state, data, t)
         { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }),
             sub = context_line(t, data, street) },
         { kind = "tabs", items = tab_items(t, run, index) },
-        { kind = "cards", cards = street.board, slots = BOARD_SLOTS, before = 8 },
+        { kind = "cards", cards = street.board, slots = BOARD_SLOTS, before = GAP.STEP },
         { kind = "cards", cards = run.hero_cards or {}, size = "board" },
     }
-    append(blocks, street_blocks(t, data, hero_seat, street))
-    if index == #run.streets then append(blocks, result_blocks(t, data, hero_seat, run)) end
+    common.append(blocks, street_blocks(t, data, hero_seat, street))
+    if index == #run.streets then common.append(blocks, result_blocks(t, data, hero_seat, run)) end
     return { id = "hand", back = true, blocks = blocks, footer = footer_of(t, data) }
 end
 

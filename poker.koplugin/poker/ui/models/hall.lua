@@ -1,3 +1,4 @@
+local build = require("poker/ui/models/blocks")
 local career_over = require("poker/ui/models/career_over")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
@@ -34,7 +35,7 @@ function hall.page(_, data, t)
     }
     local careers = common.sorted_copy(data.careers, by_peak)
     if #careers == 0 then
-        blocks[#blocks + 1] = { kind = "text", ink = "dark", text = t("ui.hall.empty"), before = 12 }
+        blocks[#blocks + 1] = { kind = "text", ink = "dark", text = t("ui.hall.empty"), before = build.GAP.PARAGRAPH }
     end
     for rank, summary in ipairs(careers) do
         blocks[#blocks + 1] = row_of(t, data, summary, rank)
