@@ -81,18 +81,51 @@ local function append(list, extra)
     for _, item in ipairs(extra) do list[#list + 1] = item end
 end
 
+local function kind_of(action)
+    return action.all_in and ALL_IN_ACTIONS[action.action] and "all_in" or action.action
+end
+
+local function judges(review, action)
+    local chosen = review.chosen.type
+    return chosen == action.action or chosen == kind_of(action)
+end
+
+-- A review belongs to the hero action of its own kind, scanning forward from the one before it. Without a
+-- match it falls back to the next hero action that has no review yet.
+local function review_slots(reviews, hero_actions)
+    local slots, cursor = {}, 1
+    for _, review in ipairs(reviews) do
+        local found
+        for index = cursor, #hero_actions do
+            if judges(review, hero_actions[index]) then found = index break end
+        end
+        found = found or math.min(cursor, #hero_actions)
+        if found > 0 then
+            slots[hero_actions[found]] = slots[hero_actions[found]] or {}
+            table.insert(slots[hero_actions[found]], review)
+            cursor = found + 1
+        end
+    end
+    return slots
+end
+
+local function hero_decisions(street, hero_seat)
+    local out = {}
+    for _, action in ipairs(street.actions) do
+        if action.seat == hero_seat and action.action ~= BLIND then out[#out + 1] = action end
+    end
+    return out
+end
+
 local function street_blocks(t, data, hero_seat, street)
     local reviews = replay.reviews_by_street(data.record)[street.street] or {}
-    local out, decided = {}, 0
+    local slots = review_slots(reviews, hero_decisions(street, hero_seat))
+    local out = {}
     for _, action in ipairs(street.actions) do
         local you = action.seat == hero_seat
         out[#out + 1] = { kind = "text", bold = you, before = 4, text = action_line(t, data.record, hero_seat, action) }
-        if you and action.action ~= BLIND then
-            decided = decided + 1
-            append(out, reviews[decided] and review_blocks(t, reviews[decided]) or {})
-        end
+        for _, review in ipairs(slots[action] or {}) do append(out, review_blocks(t, review)) end
     end
-    for index = decided + 1, #reviews do append(out, review_blocks(t, reviews[index])) end
     if #out == 0 then out[1] = { kind = "text", ink = "dark", before = 4, text = t("ui.replay.quiet") } end
     return out
 end
@@ -116,8 +149,8 @@ local function tab_items(t, run, selected)
     return items
 end
 
-local function context_line(t, data)
-    local record, parts = data.record, {}
+local function context_line(t, data, street)
+    local record, parts = data.record, { t("ui.replay.pot_at", { amount = common.money(street.pot) }) }
     if data.venue then parts[#parts + 1] = data.venue.name end
     if record.day then parts[#parts + 1] = t("ui.history.day", { n = record.day }) end
     if record.position then parts[#parts + 1] = record.position end
@@ -138,11 +171,11 @@ function hand_model.page(state, data, t)
     local index = clamp(state.street, run)
     local street = run.streets[index]
     local blocks = {
-        { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }), sub = context_line(t, data) },
+        { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }),
+            sub = context_line(t, data, street) },
         { kind = "tabs", items = tab_items(t, run, index) },
         { kind = "cards", cards = street.board, slots = BOARD_SLOTS, before = 8 },
-        { kind = "cards", cards = run.hero_cards or {}, size = "mini" },
-        { kind = "fact", label = t("ui.replay.pot"), value = common.money(street.pot) },
+        { kind = "cards", cards = run.hero_cards or {}, size = "board" },
     }
     append(blocks, street_blocks(t, data, hero_seat, street))
     if index == #run.streets then append(blocks, result_blocks(t, data, hero_seat, run)) end
