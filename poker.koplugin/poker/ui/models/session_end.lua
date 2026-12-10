@@ -1,6 +1,7 @@
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local ladder = require("poker/career/ladder")
 local lines = require("poker/ui/models/lines")
 local series = require("poker/ui/models/series")
 
@@ -27,7 +28,7 @@ end
 
 local function title_of(t, data)
     local venue = data.venue.name
-    if common.is_tournament(data.venue) then
+    if ladder.is_tournament(data.venue) then
         if data.forfeited or not data.placement then return t("ui.session.title_forfeit", { venue = venue }) end
         return t("ui.session.title_place", {
             place = format.ordinal(data.placement), players = format.chips(data.players), venue = venue })
@@ -39,7 +40,7 @@ local function title_of(t, data)
 end
 
 local function sub_of(t, data)
-    return common.is_tournament(data.venue) and data.forfeited and t("ui.session.forfeit") or nil
+    return ladder.is_tournament(data.venue) and data.forfeited and t("ui.session.forfeit") or nil
 end
 
 local function pair_value(first, second)
@@ -58,7 +59,8 @@ local function tournament_facts(t, data)
 end
 
 local function cash_facts(t, data)
-    return { build.fact(t("ui.session.bought_and_out"), pair_value(format.money(data.bought_in), format.money(data.chips))) }
+    local bought, out = format.money(data.bought_in), format.money(data.chips)
+    return { build.fact(t("ui.session.bought_and_out"), pair_value(bought, out)) }
 end
 
 local function won_count(hands)
@@ -71,7 +73,7 @@ end
 
 local function hands_fact(t, data)
     local hands = hands_of(data)
-    if common.is_tournament(data.venue) or #hands == 0 then
+    if ladder.is_tournament(data.venue) or #hands == 0 then
         return build.fact(t("ui.session.hands"), common.count(t, "ui.count.hands", data.hands))
     end
     return build.fact(t("ui.session.hands"), t("ui.session.won_of", {
@@ -79,7 +81,7 @@ local function hands_fact(t, data)
 end
 
 local function facts_of(t, data)
-    local facts = common.is_tournament(data.venue) and tournament_facts(t, data) or cash_facts(t, data)
+    local facts = ladder.is_tournament(data.venue) and tournament_facts(t, data) or cash_facts(t, data)
     if not has_backer(data) then facts[#facts + 1] = hands_fact(t, data) end
     if data.reputation_gain and data.reputation_gain > 0 then
         facts[#facts + 1] = build.fact(t("ui.session.reputation"), "+" .. format.chips(data.reputation_gain))

@@ -32,14 +32,14 @@ local function observed_blocks(t, observed)
         build.fact(t("ui.observed.hands"), format.chips(observed.hands), GAP.TIGHT),
     }
     if observed.hands == 0 then
-        blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.none"), size = "s", before = GAP.TIGHT }
+        blocks[#blocks + 1] = build.text(t("ui.observed.none"), GAP.TIGHT, { size = "s" })
         return blocks
     end
     for _, field in ipairs(OBSERVED) do
         blocks[#blocks + 1] = build.fact(t(field.label), format.metric(field.key, observed[field.key]))
     end
     if observed.hands < SMALL_SAMPLE then
-        blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.small"), size = "s", before = GAP.TIGHT, max_lines = 2 }
+        blocks[#blocks + 1] = build.text(t("ui.observed.small"), GAP.TIGHT, { size = "s", max_lines = 2 })
     end
     return blocks
 end
@@ -50,7 +50,7 @@ function character_model.page(_, data, t)
         { kind = "heading", text = character.name, portrait = character.id },
         build.fact(t("ui.character.age"), t("ui.character.years", { n = character.age }), GAP.TIGHT),
         build.fact(t("ui.character.origin"), character.origin),
-        { kind = "text", text = character.bio, max_lines = BIO_LINES, before = GAP.PARAGRAPH },
+        build.text(character.bio, GAP.PARAGRAPH, { max_lines = BIO_LINES }),
         build.section(t("ui.character.record"), GAP.SECTION),
     }
     common.append(blocks, record_blocks(t, data.record or { hands = 0, net = 0 }),

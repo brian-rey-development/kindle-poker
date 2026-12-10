@@ -9,7 +9,6 @@ local payouts = require("poker/career/payouts")
 local stake_model = require("poker/ui/models/stake")
 local translator = require("support/demo/translator")
 local library = require("poker/ui/models/library")
-local replay = require("poker/ui/models/replay")
 local session_end = require("poker/ui/models/session_end")
 local settings = require("poker/ui/models/settings")
 local series = require("poker/ui/models/series")
@@ -312,9 +311,7 @@ describe("stake offer", function()
 end)
 
 describe("career over", function()
-    it("summarises the career and names who busted you most, breaking ties by id", function()
-        assert.are.same({ "ch_002", 4 }, { career_over.top_buster({ ch_002 = 4, ch_004 = 2 }) })
-        assert.are.same({ "ch_001", 3 }, { career_over.top_buster({ ch_002 = 3, ch_001 = 3 }) })
+    it("summarises the career and names who busted you most", function()
         local page = career_over.page({}, load("career_over"), t)
         local facts = blocks_of(page, "fact")
         local values = {}
@@ -449,17 +446,8 @@ describe("series", function()
     end)
 end)
 
-describe("hand replay", function()
+describe("hand page", function()
     local record = require("support/demo/records").hand_record()
-
-    it("walks the hand street by street with the pot at the close of each one", function()
-        local run = replay.build(record, 1)
-        assert.are.equal(4, #run.streets)
-        assert.are.same({ 350, 1550, 1550, 2450 }, {
-            run.streets[1].pot, run.streets[2].pot, run.streets[3].pot, run.streets[4].pot })
-        assert.are.equal(3, #run.streets[2].board)
-        assert.are.equal(-750, run.net)
-    end)
 
     it("attaches the coach verdict to the street where the decision happened", function()
         local data = { record = record }

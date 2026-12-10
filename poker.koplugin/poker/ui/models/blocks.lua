@@ -11,8 +11,12 @@ function blocks.fact(label, value, before)
     return { kind = "fact", label = label, value = value, before = before }
 end
 
+function blocks.text(text, before, extra)
+    return util.merge({ kind = "text", text = text, before = before }, extra)
+end
+
 function blocks.small(text, before, extra)
-    return util.merge({ kind = "text", size = "s", ink = "dark", text = text, before = before }, extra)
+    return util.merge(blocks.text(text, before, { size = "s", ink = "dark" }), extra)
 end
 
 function blocks.section(text, before)

@@ -2,7 +2,7 @@ local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
-local replay = require("poker/ui/models/replay")
+local replay = require("poker/stats/replay")
 
 local hand_model = {}
 
@@ -65,10 +65,11 @@ end
 local function review_blocks(t, review)
     local explain = common.optional_text(t, review.explain and review.explain.key,
         review.explain and review.explain.params)
-    local out = { { kind = "text", bold = true, before = GAP.TIGHT, text = t("ui.hand.decision", {
-        action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) }) } }
+    local decision = t("ui.hand.decision", {
+        action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) })
+    local out = { build.text(decision, GAP.TIGHT, { bold = true }) }
     if explain then
-        out[#out + 1] = { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = GAP.TIGHT, text = explain }
+        out[#out + 1] = build.text(explain, GAP.TIGHT, { ink = "dark", max_lines = EXPLAIN_LINES })
     end
     out[#out + 1] = build.small(t("ui.hand.numbers", {
         equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }), GAP.TIGHT)
@@ -117,10 +118,10 @@ local function street_blocks(t, data, hero_seat, street)
     local out = {}
     for _, action in ipairs(street.actions) do
         local you = action.seat == hero_seat
-        out[#out + 1] = { kind = "text", bold = you, before = GAP.TIGHT, text = action_line(t, data.record, hero_seat, action) }
+        out[#out + 1] = build.text(action_line(t, data.record, hero_seat, action), GAP.TIGHT, { bold = you })
         for _, review in ipairs(slots[action] or {}) do common.append(out, review_blocks(t, review)) end
     end
-    if #out == 0 then out[1] = { kind = "text", ink = "dark", before = GAP.TIGHT, text = t("ui.replay.quiet") } end
+    if #out == 0 then out[1] = build.text(t("ui.replay.quiet"), GAP.TIGHT, { ink = "dark" }) end
     return out
 end
 
@@ -128,9 +129,9 @@ local function result_blocks(t, data, hero_seat, run)
     local awards = award_lines(t, data.record, hero_seat, run)
     local out = {}
     if #awards > 0 then
-        out[1] = { kind = "text", before = GAP.PARAGRAPH, text = table.concat(awards, "\n") }
+        out[1] = build.text(table.concat(awards, "\n"), GAP.PARAGRAPH)
     end
-    out[#out + 1] = { kind = "text", bold = true, before = GAP.STEP, text = common.net_text(t, run.net, format.money) }
+    out[#out + 1] = build.text(common.net_text(t, run.net, format.money), GAP.STEP, { bold = true })
     return out
 end
 

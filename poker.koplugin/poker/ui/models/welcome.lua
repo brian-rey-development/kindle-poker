@@ -13,7 +13,7 @@ end
 local function section(t, key, params)
     return {
         build.section(t("ui.welcome." .. key .. "_title"), GAP.CHAPTER),
-        { kind = "text", size = "m", text = t("ui.welcome." .. key, params), before = GAP.TIGHT },
+        build.text(t("ui.welcome." .. key, params), GAP.TIGHT, { size = "m" }),
     }
 end
 

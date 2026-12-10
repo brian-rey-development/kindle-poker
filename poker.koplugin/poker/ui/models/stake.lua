@@ -24,7 +24,7 @@ end
 
 local function venue_blocks(t, venue)
     return {
-        { kind = "text", size = "m", bold = true, before = GAP.SECTION, text = venue.name },
+        build.text(venue.name, GAP.SECTION, { size = "m", bold = true }),
         build.small(t("ui.stake.field", {
             weekday = lines.weekday(t, venue.weekday), players = format.chips(venue.field),
         }), GAP.TIGHT),
@@ -46,7 +46,7 @@ local function example_blocks(t, offer, first_name)
     local text = t("ui.stake.example", {
         prize = format.money(prize), mine = format.money(mine), name = first_name, backer = format.money(backer),
     })
-    return { { kind = "text", size = "m", before = GAP.SECTION, max_lines = 2, text = text } }
+    return { build.text(text, GAP.SECTION, { size = "m", max_lines = 2 }) }
 end
 
 local function rule_blocks(t)

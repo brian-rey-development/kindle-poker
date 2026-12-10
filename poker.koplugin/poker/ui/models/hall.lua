@@ -1,5 +1,5 @@
 local build = require("poker/ui/models/blocks")
-local career_over = require("poker/ui/models/career_over")
+local busters = require("poker/career/busters")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 
@@ -10,7 +10,7 @@ local function by_peak(a, b)
 end
 
 local function detail_of(t, data, summary)
-    local character = data.characters[career_over.top_buster(summary.busted_by) or ""]
+    local character = data.characters[busters.top(summary.busted_by) or ""]
     return format.join(
         common.count(t, "ui.count.hands", summary.hands),
         summary.days and common.count(t, "ui.count.days", summary.days),
@@ -35,7 +35,7 @@ function hall.page(_, data, t)
     }
     local careers = common.sorted_copy(data.careers, by_peak)
     if #careers == 0 then
-        blocks[#blocks + 1] = { kind = "text", ink = "dark", text = t("ui.hall.empty"), before = build.GAP.PARAGRAPH }
+        blocks[#blocks + 1] = build.text(t("ui.hall.empty"), build.GAP.PARAGRAPH, { ink = "dark" })
     end
     for rank, summary in ipairs(careers) do
         blocks[#blocks + 1] = row_of(t, data, summary, rank)

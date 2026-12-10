@@ -81,8 +81,8 @@ local function lead_blocks(t, state, data)
             kind = t("ui.train.kind." .. drill.kind), n = state.done + (state.phase == "question" and 1 or 0) })),
     }
     if state.phase == "question" then
-        blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = PROMPT_LINES, before = GAP.CLOSE,
-            text = t(drill.prompt.key, drill.prompt.params) }
+        blocks[#blocks + 1] = build.text(t(drill.prompt.key, drill.prompt.params), GAP.CLOSE,
+            { bold = true, max_lines = PROMPT_LINES })
     end
     common.append(blocks, card_blocks(drill.spot))
     blocks[#blocks + 1] = spot_line(t, drill.spot)
@@ -102,12 +102,12 @@ local function feedback_blocks(t, state, data)
     local drill, result = data.drill, state.result
     local right = find_option(drill, drill.answer)
     return {
-        { kind = "text", size = "l", bold = true, before = GAP.LEAD, text = t(result.correct and "ui.drill.correct"
-            or "ui.drill.wrong") },
-        { kind = "text", bold = true, before = GAP.CLOSE,
-            text = t("ui.drill.answer_was", { answer = sentence_case(option_label(t, right)) }) },
-        { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = GAP.STEP,
-            text = t(result.explain.key, result.explain.params) },
+        build.text(t(result.correct and "ui.drill.correct" or "ui.drill.wrong"), GAP.LEAD,
+            { size = "l", bold = true }),
+        build.text(t("ui.drill.answer_was", { answer = sentence_case(option_label(t, right)) }), GAP.CLOSE,
+            { bold = true }),
+        build.text(t(result.explain.key, result.explain.params), GAP.STEP,
+            { ink = "dark", max_lines = EXPLAIN_LINES }),
     }
 end
 

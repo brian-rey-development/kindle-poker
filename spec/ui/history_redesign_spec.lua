@@ -2,7 +2,6 @@ local cards = require("poker/core/cards")
 local hand_model = require("poker/ui/models/hand")
 local history = require("poker/ui/models/history")
 local render = require("support/render")
-local replay = require("poker/ui/models/replay")
 local translator = require("support/demo/translator")
 
 local t = translator.new("es")
@@ -254,13 +253,6 @@ describe("hand replayer", function()
             venue = VENUES[1] }
         local sub = hand_model.page({ street = 1 }, contextual, t).blocks[1].sub
         assert.are.equal("Pozo USD 1,20 · Club Central · día 5 · BTN", sub)
-    end)
-
-    it("reads the big blind and the doubt flag from the record", function()
-        local run = replay.build(data.record, 1)
-        assert.are.equal(20, run.big_blind)
-        assert.is_true(replay.flagged(data.record))
-        assert.is_nil(replay.flagged(record({ review = false })))
     end)
 
     it("fits both screens on every street without overlap", function()

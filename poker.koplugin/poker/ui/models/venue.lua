@@ -1,4 +1,3 @@
-local access = require("poker/career/access")
 local build = require("poker/ui/models/blocks")
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
@@ -6,7 +5,7 @@ local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local payouts = require("poker/career/payouts")
 local staking = require("poker/career/staking")
-local career_state = require("poker/career/state")
+local ladder = require("poker/career/ladder")
 
 local venue_model = {}
 
@@ -79,7 +78,7 @@ local function cash_facts(t, venue)
 end
 
 local function fact_blocks(t, venue)
-    local more = common.is_tournament(venue) and tournament_facts(t, venue) or cash_facts(t, venue)
+    local more = ladder.is_tournament(venue) and tournament_facts(t, venue) or cash_facts(t, venue)
     return common.append({ build.fact(t("ui.venue.blinds"), common.stakes(venue), GAP.CLOSE) }, more)
 end
 
@@ -120,11 +119,11 @@ end
 
 local function buy_in_blocks(t, data, state, limits)
     if not limits.can_sit then
-        return { { kind = "text", bold = true, before = GAP.GROUP, text = t("ui.venue.cannot_sit", {
+        return { build.text(t("ui.venue.cannot_sit", {
             missing = format.money(limits.low - data.career.bankroll), bankroll = format.money(data.career.bankroll),
-        }) } }
+        }), GAP.GROUP, { bold = true }) }
     end
-    local label_key = common.is_tournament(data.venue) and "ui.venue.entry" or "ui.venue.buy_in"
+    local label_key = ladder.is_tournament(data.venue) and "ui.venue.entry" or "ui.venue.buy_in"
     local body = limits.fixed and fixed_entry_blocks(t, data, state) or { stepper_block(t, data, state, limits) }
     return common.append({ build.small(t(label_key), GAP.BLOCK, { keep_next = true }) }, body)
 end
@@ -141,7 +140,7 @@ end
 
 local function requirement_blocks(t, data)
     local out = { build.small(t("ui.venue.need_title"), GAP.BLOCK) }
-    for _, blocker in ipairs(access.blockers(data.career, data.venue, career_state.worth(data.career))) do
+    for _, blocker in ipairs(ladder.blockers(data.career, data.venue)) do
         out[#out + 1] = { kind = "text", bold = true, max_lines = 2, text = requirement_text(t, blocker) }
     end
     return out
@@ -150,12 +149,12 @@ end
 local function closed_blocks(t, data)
     local days = calendar.days_until(data.venue, data.career.day)
     local weekday = lines.weekday_of(t, data.career.day + days)
-    return { { kind = "text", bold = true, before = GAP.GROUP, text = t("ui.venue.closed_today", { weekday = weekday }) } }
+    return { build.text(t("ui.venue.closed_today", { weekday = weekday }), GAP.GROUP, { bold = true }) }
 end
 
 local function staked_blocks(t, data)
     local name = lines.full_name(data.by_id, data.career.stake.backer)
-    return { { kind = "text", before = GAP.BLOCK, max_lines = 3, text = t("ui.venue.staked_entry", { name = name }) } }
+    return { build.text(t("ui.venue.staked_entry", { name = name }), GAP.BLOCK, { max_lines = 3 }) }
 end
 
 local function invited_blocks(t, data)
@@ -176,7 +175,7 @@ local function footer_of(t, data, state, limits)
     local label = t("ui.venue.sit", { amount = format.money(state.amount) })
     if is_staked(data) then
         label = t("ui.venue.enter_staked")
-    elseif common.is_tournament(data.venue) then
+    elseif ladder.is_tournament(data.venue) then
         label = t("ui.venue.enter", { amount = format.money(state.amount) })
     end
     return { { id = "sit", label = label, style = "filled", size = "l" } }
@@ -184,13 +183,13 @@ end
 
 function venue_model.page(state, data, t)
     local venue, limits = data.venue, venue_model.limits(data.venue, data.career.bankroll)
-    local kind_key = common.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
+    local kind_key = ladder.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
     local blocks = {
         { kind = "heading", text = venue.name, sub = t(kind_key) },
         { kind = "picture", illustration = venue.id },
     }
     common.append(blocks, fact_blocks(t, venue), status_blocks(t, data, state, limits), invited_blocks(t, data))
-    blocks[#blocks + 1] = { kind = "text", before = GAP.GROUP, text = venue.intro }
+    blocks[#blocks + 1] = build.text(venue.intro, GAP.GROUP)
     blocks[#blocks + 1] = build.small(t("ui.venue.regulars"), GAP.LEAD)
     blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = 2, text = regulars_text(t, data) }
     return { id = "venue", back = true, blocks = blocks, footer = footer_of(t, data, state, limits) }

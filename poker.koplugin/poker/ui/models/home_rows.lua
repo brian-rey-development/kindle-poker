@@ -1,18 +1,14 @@
-local access = require("poker/career/access")
 local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
+local ladder = require("poker/career/ladder")
 local lines = require("poker/ui/models/lines")
-local opportunity = require("poker/ui/models/home_opportunity")
 local staking = require("poker/career/staking")
-local state = require("poker/career/state")
 
 local rows = {}
 
-local OPEN_RANK, WAITING_RANK, LOCKED_RANK = 1, 2, 3
-
 local function detail_of(t, career, venue)
-    if not common.is_tournament(venue) then
+    if not ladder.is_tournament(venue) then
         return t("ui.home.row.cash", { stakes = common.stakes(venue), low = format.money(venue.buy_in.min) })
     end
     local days = calendar.days_until(venue, career.day)
@@ -24,7 +20,7 @@ local function detail_of(t, career, venue)
 end
 
 local function blocker_text(t, career, venue)
-    local first = access.blockers(career, venue, state.worth(career))[1]
+    local first = ladder.blockers(career, venue)[1]
     if not first or first.kind == "bankroll" then
         return t("ui.home.row.need_bankroll", { amount = format.money(first and first.need or venue.unlock_bankroll) })
     end
@@ -39,35 +35,16 @@ function rows.venue(t, career, venue)
         kind = "chevron_row", title = venue.name, go = common.go("venue", { venue_id = venue.id }),
         subtitle = detail_of(t, career, venue),
     }
-    if not opportunity.is_unlocked(career, venue) then
+    local status = ladder.status(career, venue)
+    if status == ladder.LOCKED then
         row.dim, row.locked, row.subtitle = true, true, blocker_text(t, career, venue)
-    elseif career.bankroll < venue.buy_in.min and not staking.covers(career, venue) then
+    elseif status == ladder.SHORT then
         row.dim = true
         row.subtitle = t("ui.home.short", { amount = format.money(venue.buy_in.min - career.bankroll) })
-    elseif common.is_tournament(venue) and calendar.is_open(venue, career.day) then
+    elseif status == ladder.TODAY then
         row.badge = t("ui.home.row.today")
     end
     return row
-end
-
-local function open_now(career, venue)
-    if not common.is_tournament(venue) then return career.bankroll >= venue.buy_in.min end
-    local affordable = staking.covers(career, venue) or career.bankroll >= venue.buy_in.min
-    return calendar.is_open(venue, career.day) and affordable
-end
-
-local function standing(career, venue)
-    if not opportunity.is_unlocked(career, venue) then return LOCKED_RANK end
-    return open_now(career, venue) and OPEN_RANK or WAITING_RANK
-end
-
-function rows.ladder_order(career)
-    return function(a, b)
-        local a_rank, b_rank = standing(career, a), standing(career, b)
-        if a_rank ~= b_rank then return a_rank < b_rank end
-        if a_rank == LOCKED_RANK then return a.unlock_bankroll < b.unlock_bankroll end
-        return a.unlock_bankroll > b.unlock_bankroll
-    end
 end
 
 return rows

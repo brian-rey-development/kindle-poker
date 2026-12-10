@@ -1,11 +1,11 @@
-local common = require("poker/ui/models/common")
-local replay = require("poker/ui/models/replay")
+local replay = require("poker/stats/replay")
+local session = require("poker/core/engine/session")
 local staking = require("poker/career/staking")
+local util = require("poker/core/util")
 
 local gateway = {}
 
-local HERO_SEAT = 1
-local HISTORY_LIMIT = 400
+local HERO_SEAT = session.HUMAN_SEAT
 local WELCOMED = "welcomed"
 local LANGUAGE_KEY = "language"
 
@@ -25,16 +25,15 @@ local function public_characters(list)
 end
 
 local function characters_by_id(library, lang)
-    return common.index_by(public_characters(library.all(lang)), "id")
+    local out = {}
+    for _, character in ipairs(library.all(lang)) do out[character.id] = public_character(character) end
+    return out
 end
 
 -- The game saves the venue name of the day it was written, so the screens take it from the venue instead.
 local function localized_resume(resume, venues, lang)
     if not resume then return nil end
-    local out = {}
-    for key, value in pairs(resume) do out[key] = value end
-    out.venue_name = venues.get(resume.venue_id, lang).name
-    return out
+    return util.merge(resume, { venue_name = venues.get(resume.venue_id, lang).name })
 end
 
 local function cheapest_buy_in(venues)
@@ -70,17 +69,11 @@ local function summary_of(record)
     return cached
 end
 
-local function with_bookmark(summary, game)
-    local out = {}
-    for key, value in pairs(summary) do out[key] = value end
-    out.bookmarked = game:is_bookmarked(summary.id)
-    return out
-end
-
 local function summaries_of(records, game)
     local out = {}
-    for index = 1, math.min(#records, HISTORY_LIMIT) do
-        out[index] = with_bookmark(summary_of(records[index]), game)
+    for index, record in ipairs(records) do
+        local summary = summary_of(record)
+        out[index] = util.merge(summary, { bookmarked = game:is_bookmarked(summary.id) })
     end
     return out
 end
@@ -130,7 +123,7 @@ local function drill_data(deps, args)
     end }
 end
 
-local function home_loaders(deps)
+local function career_loaders(deps)
     local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
     return {
         home = function()
@@ -147,6 +140,15 @@ local function home_loaders(deps)
             return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all(lang)),
                 first_venue = venues.all(lang)[1] }
         end,
+        settings = function()
+            return { preferences = game:preferences(), table_open = game:resume_info() ~= nil }
+        end,
+    }
+end
+
+local function ending_loaders(deps)
+    local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
+    return {
         session_end = function() return session_end_data(deps) end,
         stake = function() return stake_data(deps) end,
         career_over = function()
@@ -155,9 +157,6 @@ local function home_loaders(deps)
         end,
         hall = function()
             return { careers = game:hall_entries(), characters = characters_by_id(library, lang) }
-        end,
-        settings = function()
-            return { preferences = game:preferences(), table_open = game:resume_info() ~= nil }
         end,
     }
 end
@@ -178,35 +177,38 @@ local function library_loaders(deps)
     }
 end
 
+local function hand_data(deps, args)
+    local game = deps.game
+    local record = game:record(args.id)
+    if not record then return nil, { code = "unknown_hand", detail = args.id } end
+    return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
+        venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
+end
+
 local function history_loaders(deps)
     local game = deps.game
     return {
         stats = function()
             local records = game:records()
-            return { metrics = deps.metrics.compute(records, HERO_SEAT),
-                nets = nets_oldest_first(records) }
+            return { metrics = deps.metrics.compute(records, HERO_SEAT), nets = nets_oldest_first(records) }
         end,
         history = function()
             return { summaries = summaries_of(game:records(), game), venues = deps.venues.all(deps.language) }
         end,
-        hand = function(args)
-            local record = game:record(args.id)
-            if not record then return nil, { code = "unknown_hand", detail = args.id } end
-            return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
-                venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
-        end,
+        hand = function(args) return hand_data(deps, args) end,
     }
 end
 
 local function loaders(deps)
     local out = {}
-    for _, group in ipairs({ home_loaders(deps), library_loaders(deps), history_loaders(deps) }) do
-        for name, loader in pairs(group) do out[name] = loader end
+    for _, group in ipairs({ career_loaders(deps), ending_loaders(deps), library_loaders(deps),
+        history_loaders(deps) }) do
+        out = util.merge(out, group)
     end
     return out
 end
 
-local function effects(deps)
+local function session_effects(deps)
     local game = deps.game
     return {
         sit = function(outcome) return { exit = true, result = { sit = outcome } } end,
@@ -224,6 +226,12 @@ local function effects(deps)
                 return { exit = true, result = { language_changed = true } }
             end
         end,
+    }
+end
+
+local function career_effects(deps)
+    local game = deps.game
+    return {
         welcome_done = function()
             game:set_preference(WELCOMED, true)
             return { reset = "home" }
@@ -249,7 +257,7 @@ function gateway.new(deps)
             if not loader then return nil, { code = "unknown_screen", detail = name } end
             return loader(args or {})
         end,
-        effects = effects(deps),
+        effects = util.merge(session_effects(deps), career_effects(deps)),
     }
 end
 

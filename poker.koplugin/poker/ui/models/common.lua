@@ -10,10 +10,6 @@ function common.stakes(venue)
     return format.blinds(venue.small_blind, venue.big_blind, true)
 end
 
-function common.is_tournament(venue)
-    return venue.kind == "tournament"
-end
-
 function common.go(to, args)
     return { to = to, args = args }
 end
