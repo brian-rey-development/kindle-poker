@@ -24,8 +24,17 @@ local function public_characters(list)
     return out
 end
 
-local function characters_by_id(library)
-    return common.index_by(public_characters(library.all()), "id")
+local function characters_by_id(library, lang)
+    return common.index_by(public_characters(library.all(lang)), "id")
+end
+
+-- The game saves the venue name of the day it was written, so the screens take it from the venue instead.
+local function localized_resume(resume, venues, lang)
+    if not resume then return nil end
+    local out = {}
+    for key, value in pairs(resume) do out[key] = value end
+    out.venue_name = venues.get(resume.venue_id, lang).name
+    return out
 end
 
 local function cheapest_buy_in(venues)
@@ -99,18 +108,19 @@ end
 local function session_end_data(deps)
     local game, last = deps.game, deps.game:last_session()
     if not last then return nil, { code = "no_session" } end
-    return { venue = deps.venues.get(last.venue_id), bought_in = last.bought_in, chips = last.chips,
+    return { venue = deps.venues.get(last.venue_id, deps.language), bought_in = last.bought_in, chips = last.chips,
         session_hands = session_hands(game, last), hands = last.hands, bankroll = game:career().bankroll,
         placement = last.placement, players = last.players,
         over = game:is_over(), forfeited = last.forfeited, backer = last.backer, backer_share = last.backer_share,
         reputation_gain = last.reputation_gain, stake_offered = staking.is_offered(game:career()),
-        by_id = characters_by_id(deps.library) }
+        by_id = characters_by_id(deps.library, deps.language) }
 end
 
 local function stake_data(deps)
     local offer = deps.game:stake()
     if not (offer and staking.is_offered(deps.game:career())) then return nil, { code = "no_stake" } end
-    return { stake = offer, venue = deps.venues.get(offer.venue_id), by_id = characters_by_id(deps.library) }
+    return { stake = offer, venue = deps.venues.get(offer.venue_id, deps.language),
+        by_id = characters_by_id(deps.library, deps.language) }
 end
 
 local function drill_data(deps, args)
@@ -123,40 +133,44 @@ local function drill_data(deps, args)
 end
 
 local function home_loaders(deps)
-    local game, venues, library = deps.game, deps.venues, deps.library
+    local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
     return {
         home = function()
-            return { career = game:career(), venues = venues.all(), resume = game:resume_info(),
-                by_id = characters_by_id(library), last_session = game:last_session() }
+            return { career = game:career(), venues = venues.all(lang),
+                resume = localized_resume(game:resume_info(), venues, lang),
+                by_id = characters_by_id(library, lang), last_session = game:last_session() }
         end,
         venue = function(args)
-            return { venue = venues.get(args.venue_id), career = game:career(),
-                characters = public_characters(library.for_venue(args.venue_id)), by_id = characters_by_id(library) }
+            return { venue = venues.get(args.venue_id, lang), career = game:career(),
+                characters = public_characters(library.for_venue(args.venue_id, lang)),
+                by_id = characters_by_id(library, lang) }
         end,
         welcome = function()
-            return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all()),
-                first_venue = venues.all()[1] }
+            return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all(lang)),
+                first_venue = venues.all(lang)[1] }
         end,
         session_end = function() return session_end_data(deps) end,
         stake = function() return stake_data(deps) end,
         career_over = function()
-            return { summary = game:summary(), characters = characters_by_id(library),
-                minimum_buy_in = cheapest_buy_in(venues.all()) }
+            return { summary = game:summary(), characters = characters_by_id(library, lang),
+                minimum_buy_in = cheapest_buy_in(venues.all(lang)) }
         end,
-        hall = function() return { careers = game:hall_entries(), characters = characters_by_id(library) } end,
+        hall = function()
+            return { careers = game:hall_entries(), characters = characters_by_id(library, lang) }
+        end,
         settings = function() return { preferences = game:preferences() } end,
     }
 end
 
 local function library_loaders(deps)
-    local game, library = deps.game, deps.library
+    local game, library, lang = deps.game, deps.library, deps.language
     return {
         library = function()
-            return { characters = public_characters(library.all()), met = game:career().met,
-                venues = deps.venues.all() }
+            return { characters = public_characters(library.all(lang)), met = game:career().met,
+                venues = deps.venues.all(lang) }
         end,
         character = function(args)
-            return { character = public_character(library.get(args.character_id)),
+            return { character = public_character(library.get(args.character_id, lang)),
                 record = game:career().met[args.character_id], observed = game:observed(args.character_id) }
         end,
         training = function() return { progress = game:drill_progress() } end,
@@ -172,12 +186,14 @@ local function history_loaders(deps)
             return { metrics = deps.metrics.compute(records, HERO_SEAT),
                 series = stats.cumulative(nets_oldest_first(records)) }
         end,
-        history = function() return { summaries = summaries_of(game:records(), game), venues = deps.venues.all() } end,
+        history = function()
+            return { summaries = summaries_of(game:records(), game), venues = deps.venues.all(deps.language) }
+        end,
         hand = function(args)
             local record = game:record(args.id)
             if not record then return nil, { code = "unknown_hand", detail = args.id } end
             return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
-                venue = record.venue_id and deps.venues.get(record.venue_id) or nil }
+                venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
         end,
     }
 end
