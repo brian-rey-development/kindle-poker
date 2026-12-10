@@ -27,6 +27,8 @@ describe("locale numbers", function()
 
     it("leaves the ordinal bare in Spanish and suffixes it in English", function()
         assert.are.equal("4", locale.ordinal("es", 4))
+        assert.are.equal("1.201", locale.ordinal("es", 1201))
+        assert.are.equal("1,201st", locale.ordinal("en", 1201))
         local expected = { [1] = "1st", [2] = "2nd", [3] = "3rd", [4] = "4th", [11] = "11th", [12] = "12th",
             [13] = "13th", [21] = "21st", [22] = "22nd", [23] = "23rd", [101] = "101st", [111] = "111th",
             [112] = "112th", [113] = "113th" }

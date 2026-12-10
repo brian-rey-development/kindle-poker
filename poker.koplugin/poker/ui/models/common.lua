@@ -10,6 +10,10 @@ function common.players(value)
     return format.chips(value)
 end
 
+function common.ordinal(n)
+    return { ord = n }
+end
+
 function common.money(cents)
     return format.money(cents)
 end

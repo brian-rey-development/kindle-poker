@@ -46,7 +46,7 @@ end
 
 local function result_text(t, event, venues)
     local params = {
-        place = format.chips(event.placement), field = format.chips(event.field), prize = common.money(event.prize),
+        place = common.ordinal(event.placement), field = format.chips(event.field), prize = common.money(event.prize),
         venue = venue_name(venues, event.venue_id),
     }
     if event.placement == FIRST_PLACE then return t("ui.event.result_win", params) end

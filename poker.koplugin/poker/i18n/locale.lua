@@ -14,25 +14,24 @@ local EN_DEFAULT_SUFFIX = "th"
 local MONEY_LAYOUT = "%s%s %s%s%02d"
 local PERCENT_LAYOUT = "%s%%"
 
-local function es_ordinal(n)
-    return tostring(n)
+local function es_suffix()
+    return ""
 end
 
-local function en_ordinal(n)
+local function en_suffix(n)
     local last_two = n % CENTURY
     local teen = last_two >= TEEN_FIRST and last_two <= TEEN_LAST
-    local suffix = not teen and EN_SUFFIXES[n % DECADE] or EN_DEFAULT_SUFFIX
-    return n .. suffix
+    return not teen and EN_SUFFIXES[n % DECADE] or EN_DEFAULT_SUFFIX
 end
 
 local LOCALES = {
     es = {
         thousands = ".", decimal = ",", currency = CURRENCY, money = MONEY_LAYOUT, percent = PERCENT_LAYOUT,
-        ordinal = es_ordinal,
+        ordinal_suffix = es_suffix,
     },
     en = {
         thousands = ",", decimal = ".", currency = CURRENCY, money = MONEY_LAYOUT, percent = PERCENT_LAYOUT,
-        ordinal = en_ordinal,
+        ordinal_suffix = en_suffix,
     },
 }
 
@@ -95,7 +94,7 @@ function locale.percent(lang, ratio, digits)
 end
 
 function locale.ordinal(lang, n)
-    return locale.get(lang).ordinal(n)
+    return locale.chips(lang, n) .. locale.get(lang).ordinal_suffix(n)
 end
 
 -- The tags a producer that cannot require this module leaves in message params. Each renders as the bare

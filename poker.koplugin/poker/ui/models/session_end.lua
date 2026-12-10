@@ -30,7 +30,7 @@ local function title_of(t, data)
     if common.is_tournament(data.venue) then
         if data.forfeited or not data.placement then return t("ui.session.title_forfeit", { venue = venue }) end
         return t("ui.session.title_place", {
-            place = data.placement, players = format.chips(data.players), venue = venue })
+            place = common.ordinal(data.placement), players = format.chips(data.players), venue = venue })
     end
     local net = session_end.net(data)
     if net == 0 then return t("ui.session.title_even", { venue = venue }) end
