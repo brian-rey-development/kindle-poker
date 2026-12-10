@@ -176,7 +176,7 @@ Las garantías del motor se verifican con tests de propiedades. Las fichas total
 
 session.new(mode_config, roster, seed) --> Session
 session.start_hand(s)        --> Session, HandState, Event[]
-session.finish_hand(s, state) --> Session, Event[]
+session.finish_hand(s, state, opts?) --> Session, Event[]   opts.elsewhere = jugadores vivos en otras mesas
 session.rebuy(s, seat)       --> Session, Event[] | nil, err
 session.seat(s, seat_info, stack) --> Session, Event[]   sienta un jugador en un asiento libre
 session.current_hand(s)      --> HandState?
@@ -188,6 +188,8 @@ session.restore(t)           --> Session | nil, err
 modes.cash.config(opts)      --> ModeConfig
 modes.tournament.config(opts) --> ModeConfig
 ```
+
+En un torneo con campo, `opts.elsewhere` cuenta a los jugadores que siguen en otras mesas. Los puestos suman esa cantidad, y el último jugador de la mesa no gana mientras `elsewhere` sea mayor que cero. Con `replace_busted` el motor abre los asientos eliminados y `play/field_table.lua` los llena desde el campo.
 
 Los asientos conservan su número toda la sesión. Un asiento eliminado queda con estado `"out"` y se saltea. En cash con `replace_busted`, `finish_hand` emite `seat_opened` y quien maneja la mesa sienta a un personaje nuevo con `session.seat`. El motor no conoce la librería de personajes. En una mesa de menos de 6, los asientos van de 1 a `seats`.
 
@@ -330,16 +332,17 @@ clock.now_ms()               --> number
 `play/` es Lua puro, con el guardado, el reloj y la semilla inyectados, así que las specs ejercitan el mismo código que corre en el Kindle.
 
 ```lua
-game.new({ storage, clock, now, seed, budgets? }) --> Game
+game.new({ storage, clock, seed, budgets? }) --> Game
 game:sit(venue_id, amount) --> Run | nil, err      descuenta el buy-in y guarda
 game:resume() --> Run | nil, err                    recupera la mesa; si está dañada devuelve las fichas a la banca
-game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, players }
+game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, players, forfeited, backer?, backer_share?, reputation_gain }
+game:day() / game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
 game:records() / game:record(id) / game:observed(character_id)
 game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money" }
 run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_review) / run:advice()
 ```
 
-Archivos, todos con `version = 1`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto.
+Archivos con `version = 1`, salvo `career` con `version = 2`. Un `career` de versión 1 se migra al leer con `career/migrate.lua`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto.
 
 | Archivo | Contenido |
 |---|---|
@@ -422,19 +425,27 @@ library.profile_for(character) --> Profile         perfil base con los ajustes a
 ---@field name string
 ---@field intro string
 ---@field kind "cash"|"tournament"
+---@field stage string              -- recreational, local_regular, professional, international, high_stakes, elite
 ---@field small_blind integer       -- centavos
 ---@field big_blind integer
 ---@field buy_in { min: integer, max: integer }
 ---@field rake { percent: number, cap: integer }?
 ---@field unlock_bankroll integer   -- banca necesaria para desbloquearlo
+---@field reputation integer?       -- puntos de reputación necesarios además de la banca
+---@field invitation boolean?       -- solo se abre con la invitación de un habitual
 ---@field seats integer
+---@field fee integer?              -- torneo: parte de la entrada que se queda la casa
+---@field field integer?            -- torneo: jugadores inscriptos
+---@field starting_stack integer?   -- torneo: fichas iniciales, que no son dinero
+---@field paid_fraction number?     -- torneo: parte del campo que cobra
+---@field weekday integer?          -- torneo: único día de la semana en que se juega, 1 es lunes
 
 ---@class CareerState
----@field version integer
+---@field version integer           -- 2
 ---@field id string
 ---@field seed integer
 ---@field bankroll integer          -- centavos
----@field peak_bankroll integer
+---@field peak_bankroll integer     -- el escalón se deriva de este valor
 ---@field hands integer
 ---@field biggest_pot integer
 ---@field unlocked_venues table<string, boolean>
@@ -442,22 +453,55 @@ library.profile_for(character) --> Profile         perfil base con los ajustes a
 ---@field trophies { venue_id: string, hand_number: integer }[]
 ---@field busted_by table<string, integer>
 ---@field over boolean
+---@field day integer               -- cada sesión de mesa y cada descanso suma uno
+---@field reputation integer
+---@field invitations table<string, string>   -- venue_id -> character_id que invitó
+---@field news table[]              -- hasta 8 eventos con su día, los últimos 3 días se muestran
+---@field results table[]           -- hasta 10 resultados de torneo
+---@field stake table?              -- { phase = "offered"|"active", backer, venue_id, entry }
+---@field last_stake_day integer?
 
 venues.all()                 --> Venue[]           datos en career/data/venues.lua
+venues.prize_pool(venue)     --> integer           field * (entrada - fee)
+payouts.places(venue)        --> integer           floor(field * paid_fraction)
+payouts.prize(venue, place)  --> integer           curva descendente que suma el pozo exacto, 0 fuera de premios
 career.new(seed)             --> CareerState       banca inicial 20000
-career.sit(state, venue_id, amount) --> CareerState | nil, err   descuenta el buy-in
-career.leave(state, venue_id, chips) --> CareerState             devuelve las fichas a la banca
-career.record_hand(state, hand_record) --> CareerState, Event[]  actualiza récords, desbloqueos y trofeos
-career.check_over(state)     --> CareerState, boolean            termina si la banca no alcanza el buy-in mínimo más barato
+career.sit(state, venue_id, amount) --> CareerState | nil, err   descuenta el buy-in; con un stake activo la entrada es 0
+career.leave(state, venue_id, chips, hands) --> CareerState      devuelve las fichas a la banca y suma reputación de sesión
+career.pass_day(state) / career.rest(state) --> CareerState, Event[]
+career.record_hand(state, hand_record, session_events?) --> CareerState, Event[]  récords, reputación, premios, desbloqueos y trofeos
+career.check_over(state)     --> CareerState, boolean, Event[]   ofrece un stake antes de terminar si hay reputación y un conocido
+career.accept_stake(state) / career.decline_stake(state)
 career.summary(state)        --> CareerSummary                   para la pantalla de fin y el salón de la fama
 career.build_table(state, venue_id, rng) --> ModeConfig, SeatInfo[]   elige personajes de library.for_venue
 ```
+
+Módulos puros de `career/`.
+
+| Módulo | Qué decide |
+|---|---|
+| `stages` | el escalón según la banca máxima, y qué banca pide el siguiente |
+| `access` | qué bloquea un lugar: banca, reputación o invitación |
+| `reputation` | puntos por torneo (10, 4 o 2 por escalón según gane, llegue a la mesa final o cobre), por sesión ganada y por pozos grandes |
+| `invitations` | un habitual del lugar con 150 manos juntos invita cuando alcanza la reputación |
+| `calendar` | día de la semana, si un torneo corre hoy y cuántos días faltan |
+| `payouts` | puestos pagos y premio de cada puesto |
+| `blinds` | escalera de ciegas de un torneo, que deja unas 15 ciegas grandes por jugador en la mesa final |
+| `field` | el campo del torneo: cuántos quedan, caídas por mano en otras mesas y fichas de los reingresos |
+| `staking` | oferta, aceptación y reparto del premio a medias, con 14 días de espera entre ofertas |
+| `news` | los eventos que el hub cuenta |
+| `progress` | recalcula pico, invitaciones, desbloqueos y escalón después de cada cambio |
+| `migrate` | pasa una carrera de la versión 1 a la 2 |
 
 Eventos de carrera.
 
 | type | datos |
 |---|---|
 | `venue_unlocked` | `venue_id` |
+| `stage_up` | `stage` |
+| `invited` | `venue_id`, `character_id` |
+| `tournament_result` | `venue_id`, `placement`, `field`, `prize`, `backer_share`, `backer` |
+| `stake_offered` | `stake` |
 | `character_met` | `character_id` |
 | `trophy_won` | `venue_id` |
 | `career_over` | `summary` |

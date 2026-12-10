@@ -183,11 +183,21 @@ Las estadísticas se calculan a partir del historial e incluyen manos jugadas, V
 
 ### Carrera
 
-La carrera es el modo principal. Arrancás con una banca de USD 200 y elegís en qué mesa sentarte. Las mesas van desde un bar de barrio con ciegas de USD 0,25/0,50 hasta una mesa privada de USD 50/100, pasando por clubes, casinos y torneos. Cada lugar tiene un buy-in mínimo y máximo, y los casinos cobran rake como en la vida real.
+La carrera es el modo principal. Arrancás con una banca de USD 200 y elegís en qué mesa sentarte. Hay 14 mesas de cash y 6 torneos, desde la cocina de Marta con ciegas de USD 0,10/0,25 hasta salas privadas de miles de dólares. Cada lugar tiene un buy-in mínimo y máximo, y los casinos cobran rake como en la vida real.
 
-La banca se guarda siempre. Cuando te levantás de una mesa, tus fichas vuelven a la banca. Si la banca no alcanza para el buy-in más barato, la carrera termina para siempre. Ves un resumen con la banca máxima, las manos jugadas, el pozo más grande y los rivales que te fundieron, y empezás una carrera nueva desde cero. Las carreras terminadas quedan en un salón de la fama.
+La banca se guarda siempre. Cuando te levantás de una mesa, tus fichas vuelven a la banca. Si la banca no alcanza para el buy-in más barato, la carrera termina, salvo que alguien te ofrezca un stake. Ves un resumen con la banca máxima, las manos jugadas, el pozo más grande y los rivales que te fundieron, y empezás una carrera nueva. Las carreras terminadas quedan en un salón de la fama.
 
-Cada lugar se desbloquea al llegar a cierta banca y tiene una introducción de dos o tres líneas. Ganar un torneo da un trofeo. Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo, así que el motor nunca maneja fracciones.
+Seis escalones ordenan la carrera: Recreativo, Habitual local, Profesional, Internacional, Alto riesgo y Élite. El escalón sale de la banca máxima, y el hub dice qué banca pide el siguiente. Un lugar se abre con banca, y los de más arriba piden también reputación. Las partidas privadas se abren solo con la invitación de un habitual que juegue ahí y haya jugado al menos 150 manos con vos.
+
+La reputación son puntos enteros. Salen de cobrar en un torneo (2 por escalón), llegar a su mesa final (4) o ganarlo (10), de terminar una sesión de cash en positivo y de ganar pozos de 50 ciegas grandes o más. Ganar un torneo da un trofeo.
+
+Cada sesión de mesa avanza un día, y el hub tiene "Descansar un día". Los torneos corren un solo día de la semana, así que un torneo cerrado dice cuándo abre.
+
+En un torneo jugás en una mesa de seis con el motor real. El resto del campo es un modelo estadístico barato. Cada mano, cada otra mesa pierde a lo sumo un jugador, con una chance que crece con las ciegas contra el stack promedio. Los asientos que se liberan se llenan con personajes del torneo y un stack cercano al promedio mientras queden jugadores esperando, y los últimos seis forman la mesa final. Las ciegas suben cada seis manos hasta dejar unas 15 ciegas grandes por jugador en la mesa final. Pagan floor(campo por 15%) puestos con una curva descendente que suma el pozo exacto, y el último puesto pago gana más que la entrada. Salir a mitad de un torneo pierde la entrada y pide confirmación.
+
+Con la banca por debajo del buy-in más barato y reputación suficiente, un conocido con más de 30 manos juntos puede pagar la entrada de un torneo a cambio de la mitad del premio. Aceptás o rechazás. Rechazar o salir sin premio termina la carrera, y no hay otra oferta durante 14 días.
+
+Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo, así que el motor nunca maneja fracciones. Una carrera de la versión 1 se migra al abrirla. Los lugares viejos pasan a su sucesor, la mesa abierta se devuelve a la banca y la reputación arranca en cero.
 
 ### Personajes
 
