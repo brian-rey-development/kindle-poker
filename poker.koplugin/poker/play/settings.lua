@@ -55,6 +55,10 @@ function Settings:note_drill(kind, correct)
     end)
 end
 
+local function stamp_of(started)
+    return os.time() .. "-" .. started
+end
+
 -- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
 function Settings:next_career_stamp()
     local started = self.careers_started + 1
@@ -62,7 +66,13 @@ function Settings:next_career_stamp()
     if not saved then
         return nil, err
     end
-    return os.time() .. "-" .. started
+    return stamp_of(started)
+end
+
+-- The counter moves in memory only, for a first launch whose file cannot be written.
+function Settings:unsaved_career_stamp()
+    self.careers_started = self.careers_started + 1
+    return stamp_of(self.careers_started)
 end
 
 function Settings:settle_language(current)

@@ -55,25 +55,25 @@ local function archive(self)
     self.hall:add(career.summary(self.doc.career))
 end
 
+-- Storage that cannot be written must not stop a first launch, so the player gets a career in memory and a warning.
+local function startup_doc(self)
+    local fresh, err = fresh_doc(self)
+    if fresh then
+        return fresh
+    end
+    self.save_error = err
+    return { career = state.new(self.deps.seed(), self.settings:unsaved_career_stamp()), runs = 0 }
+end
+
 local function load_doc(self)
     local doc, damaged = self.store:load_career()
-    if doc then
-        return doc, damaged
-    end
-    local fresh, err = fresh_doc(self)
-    if not fresh then
-        return nil, err
-    end
-    return fresh, damaged
+    return doc or startup_doc(self), damaged
 end
 
 function game.new(deps)
     local store = store_module.new(deps.storage)
     local self = setmetatable({ deps = deps, store = store, settings = settings.new(store) }, Game)
     local doc, damaged = load_doc(self)
-    if not doc then
-        return nil, damaged
-    end
     self.doc, self.damaged = doc, damaged
     self.settings:settle_language(doc.career)
     self.history, self.hall = hand_history.new(store, deps.storage), hall.new(store)
@@ -278,9 +278,13 @@ function Game:new_career()
     if not doc then
         return nil, err
     end
+    local saved, save_err = self.store:save_career(doc)
+    if not saved then
+        return nil, save_err
+    end
     self.history:reset()
     self.doc, self.damaged = doc, false
-    return self.store:save_career(self.doc)
+    return true
 end
 
 function Game:append_history(record)
