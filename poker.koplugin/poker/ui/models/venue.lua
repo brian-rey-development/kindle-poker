@@ -5,6 +5,7 @@ local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
 local payouts = require("poker/career/payouts")
 local staking = require("poker/career/staking")
+local util = require("poker/core/util")
 local ladder = require("poker/career/ladder")
 
 local venue_model = {}
@@ -23,7 +24,7 @@ function venue_model.limits(venue, bankroll)
 end
 
 local function clamp(value, limits)
-    return math.max(limits.low, math.min(limits.high, value))
+    return util.clamp(value, limits.low, limits.high)
 end
 
 local function is_staked(data)

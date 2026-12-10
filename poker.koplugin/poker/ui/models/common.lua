@@ -43,13 +43,7 @@ end
 
 function common.default_buy_in(venue, low, high)
     local wanted = venue.big_blind * DEFAULT_STACK_BLINDS
-    return math.max(low, math.min(high, wanted))
-end
-
-function common.index_by(list, key)
-    local out = {}
-    for _, item in ipairs(list) do out[item[key]] = item end
-    return out
+    return util.clamp(wanted, low, high)
 end
 
 function common.sorted_copy(list, less)
