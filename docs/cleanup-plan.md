@@ -134,16 +134,16 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Correctness review (assigned to L2, top priority)
 
-- [ ] C1 Hero action could be undone after a kill, the save moved after the repaint. Save at once again, without fsync
-- [ ] C2 Tournament bust plus kill soft-locks the career, `Game:recover` skips `check_over` (pre-existing)
-- [ ] C3 First launch fails when the settings stamp cannot be saved
-- [ ] C4 `new_career` wipes the history before its save can fail
-- [ ] C5 Stale session end after a failed `close_table`
+- [x] C1 Hero action could be undone after a kill, the save moved after the repaint. Save at once again, without fsync
+- [x] C2 Tournament bust plus kill soft-locks the career, `Game:recover` skips `check_over` (pre-existing)
+- [x] C3 First launch fails when the settings stamp cannot be saved
+- [x] C4 `new_career` wipes the history before its save can fail
+- [x] C5 Stale session end after a failed `close_table`
 - Checked clean: money across 90 kill-fuzzed runs, old saves, language migration, 60 random careers on 12 screens in both languages
 
 ### Open for the ui lane (L3)
 
-- [ ] U1 With pause off, `scheduleIn(0)` runs the bots before the repaint, so the hero move shows after the save and the bot compute. Use `tickAfterNext` (`ui/table_app.lua:78`)
+- [x] U1 With pause off, `scheduleIn(0)` runs the bots before the repaint, so the hero move shows after the save and the bot compute. Use `tickAfterNext` (`ui/table_app.lua:78`)
 - [ ] U2 Cap refresh regions at 2 per partial with a fixed per-region cost (`ui/refresh.lua:8,50`)
 - [ ] U3 Clear the width cache only on language change, cap the image cache at 64 (`ui/screens/base.lua:80`, `ui/draw/ko_canvas.lua:46`, `ui/draw/assets.lua:43`)
 - [ ] U4 Measure only the visible page of a list (`ui/page_layout.lua:33`)
@@ -152,10 +152,10 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 A second review of the whole branch after round 1, then fixes. Each reviewer gets the diff, not our conclusions.
 
-- [ ] R1 Correctness review of the full diff (bugs that pass CI)
-- [ ] R2 Clean-code review against the definition of done (duplicates, dead code, long functions, magic values)
-- [ ] R3 Bilingual review: every screen rendered in es and en, read like a native player, no AI-sounding copy
-- [ ] R4 Device review: refresh counts, saves per hand and history reads measured again
+- [x] R1 Correctness review of the full diff (bugs that pass CI)
+- [x] R2 Clean-code review against the definition of done (duplicates, dead code, long functions, magic values)
+- [x] R3 Bilingual review: every screen rendered in es and en, read like a native player, no AI-sounding copy
+- [x] R4 Device review: refresh counts, saves per hand and history reads measured again
 - [ ] R5 Docs: README in both languages, `docs/design.md` and `docs/contracts.md` match the code
 - [ ] R6 Pull request description with before and after numbers and screenshots in both languages
 
