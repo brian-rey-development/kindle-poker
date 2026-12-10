@@ -67,11 +67,11 @@ end
 
 os.execute('mkdir -p "' .. out_dir .. '/assets"')
 os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/ui/assets/*.svg "' .. out_dir .. '/assets/"')
-os.execute('mkdir -p "' .. out_dir .. '/assets/portraits"')
-os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/assets/portraits/*.png "' .. out_dir
-    .. '/assets/portraits/"')
-os.execute('mkdir -p "' .. out_dir .. '/assets/venues"')
-os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/assets/venues/*.png "' .. out_dir .. '/assets/venues/"')
+for _, folder in ipairs({ "portraits", "venues", "actions" }) do
+    local target = out_dir .. "/assets/" .. folder
+    os.execute('mkdir -p "' .. target .. '"')
+    os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/assets/' .. folder .. '/*.png "' .. target .. '/"')
+end
 for _, entry in ipairs(gallery.scenes(env.source)) do
     for _, screen in ipairs(render.SCREENS) do preview(entry, screen) end
 end

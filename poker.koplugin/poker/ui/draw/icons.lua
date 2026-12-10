@@ -19,15 +19,31 @@ local PAGE_GAP = 0.04
 local DOT_SIZE = 0.17
 local DOT_COUNT = 3
 local ARROW_HEAD = 0.55
+local RIBBON_WIDTH = 0.72
 
 local scaled = layout.scaled
 
-function icons.chevron(canvas, x, y, size, stroke, shade)
+-- A line at 45 degrees that goes right from (x, y), down when rise is 1 and up when it is -1.
+local function diagonal(canvas, x, y, length, rise, stroke, shade)
+    for step = 0, length - 1 do
+        canvas:fill({ x = x + step, y = y + rise * step, w = stroke, h = stroke }, shade)
+    end
+end
+
+local function angle(canvas, x, y, size, stroke, shade, column)
     local half = geometry.half(size)
     for row = 0, size - 1 do
         local offset = row < half and row or size - 1 - row
-        canvas:fill({ x = x + offset, y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
+        canvas:fill({ x = x + column(offset, half), y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
     end
+end
+
+function icons.chevron(canvas, x, y, size, stroke, shade)
+    angle(canvas, x, y, size, stroke, shade, function(offset) return offset end)
+end
+
+function icons.chevron_left(canvas, x, y, size, stroke, shade)
+    angle(canvas, x, y, size, stroke, shade, function(offset, half) return half - offset end)
 end
 
 function icons.house(canvas, x, y, size, stroke, shade)
@@ -86,12 +102,45 @@ function icons.dots(canvas, x, y, size, _, shade)
 end
 
 function icons.arrow_out(canvas, x, y, size, stroke, shade)
-    for step = 0, size - 1 do
-        canvas:fill({ x = x + step, y = y + size - 1 - step, w = stroke, h = stroke }, shade or ink.BLACK)
-    end
+    diagonal(canvas, x, y + size - 1, size, -1, stroke, shade or ink.BLACK)
     local head = scaled(size, ARROW_HEAD)
     canvas:fill({ x = x + size - head, y = y, w = head, h = stroke }, shade or ink.BLACK)
     canvas:fill({ x = x + size - stroke, y = y, w = stroke, h = head }, shade or ink.BLACK)
+end
+
+function icons.alert(canvas, x, y, size, stroke, shade)
+    local bar = stroke + 1
+    local middle = x + geometry.centered(size, bar)
+    canvas:fill({ x = middle, y = y, w = bar, h = size - 2 * bar }, shade)
+    canvas:fill({ x = middle, y = y + size - bar, w = bar, h = bar }, shade)
+end
+
+function icons.bookmark(canvas, x, y, size, stroke, shade)
+    local width = scaled(size, RIBBON_WIDTH)
+    local left, half = x + geometry.centered(size, width), geometry.half(width)
+    canvas:fill({ x = left, y = y, w = width, h = stroke }, shade)
+    canvas:fill({ x = left, y = y, w = stroke, h = size }, shade)
+    canvas:fill({ x = left + width - stroke, y = y, w = stroke, h = size }, shade)
+    diagonal(canvas, left, y + size - 1, half, -1, stroke, shade)
+    diagonal(canvas, left + half, y + size - half, half, 1, stroke, shade)
+end
+
+function icons.bookmark_filled(canvas, x, y, size, _, shade)
+    local width = scaled(size, RIBBON_WIDTH)
+    local left, half = x + geometry.centered(size, width), geometry.half(width)
+    canvas:fill({ x = left, y = y, w = width, h = size - half }, shade)
+    for row = 0, half - 1 do
+        local side, top = half - row, y + size - half + row
+        canvas:fill({ x = left, y = top, w = side, h = metrics.SCANLINE }, shade)
+        canvas:fill({ x = left + width - side, y = top, w = side, h = metrics.SCANLINE }, shade)
+    end
+end
+
+-- Draws an icon by name at its standard size, centred on the height of a row.
+function icons.mark(canvas, l, name, x, row, shade)
+    local size = l.px(metrics.ICON_SIZE)
+    local stroke = math.max(metrics.MIN_STROKE, l.px(metrics.ICON_STROKE))
+    icons[name](canvas, x, row.y + geometry.centered(row.h, size), size, stroke, shade)
 end
 
 return icons

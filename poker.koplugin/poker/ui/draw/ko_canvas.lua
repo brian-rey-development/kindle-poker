@@ -4,6 +4,7 @@ local Font = require("ui/font")
 local geometry = require("poker/ui/draw/geometry")
 local TextWidget = require("ui/widget/textwidget")
 
+local action_icons = require("poker/ui/draw/action_icons")
 local illustrations = require("poker/ui/draw/illustrations")
 local portraits = require("poker/ui/draw/portraits")
 local suits = require("poker/ui/draw/suits")
@@ -13,7 +14,7 @@ local ko_canvas = {}
 
 local BOLD_FONT = "noto/NotoSans-Bold.ttf"
 local REGULAR_FONT = "noto/NotoSans-Regular.ttf"
-local IMAGES = { portrait = portraits, illustration = illustrations }
+local IMAGES = { portrait = portraits, illustration = illustrations, action = action_icons }
 local SUIT_FALLBACK_LETTERS = { [0] = "C", [1] = "D", [2] = "H", [3] = "S" }
 local SIZE_PROBE = 1000
 local MAX_CACHED_WIDGETS = 400

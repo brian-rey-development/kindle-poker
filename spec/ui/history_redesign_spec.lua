@@ -1,5 +1,6 @@
 local cards = require("poker/core/cards")
 local hand_model = require("poker/ui/models/hand")
+local svg_canvas = require("support/svg_canvas")
 local history = require("poker/ui/models/history")
 local pages = require("support/pages")
 local render = require("support/render")
@@ -168,6 +169,21 @@ describe("hand replayer", function()
         local page = hand_model.page({ street = 1 }, data, t)
         assert.are.same({ { "Preflop", false }, { "Flop", false }, { "Turn", true }, { "River", true } },
             tab_states(page))
+    end)
+
+    it("shows a picture beside every action and fills the bookmark once the hand is saved", function()
+        local page = hand_model.page({ street = 1 }, data, t)
+        local canvas, pictured = svg_canvas.new(600, 800), 0
+        for _, block in ipairs(page.blocks) do
+            if block.action_icon then
+                assert.is_true(canvas:has_image("action", block.action_icon))
+                pictured = pictured + 1
+            end
+        end
+        assert.is_true(pictured > 0)
+        assert.are.equal("bookmark", page.footer[1].icon)
+        local saved = hand_model.page({ street = 1 }, { record = data.record, hero_seat = 1, bookmarked = true }, t)
+        assert.are.equal("bookmark_filled", saved.footer[1].icon)
     end)
 
     it("jumps to a street from its tab and never past the last one reached", function()

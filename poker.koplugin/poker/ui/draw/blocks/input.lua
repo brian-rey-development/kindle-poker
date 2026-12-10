@@ -16,7 +16,7 @@ function input.row_controls(l, specs, rect)
     local out = {}
     for index, spec in ipairs(specs) do
         out[index] = { id = spec.id, go = spec.go, rect = cells[index], label = spec.label, detail = spec.detail,
-            style = spec.style or "outline", compact = spec.size ~= "l", disabled = spec.disabled }
+            icon = spec.icon, style = spec.style or "outline", compact = spec.size ~= "l", disabled = spec.disabled }
     end
     return out
 end

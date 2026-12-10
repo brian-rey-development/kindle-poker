@@ -8,6 +8,7 @@ local replay = require("poker/stats/replay")
 local session = require("poker/core/engine/session")
 local state_engine = require("poker/core/engine/state")
 local util = require("poker/core/util")
+local verdicts = require("poker/core/verdicts")
 
 local hand_model = {}
 
@@ -34,6 +35,12 @@ local function kind_of(action)
     return action.all_in and action_kinds.AGGRESSIVE[action.action] and action_kinds.ALL_IN or action.action
 end
 
+-- A blind is a forced bet, so it shows the same picture.
+local function picture_of(action)
+    local kind = kind_of(action)
+    return kind == replay.BLIND_ACTION and action_kinds.BET or kind
+end
+
 local function name_of(ctx, seat)
     return ctx.names[seat] or ctx.t("ui.seat.unknown")
 end
@@ -58,12 +65,14 @@ local function review_blocks(t, review)
         review.explain and review.explain.params)
     local decision = t("ui.hand.decision", {
         action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) })
-    local out = { build.text(decision, GAP.TIGHT, { bold = true }) }
+    local warning = review.verdict ~= verdicts.GOOD and "alert" or nil
+    local out = { build.text(decision, GAP.TIGHT, { bold = true, icon = warning, indent = true }) }
     if explain then
-        out[#out + 1] = build.text(explain, GAP.TIGHT, { ink = "dark", max_lines = EXPLAIN_LINES })
+        out[#out + 1] = build.text(explain, GAP.TIGHT, { ink = "dark", max_lines = EXPLAIN_LINES, indent = true })
     end
     out[#out + 1] = build.small(t("ui.hand.numbers", {
-        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }), GAP.TIGHT)
+        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }), GAP.TIGHT,
+        { indent = true })
     return out
 end
 
@@ -108,7 +117,8 @@ local function street_blocks(ctx, street)
     local out = {}
     for _, action in ipairs(street.actions) do
         local you = action.seat == ctx.hero_seat
-        out[#out + 1] = build.text(action_line(ctx, action), GAP.TIGHT, { bold = you })
+        out[#out + 1] = build.text(action_line(ctx, action), GAP.TIGHT,
+            { bold = you, action_icon = picture_of(action) })
         for _, review in ipairs(slots[action] or {}) do common.append(out, review_blocks(ctx.t, review)) end
     end
     if #out == 0 then out[1] = build.text(ctx.t("ui.replay.quiet"), GAP.TIGHT, { ink = "dark" }) end
@@ -147,7 +157,8 @@ local function footer_of(t, data)
     local saved = data.bookmarked == true
     return { {
         label = t(saved and "ui.hand.unsave" or "ui.hand.save"), style = saved and "outline" or "filled",
-        disabled = data.record.id == nil, go = { effect = SAVE_ID, id = data.record.id },
+        icon = saved and "bookmark_filled" or "bookmark", disabled = data.record.id == nil,
+        go = { effect = SAVE_ID, id = data.record.id },
     } }
 end
 

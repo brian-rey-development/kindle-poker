@@ -1,4 +1,7 @@
 local geometry = require("poker/ui/draw/geometry")
+local icons = require("poker/ui/draw/icons")
+local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
 
 local text = {}
@@ -45,15 +48,33 @@ end
 
 local paragraph = {}
 
+local function paint_marks(canvas, l, block, rect, line_h)
+    local size = l.px(metrics.ACTION_SIZE)
+    if block.action_icon then
+        canvas:image("action", block.action_icon,
+            { x = rect.x, y = rect.y + geometry.centered(line_h, size), w = size, h = size })
+    end
+    if block.icon then
+        local x = rect.x + geometry.centered(size, l.px(metrics.ICON_SIZE))
+        icons.mark(canvas, l, block.icon, x, { y = rect.y, h = line_h }, ink.BLACK)
+    end
+end
+
+-- A block with an icon, or indented under one, leaves a column free on its left.
 function paragraph.measure(canvas, l, block, width)
     local size = l.text[block.size or "m"]
     local line_h = util.line_height(size)
-    local lines = util.wrap(canvas, block.text, size, block.bold, width, block.max_lines or PARAGRAPH_MAX_LINES)
-    return #lines * line_h, { lines = lines, line_h = line_h, size = size }
+    local marked = block.action_icon or block.icon or block.indent
+    local room = marked and l.px(metrics.ACTION_COLUMN) or 0
+    local lines = util.wrap(canvas, block.text, size, block.bold, width - room,
+        block.max_lines or PARAGRAPH_MAX_LINES)
+    return #lines * line_h, { lines = lines, line_h = line_h, size = size, room = room }
 end
 
-function paragraph.paint(canvas, _, block, rect, prep)
-    util.paint_lines(canvas, prep.lines, rect, {
+function paragraph.paint(canvas, l, block, rect, prep)
+    paint_marks(canvas, l, block, rect, prep.line_h)
+    local body = { x = rect.x + prep.room, y = rect.y, w = rect.w - prep.room }
+    util.paint_lines(canvas, prep.lines, body, {
         line_h = prep.line_h, size = prep.size, bold = block.bold, ink = block.ink or "black", align = block.align,
     })
 end

@@ -5,7 +5,7 @@ local BOLD_ADVANCE = 0.6
 local ASSET_NAMES = { [0] = "club", [1] = "diamond", [2] = "heart", [3] = "spade" }
 local ASSET_DIR = "poker.koplugin/poker/ui/assets/"
 local IMAGE_DIR = "poker.koplugin/poker/assets/"
-local IMAGE_FOLDERS = { portrait = "portraits/", illustration = "venues/" }
+local IMAGE_FOLDERS = { portrait = "portraits/", illustration = "venues/", action = "actions/" }
 
 local SOURCE_IMAGES = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("[^/]*$", "") .. "../../" .. IMAGE_DIR
 
@@ -101,7 +101,7 @@ end
 function svg_canvas.new(width, height, project_root, asset_dir)
     return setmetatable({
         width = width, height = height, parts = {}, texts = {}, suits = {},
-        images = { portrait = {}, illustration = {} },
+        images = { portrait = {}, illustration = {}, action = {} },
         asset_dir = asset_dir or ((project_root or ".") .. "/" .. ASSET_DIR),
         image_dirs = image_dirs(project_root, asset_dir),
     }, Canvas)

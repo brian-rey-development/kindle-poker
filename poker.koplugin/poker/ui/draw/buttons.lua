@@ -1,4 +1,5 @@
 local geometry = require("poker/ui/draw/geometry")
+local icons = require("poker/ui/draw/icons")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
@@ -70,12 +71,24 @@ local function draw_label(canvas, l, control, shade)
         baseline = top + block, size = detail_size, bold = false })
 end
 
+-- The icon and the label are centred as one.
+local function draw_marked_label(canvas, l, control, shade)
+    local rect, size = control.rect, label_sizes(l, control)
+    local room, width = l.px(metrics.ICON_ROOM), canvas:measure(control.label, size, true)
+    local x = rect.x + geometry.centered(rect.w, room + width)
+    icons.mark(canvas, l, control.icon, x, rect, shade)
+    canvas:text(control.label, { x = x + room, w = width, align = "left", ink = shade,
+        baseline = typeset.baseline_in(rect, size), size = size, bold = true })
+end
+
 function buttons.draw(canvas, l, control)
     local shade = DISABLED_TEXT
     if not control.disabled then shade = is_filled(control) and ink.WHITE or ink.BLACK end
     paint_body(canvas, l, control)
     if control.glyph then
         draw_glyph(canvas, l, control, shade)
+    elseif control.icon then
+        draw_marked_label(canvas, l, control, shade)
     else
         draw_label(canvas, l, control, shade)
     end

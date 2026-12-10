@@ -25,7 +25,8 @@ local PRIMITIVES = "primitives"
 local STAKE_BACKER = "ch_001"
 -- Keys whose strings are ids, styles and targets. Every other string a screen carries is a text to read.
 local NON_TEXT = {
-    id = true, kind = true, style = true, align = true, size = true, ink = true, icon = true, illustration = true,
+    id = true, kind = true, style = true, align = true, size = true, ink = true, icon = true, action_icon = true,
+    illustration = true,
     portrait = true, character_id = true, venue_id = true, to = true, reset = true, effect = true, view = true,
     key = true, label_key = true, glyph = true, type = true, state = true, status = true, mode = true,
     family = true, module = true, mark = true, stage = true,
