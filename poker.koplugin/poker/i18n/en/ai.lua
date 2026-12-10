@@ -14,6 +14,7 @@ return {
     ["ai.reason.cbet"] = "Keeps betting because it raised before the flop and the board may have missed the others.",
     ["ai.reason.semi_bluff"] = "Bets with a draw because it can win now or improve on the next card.",
     ["ai.reason.bluff"] = "Bluffs because it thinks the opponent may fold.",
+    ["ai.reason.splash"] = "Throws in a big bet without much thought because it likes the action.",
     ["ai.reason.trap"] = "Checks on purpose because the hand is very strong and it hopes someone bets.",
     ["ai.reason.check_weak"] = "Checks because the hand is not good enough to bet.",
     ["ai.reason.check_medium"] = "Checks to see the next card without growing the pot with a medium hand.",

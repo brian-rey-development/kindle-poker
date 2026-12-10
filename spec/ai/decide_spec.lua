@@ -1,4 +1,5 @@
 local actions = require("poker/core/engine/actions")
+local clock = require("support/clock")
 local decide = require("poker/ai/decide")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
@@ -16,16 +17,7 @@ local LEVELS = { "easy", "normal", "hard" }
 local LINES = { value = true, bluff = true, draw = true, pot_odds = true, fold_weak = true, trap = true }
 local SEEDS = 30
 local STACK = 1000
-
-local function stepping_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + 1
-            return now
-        end,
-    }
-end
+local HEAT_STEPS, MIN_PER_PROFILE = 3, 150
 
 local function roster_of(st, list)
     local roster = {}
@@ -37,7 +29,7 @@ end
 
 local function decision_for(st, roster, profile, level, seed)
     local seat_view = view.for_seat(st, st.to_act, roster)
-    return decide.decide(seat_view, profile, level, rng.new(seed), stepping_clock(), DEADLINE_MS)
+    return decide.decide(seat_view, profile, level, rng.new(seed), clock.stepping(), DEADLINE_MS)
 end
 
 local function with_reason(decision)
@@ -63,18 +55,23 @@ describe("decide on random engine states", function()
     end
 
     it("always picks a legal action, never folds a free check and explains itself in both languages", function()
-        local generator, list, decisions = rng.new(20261209), profiles.list(), 0
+        local generator, list, decisions, per_profile = rng.new(20261209), profiles.list(), 0, {}
         for hand = 1, RANDOM_HANDS do
             local scenario = random_play.scenario(generator)
             local st = state.new_hand(scenario.config, scenario.seat_stacks, scenario.button, scenario.deck, hand)
             random_play.play_hand(st, generator, function(current)
-                local profile = list[(hand + current.to_act) % #list + 1]
+                local base = list[(hand + current.to_act) % #list + 1]
+                local profile = profiles.tilted(base, (hand % HEAT_STEPS) / (HEAT_STEPS - 1))
                 local level = LEVELS[(hand + decisions) % #LEVELS + 1]
                 assert_sound(current, decision_for(current, roster_of(current, list), profile, level, decisions))
+                per_profile[base.id] = (per_profile[base.id] or 0) + 1
                 decisions = decisions + 1
             end)
         end
         assert.is_true(decisions > 3000)
+        for _, id in ipairs(profiles.ids()) do
+            assert.is_true((per_profile[id] or 0) >= MIN_PER_PROFILE, id .. " was barely exercised")
+        end
     end)
 
     it("is a pure function of the view, the seed and the difficulty", function()
@@ -95,7 +92,7 @@ describe("decide on random engine states", function()
             harness.deck({ [1] = "As Ad", [2] = "7c 2d" }), 1)
         local roster = roster_of(st, profiles.list())
         local stream = rng.new(9)
-        decide.decide(view.for_seat(st, st.to_act, roster), profiles.get("tag"), "hard", stream, stepping_clock())
+        decide.decide(view.for_seat(st, st.to_act, roster), profiles.get("tag"), "hard", stream, clock.stepping())
         local expected = rng.new(9)
         rng.next_int(expected, 2147483647)
         assert.are.same(rng.snapshot(expected), rng.snapshot(stream))

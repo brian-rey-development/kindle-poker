@@ -40,6 +40,11 @@ return {
     ["ui.profile.lag"] = "Loose",
     ["ui.profile.station"] = "Calling station",
     ["ui.profile.maniac"] = "Maniac",
+    ["ui.profile.nit"] = "Nit",
+    ["ui.profile.whale"] = "Whale",
+    ["ui.profile.trapper"] = "Trapper",
+    ["ui.profile.tilter"] = "Tilter",
+    ["ui.profile.pro"] = "Pro",
 
     ["ui.seat.unknown"] = "Rival",
     ["ui.seat.out"] = "Out",

@@ -2,6 +2,7 @@ local actions = require("poker/core/engine/actions")
 local cash = require("poker/modes/cash")
 local driver = require("poker/play/driver")
 local freeze = require("support/freeze")
+local profiles = require("poker/ai/profiles")
 local random_play = require("support/random_play")
 local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
@@ -12,7 +13,7 @@ random_play.install_evaluator()
 local HUMAN = 1
 local HANDS_PER_TABLE = 25
 local SMALL_BLIND, BIG_BLIND = 5, 10
-local PROFILE_IDS = { "rock", "tag", "lag", "station", "maniac" }
+local PROFILE_IDS = profiles.ids()
 local LEVELS = { "easy", "normal", "hard" }
 
 local function roster(count)

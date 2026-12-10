@@ -16,7 +16,7 @@ local MAX_FRACTION_SHIFT = 1.5
 local CALL_LOW, CALL_SIZE_SHIFT, CALL_DOWN_SHIFT, CALL_SPAN = 0.30, 0.12, 0.15, 0.25
 local MONSTER_START, MONSTER_RAISE_SHARE = 0.90, 0.5
 local DRAW_SCALE, CALL_DRAW_SHARE, AIR_CALL_SHARE = 3.0, 0.9, 0.15
-local BLUFF_SHARE, CBET_BLUFF_SHARE = 0.6, 0.5
+local BLUFF_SHARE, CBET_BLUFF_SHARE, SPLASH_SHARE = 0.6, 0.5, 1.0
 local TRAP_START, TRAP_END, TRAP_SHARE = 0.70, 0.95, 0.6
 
 local function ramp(x, low, high)
@@ -31,7 +31,7 @@ end
 local function bet_model(profile, action, spot)
     local size = math.min(action.frac, MAX_FRACTION_SHIFT)
     local low = BET_LOW + BET_SIZE_SHIFT * size + BET_RAISE_SHIFT * action.raises_before
-    local air = profile.bluff * BLUFF_SHARE
+    local air = math.max(profile.bluff * BLUFF_SHARE, profile.splash * SPLASH_SHARE)
     if spot.cbet then
         air = math.max(air, profile.cbet * CBET_BLUFF_SHARE)
     end
@@ -53,7 +53,7 @@ local function call_model(profile, action)
 end
 
 local function check_model(profile)
-    local trap = TRAP_SHARE * profile.aggression
+    local trap = TRAP_SHARE * profile.aggression * (1 - profile.slowplay)
     return function(pct)
         return 1 - trap * ramp(pct, TRAP_START, TRAP_END)
     end
