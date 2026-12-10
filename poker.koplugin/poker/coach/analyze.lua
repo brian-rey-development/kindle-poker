@@ -11,6 +11,7 @@ local NOISE_SIGMAS = 2
 local MIN_RAISE_EDGE_BB = 0.25
 local PREFERENCE = { "call", "raise", "fold" }
 local AGGRESSIVE = { bet = true, raise = true, all_in = true }
+local MIN_FRAME_BUDGET_MS = 10
 
 local function best_key(values, big_blind)
     local best, best_value = nil, -math.huge
@@ -127,20 +128,32 @@ local function review_frame(frame, seat, rng, clock, budget_ms)
     return review_of(view, analysis, action)
 end
 
+local function hero_frames(frames, seat)
+    local out = {}
+    for _, frame in ipairs(frames) do
+        if frame.acted and frame.acted.seat == seat then
+            out[#out + 1] = frame
+        end
+    end
+    return out
+end
+
+-- budget_ms is the total for the whole hand, shared by its decisions, so a long hand cannot take
+-- many times the budget. Each decision keeps a minimum so its estimate still means something.
 function analyze.review(hand_record, seat, rng, clock, budget_ms)
     local frames, err = replay.frames(hand_record.events)
     if not frames then
         return nil, err
     end
+    local mine = hero_frames(frames, seat)
+    local frame_budget = math.max(MIN_FRAME_BUDGET_MS, math.floor(budget_ms / math.max(#mine, 1)))
     local reviews = {}
-    for _, frame in ipairs(frames) do
-        if frame.acted and frame.acted.seat == seat then
-            local review, review_err = review_frame(frame, seat, rng, clock, budget_ms)
-            if not review then
-                return nil, review_err
-            end
-            reviews[#reviews + 1] = review
+    for _, frame in ipairs(mine) do
+        local review, review_err = review_frame(frame, seat, rng, clock, frame_budget)
+        if not review then
+            return nil, review_err
         end
+        reviews[#reviews + 1] = review
     end
     return reviews
 end

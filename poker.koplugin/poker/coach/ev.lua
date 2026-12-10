@@ -153,22 +153,32 @@ local function called_equity(ctx, folds)
     return result.equity, result.stderr
 end
 
+-- Chips in the pot when somebody calls, each opponent weighted by the chance that he stays in.
+-- The pot is only played when not everybody folds, so the chips already in weigh (1 - all_fold).
+local function called_pot_mass(ctx, added, costs, folds, all_fold)
+    local mass = (1 - all_fold) * (ctx.view.pot + added)
+    for i, cost in ipairs(costs) do
+        mass = mass + (1 - folds[i]) * cost
+    end
+    return mass
+end
+
 local function raise_outcome(ctx, total)
     local view = ctx.view
     local effective = math.min(total, reach_of(ctx.opponents))
     local added = effective - view.seats[view.seat].committed
     local costs, matched = call_costs(ctx.opponents, effective)
-    local final_pot = view.pot + added + matched
-    local folds = fold_probabilities(ctx, costs, final_pot)
+    local folds = fold_probabilities(ctx, costs, view.pot + added + matched)
     local all_fold = all_fold_probability(folds)
     local called, stderr = called_equity(ctx, folds)
+    local mass = called_pot_mass(ctx, added, costs, folds, all_fold)
     return {
         total = total,
         added = added,
         fold_prob = all_fold,
         equity = called,
-        value = all_fold * view.pot + (1 - all_fold) * (called * final_pot - added),
-        noise = (1 - all_fold) * stderr * final_pot,
+        value = all_fold * view.pot + called * mass - (1 - all_fold) * added,
+        noise = stderr * mass,
     }
 end
 
