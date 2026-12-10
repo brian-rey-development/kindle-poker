@@ -100,7 +100,7 @@ describe("the rivals move after the hero's move is on the screen", function()
     local ko, log
 
     local function open_with(pause)
-        local manager = ko.modules["ui/uimanager"]
+        local manager = require("ui/uimanager")
         local set_dirty = manager.setDirty
         manager.setDirty = function(...) log[#log + 1] = "paint"; return set_dirty(...) end
         manager.scheduleIn = function(_, delay) log[#log + 1] = "in:" .. delay end
@@ -119,6 +119,9 @@ describe("the rivals move after the hero's move is on the screen", function()
 
     before_each(function()
         ko = koreader_stub.install()
+        for name in pairs(package.loaded) do
+            if name:find("^poker/ui/") then package.loaded[name] = nil end
+        end
         log = {}
     end)
 
