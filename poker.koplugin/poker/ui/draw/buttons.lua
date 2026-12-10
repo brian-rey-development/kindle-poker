@@ -1,4 +1,5 @@
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
 
@@ -32,7 +33,7 @@ end
 local function draw_glyph(canvas, l, control, shade)
     local rect = control.rect
     local arm = math.floor(math.min(rect.w, rect.h) * GLYPH_RATIO)
-    local bar = math.max(l.px(GLYPH_BAR), 2)
+    local bar = math.max(l.px(GLYPH_BAR), metrics.MIN_STROKE)
     local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
     canvas:fill({ x = cx - arm, y = cy - math.floor(bar / 2), w = 2 * arm, h = bar }, shade)
     if control.glyph == "plus" then

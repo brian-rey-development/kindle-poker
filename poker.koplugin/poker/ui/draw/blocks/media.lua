@@ -1,10 +1,14 @@
 local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
 
 local media = {}
 
 local CARDS_PAD = 10
+local STRIP_GAP = 8
+local ZERO_LINE = 2
+local MIN_COLUMNS = 2
 local PICTURE_PAD = 14
 local DEFAULT_PICTURE_RATIO = 0.3
 local CHART_HEIGHT = 220
@@ -25,7 +29,7 @@ end
 local function strip_boxes(l, block, rect)
     local m = l.cards[block.size or "board"]
     local count = block.slots or #block.cards
-    local gap = l.px(8)
+    local gap = l.px(STRIP_GAP)
     local total = count * m.w + (count - 1) * gap
     local x = block.align == "left" and rect.x or rect.x + math.floor((rect.w - total) / 2)
     local out = {}
@@ -101,9 +105,9 @@ local function paint_series(canvas, l, block, plot)
     local thick, col_w = l.px(LINE_THICKNESS), l.px(COLUMN_WIDTH)
     local usable = area.h - thick
     local function y_of(value) return area.y + math.floor((high - value) / (high - low) * usable) end
-    canvas:fill({ x = area.x, y = y_of(0) + math.floor(thick / 2) - 1, w = area.w, h = math.max(2, l.px(2)) },
-        ink.MID)
-    local columns = math.max(math.floor(area.w / col_w), 2)
+    local zero_h = math.max(metrics.MIN_STROKE, l.px(ZERO_LINE))
+    canvas:fill({ x = area.x, y = y_of(0) + math.floor(thick / 2) - 1, w = area.w, h = zero_h }, ink.MID)
+    local columns = math.max(math.floor(area.w / col_w), MIN_COLUMNS)
     local previous = y_of(series[1])
     for column = 0, columns - 1 do
         local y = y_of(value_at(series, column / (columns - 1)))

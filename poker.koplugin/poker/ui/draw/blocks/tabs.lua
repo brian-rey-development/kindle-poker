@@ -1,10 +1,12 @@
 local icons = require("poker/ui/draw/icons")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
 
 local tabs = {}
 
+local EVEN_WEIGHT = 1
 local SEGMENTED_HEIGHT = 56
 local SEGMENTED_BORDER = 3
 local SEGMENTED_RADIUS = 10
@@ -18,11 +20,10 @@ local ICON_GAP = 6
 local ICON_BAR_LINE = 2
 local SELECTED_LINE = 5
 local UNDERLINE_INSET = 18
-local MIN_STROKE = 2
 
 local function even_cells(box, count)
     local weights = {}
-    for index = 1, count do weights[index] = 1 end
+    for index = 1, count do weights[index] = EVEN_WEIGHT end
     return layout.row(box, weights, 0)
 end
 
@@ -64,7 +65,7 @@ local function paint_segmented(canvas, l, block, cells, box)
 end
 
 local function paint_icon_tab(canvas, l, item, cell)
-    local size, stroke = l.px(ICON_SIZE), math.max(l.px(ICON_STROKE), MIN_STROKE)
+    local size, stroke = l.px(ICON_SIZE), math.max(l.px(ICON_STROKE), metrics.MIN_STROKE)
     local top = cell.y + l.px(ICON_BAR_LINE) + l.px(ICON_GAP)
     icons[item.icon](canvas, cell.x + math.floor((cell.w - size) / 2), top, size, stroke, ink.BLACK)
     local label_top = top + size + l.px(ICON_GAP)
@@ -77,7 +78,7 @@ local function paint_icon_tab(canvas, l, item, cell)
 end
 
 local function paint_icon_bar(canvas, l, block, cells, box)
-    canvas:fill({ x = box.x, y = box.y, w = box.w, h = math.max(l.px(ICON_BAR_LINE), 1) }, ink.BLACK)
+    canvas:fill({ x = box.x, y = box.y, w = box.w, h = math.max(l.px(ICON_BAR_LINE), metrics.MIN_PX) }, ink.BLACK)
     for index, cell in ipairs(cells) do paint_icon_tab(canvas, l, block.items[index], cell) end
 end
 

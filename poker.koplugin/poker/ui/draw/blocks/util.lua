@@ -1,11 +1,10 @@
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 
 local util = {}
 
 local LINE_RATIO = 1.3
-local HAIRLINE = 1
-local IMAGE_FRAME = 1
 local INKS = { black = ink.BLACK, dark = ink.DARK, mid = ink.MID, light = ink.LIGHT, white = ink.WHITE }
 
 function util.shade(name)
@@ -37,7 +36,7 @@ function util.bordered(canvas, box, radius, border, edge, fill)
 end
 
 function util.hairline(canvas, l, x, y, w)
-    canvas:fill({ x = x, y = y, w = w, h = math.max(1, l.px(HAIRLINE)) }, ink.LIGHT)
+    canvas:fill({ x = x, y = y, w = w, h = math.max(metrics.MIN_PX, l.px(metrics.HAIRLINE)) }, ink.LIGHT)
 end
 
 function util.portrait_of(canvas, block)
@@ -46,7 +45,8 @@ function util.portrait_of(canvas, block)
 end
 
 function util.framed_image(canvas, l, kind, id, box)
-    if canvas:image(kind, id, box) then canvas:frame(box, math.max(1, l.px(IMAGE_FRAME)), 0, ink.LIGHT) end
+    if not canvas:image(kind, id, box) then return end
+    canvas:frame(box, math.max(metrics.MIN_PX, l.px(metrics.HAIRLINE)), 0, ink.LIGHT)
 end
 
 function util.min_height(l, units)

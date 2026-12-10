@@ -2,6 +2,7 @@ local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
 
@@ -37,8 +38,8 @@ local function draw_marker(canvas, l, x, cy)
     local depth = math.floor(size * MARKER_DEPTH)
     for row = 0, size - 1 do
         local offset = math.abs(row - (size - 1) / 2) / (size / 2)
-        canvas:fill({ x = x, y = cy - math.floor(size / 2) + row, w = math.max(1, math.floor(depth * (1 - offset))),
-            h = 1 }, ink.WHITE)
+        local width = math.max(metrics.MIN_PX, math.floor(depth * (1 - offset)))
+        canvas:fill({ x = x, y = cy - math.floor(size / 2) + row, w = width, h = metrics.SCANLINE }, ink.WHITE)
     end
     return size
 end

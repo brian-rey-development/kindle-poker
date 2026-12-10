@@ -1,5 +1,6 @@
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 
 local icons = {}
 
@@ -15,6 +16,7 @@ local PAGE_TOP = 0.16
 local PAGE_HEIGHT = 0.7
 local PAGE_GAP = 0.04
 local DOT_SIZE = 0.17
+local DOT_COUNT = 3
 local ARROW_HEAD = 0.55
 
 local scaled = layout.scaled
@@ -23,8 +25,8 @@ function icons.house(canvas, x, y, size, stroke, shade)
     local half, roof = math.floor(size / 2), scaled(size, ROOF_HEIGHT)
     for row = 0, roof - 1 do
         local reach = math.floor(row * half / roof)
-        canvas:fill({ x = x + half - reach - 1, y = y + row, w = stroke, h = 1 }, shade)
-        canvas:fill({ x = x + half + reach - stroke + 1, y = y + row, w = stroke, h = 1 }, shade)
+        canvas:fill({ x = x + half - reach - 1, y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
+        canvas:fill({ x = x + half + reach - stroke + 1, y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
     end
     local inset, wall_h = scaled(size, WALL_INSET), size - roof
     canvas:fill({ x = x + inset, y = y + roof, w = stroke, h = wall_h }, shade)
@@ -41,8 +43,8 @@ local function arc_rows(canvas, cx, top, rx, ry, stroke, shade)
         local ratio = (ry - row) / ry
         local reach = math.floor(rx * math.sqrt(1 - ratio * ratio))
         local width = math.max(stroke, reach - previous + 1)
-        canvas:fill({ x = cx - reach, y = top + row, w = width, h = 1 }, shade)
-        canvas:fill({ x = cx + reach - width, y = top + row, w = width, h = 1 }, shade)
+        canvas:fill({ x = cx - reach, y = top + row, w = width, h = metrics.SCANLINE }, shade)
+        canvas:fill({ x = cx + reach - width, y = top + row, w = width, h = metrics.SCANLINE }, shade)
         previous = reach
     end
 end
@@ -66,9 +68,9 @@ function icons.book(canvas, x, y, size, stroke, shade)
 end
 
 function icons.dots(canvas, x, y, size, _, shade)
-    local dot = math.max(scaled(size, DOT_SIZE), 2)
+    local dot = math.max(scaled(size, DOT_SIZE), metrics.MIN_STROKE)
     local step = math.floor((size - dot) / 2)
-    for index = 0, 2 do
+    for index = 0, DOT_COUNT - 1 do
         canvas:round_fill({ x = x + index * step, y = y + math.floor((size - dot) / 2), w = dot, h = dot },
             math.floor(dot / 2), shade)
     end

@@ -1,6 +1,7 @@
 local card_math = require("poker/core/cards")
 local format = require("poker/ui/format")
 local ink = require("poker/ui/draw/ink")
+local draw_metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
 
@@ -20,7 +21,7 @@ function cards.face_up(canvas, card, box, metrics, muted)
 end
 
 function cards.empty(canvas, box, metrics)
-    local thickness = math.max(1, math.floor(metrics.border * EMPTY_BORDER_RATIO))
+    local thickness = math.max(draw_metrics.MIN_PX, math.floor(metrics.border * EMPTY_BORDER_RATIO))
     canvas:frame(box, thickness, metrics.radius, ink.LIGHT)
 end
 

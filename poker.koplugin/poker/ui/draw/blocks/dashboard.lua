@@ -5,6 +5,7 @@ local util = require("poker/ui/draw/blocks/util")
 
 local dashboard = {}
 
+local DEFAULT_THICKNESS = 2
 local LABEL_GAP = 6
 local VALUE_PAD = 6
 local LINE_GAP = 8
@@ -19,12 +20,12 @@ local CARD_GAP = 8
 local line = {}
 
 function line.measure(_, l, block)
-    return math.max(l.px(block.thick or 2), 1) + l.px(LINE_GAP)
+    return math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) + l.px(LINE_GAP)
 end
 
 function line.paint(canvas, l, block, rect)
     canvas:fill({ x = rect.x, y = rect.y + math.floor(l.px(LINE_GAP) / 2), w = rect.w,
-        h = math.max(l.px(block.thick or 2), 1) }, ink.BLACK)
+        h = math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) }, ink.BLACK)
 end
 
 local columns = {}
@@ -96,7 +97,7 @@ local function paint_text_rows(canvas, l, block, prep, inner)
 end
 
 function session.paint(canvas, l, block, rect, prep)
-    canvas:frame(rect, math.max(l.px(CARD_BORDER), 1), l.px(CARD_RADIUS), ink.BLACK)
+    canvas:frame(rect, math.max(l.px(CARD_BORDER), metrics.MIN_PX), l.px(CARD_RADIUS), ink.BLACK)
     paint_text_rows(canvas, l, block, prep, inner_of(l, rect))
     for _, control in ipairs(session.controls(l, block, rect)) do buttons.draw(canvas, l, control) end
 end

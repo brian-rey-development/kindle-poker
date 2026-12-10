@@ -3,6 +3,7 @@ local buttons = require("poker/ui/draw/buttons")
 local cards = require("poker/ui/draw/cards")
 local hero = require("poker/ui/draw/hero")
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local pot = require("poker/ui/draw/pot")
 local seats = require("poker/ui/draw/seats")
 local status = require("poker/ui/draw/status")
@@ -10,7 +11,6 @@ local typeset = require("poker/ui/draw/typeset")
 
 local table_view = {}
 
-local HEADER_RULE = 1
 local HEADER_PAD = 16
 
 local FIELD_BASELINES = { main = 19, field = 40 }
@@ -29,7 +29,7 @@ end
 
 local function draw_header(canvas, l, model)
     header_lines(canvas, l, model.header, l.help.x - l.left)
-    local thickness = math.max(1, l.px(HEADER_RULE))
+    local thickness = math.max(metrics.MIN_PX, l.px(metrics.HAIRLINE))
     canvas:fill({ x = l.left, y = l.header.h - thickness, w = l.content_width, h = thickness }, ink.LIGHT)
 end
 
