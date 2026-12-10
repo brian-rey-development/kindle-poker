@@ -2,7 +2,7 @@ local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
 local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local metrics = require("poker/ui/draw/metrics")
 local seat_states = require("poker/ui/seat_states")
 local typeset = require("poker/ui/draw/typeset")
@@ -32,8 +32,8 @@ local STYLES = {
     },
     [seat_states.OUT] = { border = 1, edge = ink.LIGHT, text = ink.MID, body = ink.MID, badge = "dim", chip = "dim" },
 }
-local SEAT_LOOK = { header = layout.PLATE_HEADER, name = "m", stack = "m" }
-local HERO_LOOK = { header = layout.HERO_HEADER, name = "m", stack = "l" }
+local SEAT_LOOK = { header = table_layout.PLATE_HEADER, name = "m", stack = "m" }
+local HERO_LOOK = { header = table_layout.HERO_HEADER, name = "m", stack = "l" }
 
 seats.SEAT_LOOK, seats.HERO_LOOK = SEAT_LOOK, HERO_LOOK
 

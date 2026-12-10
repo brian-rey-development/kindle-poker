@@ -3,7 +3,7 @@ local drills = require("poker/coach/drills")
 local demo_frames = require("support/demo/frames")
 local gallery = require("support/gallery")
 local interaction = require("poker/ui/interaction")
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local play_env = require("support/play_env")
 local presenter = require("poker/ui/presenter")
 local render = require("support/render")
@@ -112,7 +112,7 @@ local function gallery_pages(env, out)
 end
 
 local function table_screen(model)
-    local l = layout.compute({ width = KINDLE.width, height = KINDLE.height, dpi = KINDLE.dpi,
+    local l = table_layout.compute({ width = KINDLE.width, height = KINDLE.height, dpi = KINDLE.dpi,
         opponents = #model.seats })
     local state = interaction.new()
     return { model = model, controls = controls.build(l, model, state) }

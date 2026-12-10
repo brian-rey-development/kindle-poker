@@ -1,6 +1,6 @@
 local evaluator = require("poker/core/evaluator")
 local i18n = require("poker/i18n/init")
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local numbers = require("poker/coach/numbers")
 local page_layout = require("poker/ui/page_layout")
 local svg_canvas = require("support/svg_canvas")
@@ -83,7 +83,9 @@ end
 
 local function width_and_size(box, screen)
     if box.kind == "coach" then
-        local l = layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = 5 })
+        local l = table_layout.compute({
+            width = screen.width, height = screen.height, dpi = screen.dpi, opponents = 5,
+        })
         return l.status.w - 2 * l.px(COACH_SIDE_PAD), l.text[box.size]
     end
     local l = page_layout.compute(screen)

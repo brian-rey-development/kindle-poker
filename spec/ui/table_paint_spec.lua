@@ -1,7 +1,7 @@
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local interaction = require("poker/ui/interaction")
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local presenter = require("poker/ui/presenter")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
@@ -13,7 +13,7 @@ local SCREEN = { width = 600, height = 800, dpi = 167 }
 local function scene(frame_index)
     local frame = demo.frames()[frame_index]
     local model = presenter.table_model(frame.session, frame.state, SETTINGS, frame.turn)
-    local l = layout.compute({ width = SCREEN.width, height = SCREEN.height, dpi = SCREEN.dpi,
+    local l = table_layout.compute({ width = SCREEN.width, height = SCREEN.height, dpi = SCREEN.dpi,
         opponents = #model.seats })
     local state = interaction.new()
     return model, l, state, controls.build(l, model, state)

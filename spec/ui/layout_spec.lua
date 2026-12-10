@@ -1,5 +1,6 @@
 local boxes = require("support/boxes")
 local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 
 local SCREENS = {
     { name = "Kindle Basic 3", width = 600, height = 800, dpi = 167 },
@@ -21,7 +22,9 @@ local function zones_of(l)
 end
 
 local function compute(screen, opponents)
-    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
+    return table_layout.compute({
+        width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents,
+    })
 end
 
 describe("layout", function()

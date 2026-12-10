@@ -1,4 +1,4 @@
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local presenter = require("poker/ui/presenter")
 local translator = require("support/demo/translator")
 
@@ -15,7 +15,9 @@ function tables.model_of(frame, settings)
 end
 
 function tables.layout_of(screen, opponents)
-    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
+    return table_layout.compute({
+        width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents,
+    })
 end
 
 return tables

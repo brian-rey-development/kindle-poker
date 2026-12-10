@@ -5,7 +5,7 @@ local bubble = require("poker/ui/draw/bubble")
 local controls = require("poker/ui/controls")
 local interaction = require("poker/ui/interaction")
 local ko_canvas = require("poker/ui/draw/ko_canvas")
-local layout = require("poker/ui/layout")
+local table_layout = require("poker/ui/table_layout")
 local refresh = require("poker/ui/refresh")
 local table_view = require("poker/ui/draw/table")
 
@@ -40,7 +40,7 @@ function TableScreen:setup()
 end
 
 function TableScreen:relayout()
-    self.layout = layout.compute({
+    self.layout = table_layout.compute({
         width = self.width, height = self.height, dpi = self.dpi, opponents = #self.model.seats,
     })
     self.controls = controls.build(self.layout, self.model, self.interaction)
