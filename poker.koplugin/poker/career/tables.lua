@@ -10,7 +10,7 @@ local venues = require("poker/career/venues")
 local tables = {}
 
 local HUMAN_SEAT = require("poker/core/engine/session").HUMAN_SEAT
-local HUMAN_NAME = "Vos"
+local HUMAN_MARKER = "hero"
 local DEFAULT_STACK_BIG_BLINDS = 100
 
 local AVOIDED_RANK, MET_RANK = 2, 1
@@ -61,11 +61,15 @@ local function seat_info(character, seat)
 end
 
 local function roster_of(characters)
-    local roster = { { seat = HUMAN_SEAT, name = HUMAN_NAME } }
+    local roster = { { seat = HUMAN_SEAT, name = HUMAN_MARKER } }
     for i, character in ipairs(characters) do
         roster[#roster + 1] = seat_info(character, HUMAN_SEAT + i)
     end
     return roster
+end
+
+function tables.default_buy_in(venue)
+    return util.clamp(DEFAULT_STACK_BIG_BLINDS * venue.big_blind, venue.buy_in.min, venue.buy_in.max)
 end
 
 local function cash_stack(current, venue)
@@ -73,7 +77,7 @@ local function cash_stack(current, venue)
     if seated and seated.venue_id == venue.id then
         return seated.buy_in
     end
-    return util.clamp(DEFAULT_STACK_BIG_BLINDS * venue.big_blind, venue.buy_in.min, venue.buy_in.max)
+    return tables.default_buy_in(venue)
 end
 
 local function cash_mode(current, venue, seats)
@@ -82,7 +86,6 @@ local function cash_mode(current, venue, seats)
         small_blind = venue.small_blind,
         big_blind = venue.big_blind,
         starting_stack = cash_stack(current, venue),
-        replace_busted = true,
         rake = venue.rake,
     })
 end

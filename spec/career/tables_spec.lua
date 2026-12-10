@@ -97,10 +97,32 @@ describe("tables.build", function()
         assert.are.equal(amount, created.seats[1].stack)
     end)
 
+    it("stores a neutral marker for the human and no display name", function()
+        local _, roster = build(HOME)
+        assert.are.equal(HERO, roster[1].seat)
+        assert.are.equal("hero", roster[1].name)
+    end)
+
     it("reports an unknown venue", function()
         local mode, err = tables.build(state.new(1), "nowhere", rng.new(SEED))
         assert.is_nil(mode)
         assert.are.equal("unknown_venue", err.code)
+    end)
+end)
+
+describe("tables.default_buy_in", function()
+    it("is a hundred big blinds kept inside the buy-in range of every cash venue", function()
+        for _, venue in ipairs(venues.all()) do
+            local wanted = 100 * venue.big_blind
+            local expected = math.min(venue.buy_in.max, math.max(venue.buy_in.min, wanted))
+            assert.are.equal(expected, tables.default_buy_in(venue), venue.id)
+        end
+    end)
+
+    it("is what a fresh cash table starts with", function()
+        local venue = venues.get(HOME)
+        local mode = build(HOME)
+        assert.are.equal(tables.default_buy_in(venue), mode.starting_stack)
     end)
 end)
 

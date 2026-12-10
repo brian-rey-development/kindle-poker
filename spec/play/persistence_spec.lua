@@ -1,4 +1,5 @@
 local analyze = require("poker/coach/analyze")
+local format = require("poker/ui/format")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local payouts = require("poker/career/payouts")
@@ -119,6 +120,28 @@ describe("resuming a table", function()
         run:advance()
         local resumed = assert(play_env.new_game(first_write):resume())
         assert.are.equal(actions_at_shove, #resumed.hand.log)
+    end)
+
+    it("stores the hero under a neutral marker and still reads a table saved under the old name Vos", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        assert.are.equal("hero", run.session.seats[HERO].info.name)
+        run:advance()
+        assert(run:flush())
+        edited_career(backend, function(doc) doc.table.snapshot.seats[HERO].info.name = "Vos" end)
+        local resumed = assert(play_env.new_game(backend):resume())
+        assert.are.equal("Vos", resumed.session.seats[HERO].info.name)
+        local cautious = { choose = function(legal) return { type = legal.check and "check" or "fold" } end }
+        play_env.play_hand(resumed, cautious)
+        assert(resumed:next_hand())
+        local records = resumed.game:records()
+        assert.is_true(#records > 0)
+        for _, saved in ipairs(records) do
+            assert.are.equal("You", format.seat_names(saved.roster, HERO, "You")[HERO])
+        end
+        local renamed = { { seat = HERO, name = "hero" }, { seat = 2, name = "Hugo Salas" } }
+        assert.are.same(format.seat_names({ { seat = HERO, name = "Vos" }, renamed[2] }, HERO, "You"),
+            format.seat_names(renamed, HERO, "You"))
     end)
 
     it("writes nothing on a flush when nothing changed", function()
