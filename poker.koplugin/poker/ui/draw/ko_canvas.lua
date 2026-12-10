@@ -1,6 +1,7 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
+local geometry = require("poker/ui/draw/geometry")
 local TextWidget = require("ui/widget/textwidget")
 
 local illustrations = require("poker/ui/draw/illustrations")
@@ -111,7 +112,7 @@ function Canvas:frame(box, thickness, radius, ink)
 end
 
 local function aligned_x(spec, width)
-    if spec.align == "center" then return spec.x + math.floor((spec.w - width) / 2) end
+    if spec.align == "center" then return spec.x + geometry.centered(spec.w, width) end
     if spec.align == "right" then return spec.x + spec.w - width end
     return spec.x
 end

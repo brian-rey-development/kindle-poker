@@ -1,4 +1,5 @@
 local buttons = require("poker/ui/draw/buttons")
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
@@ -23,7 +24,7 @@ function line.measure(_, l, block)
 end
 
 function line.paint(canvas, l, block, rect)
-    canvas:fill({ x = rect.x, y = rect.y + math.floor(l.px(metrics.LINE_GAP) / 2), w = rect.w,
+    canvas:fill({ x = rect.x, y = rect.y + geometry.half(l.px(metrics.LINE_GAP)), w = rect.w,
         h = math.max(l.px(block.thick or DEFAULT_THICKNESS), metrics.MIN_PX) }, ink.BLACK)
 end
 

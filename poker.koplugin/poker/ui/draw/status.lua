@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local typeset = require("poker/ui/draw/typeset")
 
@@ -31,7 +32,7 @@ function status.draw_prompt(canvas, l, prompt)
     local width = l.status.w - 2 * l.px(SIDE_PAD)
     local lines = typeset.wrap(canvas, prompt, l.text.m, true, width, PROMPT_LINES)
     local block = (#lines - 1) * l.px(PROMPT_LINE_HEIGHT)
-    local first = typeset.baseline_in(l.status, l.text.m) - math.floor(block / 2)
+    local first = typeset.baseline_in(l.status, l.text.m) - geometry.half(block)
     for index, line in ipairs(lines) do
         canvas:text(line, { x = l.status.x, w = l.status.w, align = "center",
             baseline = first + (index - 1) * l.px(PROMPT_LINE_HEIGHT), size = l.text.m, bold = true, ink = ink.BLACK })

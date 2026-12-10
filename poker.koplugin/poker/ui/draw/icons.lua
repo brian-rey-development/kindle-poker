@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
@@ -22,7 +23,7 @@ local ARROW_HEAD = 0.55
 local scaled = layout.scaled
 
 function icons.house(canvas, x, y, size, stroke, shade)
-    local half, roof = math.floor(size / 2), scaled(size, ROOF_HEIGHT)
+    local half, roof = geometry.half(size), scaled(size, ROOF_HEIGHT)
     for row = 0, roof - 1 do
         local reach = math.floor(row * half / roof)
         canvas:fill({ x = x + half - reach - 1, y = y + row, w = stroke, h = metrics.SCANLINE }, shade)
@@ -33,7 +34,7 @@ function icons.house(canvas, x, y, size, stroke, shade)
     canvas:fill({ x = x + size - inset - stroke, y = y + roof, w = stroke, h = wall_h }, shade)
     canvas:fill({ x = x + inset, y = y + size - stroke, w = size - 2 * inset, h = stroke }, shade)
     local door = scaled(size, DOOR_WIDTH)
-    canvas:frame({ x = x + half - math.floor(door / 2), y = y + scaled(size, DOOR_TOP), w = door,
+    canvas:frame({ x = x + half - geometry.half(door), y = y + scaled(size, DOOR_TOP), w = door,
         h = size - scaled(size, DOOR_TOP) }, stroke, 0, shade)
 end
 
@@ -50,8 +51,8 @@ local function arc_rows(canvas, cx, top, rx, ry, stroke, shade)
 end
 
 function icons.person(canvas, x, y, size, stroke, shade)
-    local cx, head = x + math.floor(size / 2), scaled(size, HEAD_SIZE)
-    canvas:frame({ x = cx - math.floor(head / 2), y = y, w = head, h = head }, stroke, math.floor(head / 2), shade)
+    local cx, head = x + geometry.half(size), scaled(size, HEAD_SIZE)
+    canvas:frame({ x = cx - geometry.half(head), y = y, w = head, h = head }, stroke, geometry.half(head), shade)
     local top, rx, ry = y + scaled(size, SHOULDER_TOP), scaled(size, SHOULDER_RADIUS_X), scaled(size, SHOULDER_RADIUS_Y)
     arc_rows(canvas, cx, top, rx, ry, stroke, shade)
     canvas:fill({ x = cx - rx, y = y + size - stroke, w = 2 * rx, h = stroke }, shade)
@@ -60,19 +61,19 @@ function icons.person(canvas, x, y, size, stroke, shade)
 end
 
 function icons.book(canvas, x, y, size, stroke, shade)
-    local half, gap = math.floor(size / 2), scaled(size, PAGE_GAP)
+    local half, gap = geometry.half(size), scaled(size, PAGE_GAP)
     local top, height = y + scaled(size, PAGE_TOP), scaled(size, PAGE_HEIGHT)
     canvas:frame({ x = x, y = top, w = half - gap, h = height }, stroke, 0, shade)
     canvas:frame({ x = x + half + gap, y = top, w = half - gap, h = height }, stroke, 0, shade)
-    canvas:fill({ x = x + half - math.floor(stroke / 2), y = top + stroke, w = stroke, h = height - stroke }, shade)
+    canvas:fill({ x = x + half - geometry.half(stroke), y = top + stroke, w = stroke, h = height - stroke }, shade)
 end
 
 function icons.dots(canvas, x, y, size, _, shade)
     local dot = math.max(scaled(size, DOT_SIZE), metrics.MIN_STROKE)
-    local step = math.floor((size - dot) / 2)
+    local step = geometry.centered(size, dot)
     for index = 0, DOT_COUNT - 1 do
-        canvas:round_fill({ x = x + index * step, y = y + math.floor((size - dot) / 2), w = dot, h = dot },
-            math.floor(dot / 2), shade)
+        canvas:round_fill({ x = x + index * step, y = y + geometry.centered(size, dot), w = dot, h = dot },
+            geometry.half(dot), shade)
     end
 end
 

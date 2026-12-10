@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local util = require("poker/core/util")
 
 local typeset = {}
@@ -11,7 +12,7 @@ function typeset.cap(size)
 end
 
 function typeset.baseline_in(box, size)
-    return box.y + math.floor((box.h + typeset.cap(size)) / 2)
+    return box.y + geometry.half(box.h + typeset.cap(size))
 end
 
 local function words_of(text)

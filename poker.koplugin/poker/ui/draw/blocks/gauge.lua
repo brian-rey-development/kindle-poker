@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local util = require("poker/ui/draw/blocks/util")
 local core_util = require("poker/core/util")
@@ -22,12 +23,12 @@ end
 
 local function paint_pill(canvas, l, rect, ratio)
     local border = l.px(PILL_BORDER)
-    util.bordered(canvas, rect, math.floor(rect.h / 2), border, ink.BLACK, ink.WHITE)
+    util.bordered(canvas, rect, geometry.half(rect.h), border, ink.BLACK, ink.WHITE)
     local inner = util.inset(rect, border)
     if ratio <= 0 then return end
     local fill = { x = inner.x, y = inner.y, w = math.max(math.floor(inner.w * share_of(ratio)), inner.h),
         h = inner.h }
-    canvas:round_fill(fill, math.floor(fill.h / 2), ink.BLACK)
+    canvas:round_fill(fill, geometry.half(fill.h), ink.BLACK)
 end
 
 local function paint_segments(canvas, l, rect, ratio)

@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local icons = require("poker/ui/draw/icons")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
@@ -64,7 +65,7 @@ end
 local function paint_icon_tab(canvas, l, item, cell)
     local size, stroke = l.px(ICON_SIZE), math.max(l.px(ICON_STROKE), metrics.MIN_STROKE)
     local top = cell.y + l.px(ICON_BAR_LINE) + l.px(ICON_GAP)
-    icons[item.icon](canvas, cell.x + math.floor((cell.w - size) / 2), top, size, stroke, ink.BLACK)
+    icons[item.icon](canvas, cell.x + geometry.centered(cell.w, size), top, size, stroke, ink.BLACK)
     local label_top = top + size + l.px(ICON_GAP)
     util.put(canvas, item.label, { x = cell.x, w = cell.w, align = "center", size = l.text.s,
         bold = item.selected, baseline = util.baseline(label_top, util.line_height(l.text.s), l.text.s) })

@@ -1,4 +1,5 @@
 local blocks_input = require("poker/ui/draw/blocks/input")
+local geometry = require("poker/ui/draw/geometry")
 local icons = require("poker/ui/draw/icons")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
@@ -22,7 +23,7 @@ local function paint_action(canvas, l, chrome)
     util.put(canvas, label, { x = right - arrow - gap - width, w = width, size = l.text.m, bold = true,
         baseline = util.baseline(rect.y, rect.h, l.text.m) })
     local stroke = math.max(metrics.MIN_STROKE, l.px(ARROW_STROKE))
-    icons.arrow_out(canvas, right - arrow, rect.y + math.floor((rect.h - arrow) / 2), arrow, stroke, ink.BLACK)
+    icons.arrow_out(canvas, right - arrow, rect.y + geometry.centered(rect.h, arrow), arrow, stroke, ink.BLACK)
 end
 
 local function paint_title(canvas, l, chrome)

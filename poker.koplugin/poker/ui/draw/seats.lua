@@ -1,5 +1,6 @@
 local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
@@ -50,7 +51,7 @@ local function draw_marker(canvas, l, x, cy)
     for row = 0, size - 1 do
         local offset = math.abs(row - (size - 1) / 2) / (size / 2)
         local width = math.max(metrics.MIN_PX, math.floor(depth * (1 - offset)))
-        canvas:fill({ x = x, y = cy - math.floor(size / 2) + row, w = width, h = metrics.SCANLINE }, ink.WHITE)
+        canvas:fill({ x = x, y = cy - geometry.half(size) + row, w = width, h = metrics.SCANLINE }, ink.WHITE)
     end
     return size
 end
@@ -63,7 +64,7 @@ end
 
 local function draw_badge(canvas, l, band, x, model)
     local _, height = badges.size(canvas, l, model.position)
-    local used = badges.draw(canvas, l, x, band.y + math.floor((band.h - height) / 2), model.position,
+    local used = badges.draw(canvas, l, x, band.y + geometry.centered(band.h, height), model.position,
         STYLES[model.state].badge)
     return x + used + l.px(GAP)
 end
@@ -78,14 +79,14 @@ local function header_text(canvas, l, box, model, look, header_h, shown)
     canvas:text(model.name, { x = x, w = right - x, align = "left", baseline = typeset.baseline_in(band, size),
         size = size, bold = true, ink = STYLES[model.state].text })
     if turn then
-        draw_marker(canvas, l, box.x + box.w - l.px(PAD) - l.px(MARKER_SIZE), band.y + math.floor(band.h / 2))
+        draw_marker(canvas, l, box.x + box.w - l.px(PAD) - l.px(MARKER_SIZE), band.y + geometry.half(band.h))
     end
 end
 
 local function draw_state_chip(canvas, l, box, body, model)
     local width, height = badges.size(canvas, l, model.state_text)
     local x = box.x + box.w - l.px(PAD) - width
-    badges.draw(canvas, l, x, body.y + math.floor((body.h - height) / 2), model.state_text,
+    badges.draw(canvas, l, x, body.y + geometry.centered(body.h, height), model.state_text,
         STYLES[model.state].chip)
     return width + l.px(GAP)
 end
@@ -120,7 +121,7 @@ end
 local function chip_x(rect, width, toward)
     if toward == "right" then return rect.x + rect.w - width end
     if toward == "left" then return rect.x end
-    return rect.x + math.floor((rect.w - width) / 2)
+    return rect.x + geometry.centered(rect.w, width)
 end
 
 function seats.bet_chip(canvas, l, rect, toward, bet)

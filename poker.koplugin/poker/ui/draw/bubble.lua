@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
 local metrics = require("poker/ui/draw/metrics")
@@ -57,7 +58,7 @@ end
 
 local function anchor_of(l, request, model)
     if request.kind == "all" then
-        local center = l.help.x + math.floor(l.help.w / 2)
+        local center = l.help.x + geometry.half(l.help.w)
         return { x = center, y = l.header.h }, true
     end
     local box, badge, label
@@ -68,7 +69,7 @@ local function anchor_of(l, request, model)
         box, badge, label = parts.box, parts.badge, model.seats[request.index].position
     end
     local below = box.y + box.h / 2 < l.height * LOWER_HALF
-    local x = badge.x + math.floor(badge.w / 2)
+    local x = badge.x + geometry.half(badge.w)
     return { x = x, y = below and box.y + box.h or box.y, label = label }, below
 end
 

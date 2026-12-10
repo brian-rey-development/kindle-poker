@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
@@ -17,7 +18,7 @@ function util.line_height(size)
 end
 
 function util.baseline(top, line_h, size)
-    return top + math.floor((line_h + typeset.cap(size)) / 2)
+    return top + geometry.half(line_h + typeset.cap(size))
 end
 
 function util.put(canvas, text, spec)

@@ -1,5 +1,6 @@
 local badges = require("poker/ui/draw/badges")
 local cards = require("poker/ui/draw/cards")
+local geometry = require("poker/ui/draw/geometry")
 local glyphs = require("poker/ui/draw/glyphs")
 local ink = require("poker/ui/draw/ink")
 local util = require("poker/ui/draw/blocks/util")
@@ -27,7 +28,7 @@ local VARIANTS = {
 
 local function chevron_room(l, variant)
     if not variant.chevron then return 0 end
-    return math.floor(l.px(CHEVRON_SIZE) / 2) + l.px(CHEVRON_STROKE) + l.px(CHEVRON_GAP)
+    return geometry.half(l.px(CHEVRON_SIZE)) + l.px(CHEVRON_STROKE) + l.px(CHEVRON_GAP)
 end
 
 local function card_count(block)
@@ -97,12 +98,12 @@ local function paint_thumb(canvas, l, block, rect)
     if not id then return end
     local size = l.px(THUMB_SIZE)
     util.framed_image(canvas, l, "portrait", id,
-        { x = rect.x, y = rect.y + math.floor((rect.h - size) / 2), w = size, h = size })
+        { x = rect.x, y = rect.y + geometry.centered(rect.h, size), w = size, h = size })
 end
 
 local function paint_cards(canvas, l, block, rect)
     local m = l.cards.mini
-    local y = rect.y + math.floor((rect.h - m.h) / 2)
+    local y = rect.y + geometry.centered(rect.h, m.h)
     local boxes = {}
     for index = 1, #block.cards do
         boxes[index] = { x = rect.x + (index - 1) * (m.w + l.px(CARD_GAP)), y = y, w = m.w, h = m.h }
@@ -119,7 +120,7 @@ local function paint_head(canvas, l, block, body, prep, variant)
     local shade, top = block.dim and "mid" or "black", body.top
     if block.badge then
         local _, badge_h = badges.size(canvas, l, block.badge)
-        badges.draw(canvas, l, body.x, top + math.floor((prep.title_h - badge_h) / 2), block.badge, "solid")
+        badges.draw(canvas, l, body.x, top + geometry.centered(prep.title_h, badge_h), block.badge, "solid")
     end
     util.paint_lines(canvas, prep.title, { x = body.x + badge_room(canvas, l, block), y = top, w = prep.title_room },
         { line_h = prep.title_h, size = l.text.m, bold = not block.dim, ink = shade })
@@ -132,12 +133,12 @@ end
 
 local function paint_chevron(canvas, l, block, rect)
     local size, stroke = l.px(CHEVRON_SIZE), l.px(CHEVRON_STROKE)
-    glyphs.chevron(canvas, rect.x + rect.w - math.floor(size / 2) - stroke, rect.y + math.floor((rect.h - size) / 2),
+    glyphs.chevron(canvas, rect.x + rect.w - geometry.half(size) - stroke, rect.y + geometry.centered(rect.h, size),
         size, block.dim and ink.MID or ink.BLACK, stroke)
 end
 
 local function paint(canvas, l, block, rect, prep, variant)
-    local top = rect.y + math.floor((rect.h - prep.content) / 2)
+    local top = rect.y + geometry.centered(rect.h, prep.content)
     local body = { x = rect.x + prep.lead, w = rect.w - prep.lead, top = top }
     paint_lead(canvas, l, block, rect)
     paint_head(canvas, l, block, body, prep, variant)

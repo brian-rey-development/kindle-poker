@@ -1,4 +1,5 @@
 local cards = require("poker/ui/draw/cards")
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
@@ -31,7 +32,7 @@ local function strip_boxes(l, block, rect)
     local count = block.slots or #block.cards
     local gap = l.px(STRIP_GAP)
     local total = count * m.w + (count - 1) * gap
-    local x = block.align == "left" and rect.x or rect.x + math.floor((rect.w - total) / 2)
+    local x = block.align == "left" and rect.x or rect.x + geometry.centered(rect.w, total)
     local out = {}
     for index = 1, count do out[index] = { x = x + (index - 1) * (m.w + gap), y = rect.y, w = m.w, h = m.h } end
     return out
@@ -92,7 +93,7 @@ end
 local function paint_label(canvas, l, text, y, plot, room)
     if not text then return end
     local line_h = util.line_height(l.text.s)
-    local top = core_util.clamp(y - math.floor(line_h / 2), plot.y, plot.y + plot.h - line_h)
+    local top = core_util.clamp(y - geometry.half(line_h), plot.y, plot.y + plot.h - line_h)
     util.put(canvas, text, { x = plot.x + plot.w - room + l.px(metrics.LABEL_GAP), w = room - l.px(metrics.LABEL_GAP),
         align = "right", size = l.text.s, bold = true, baseline = util.baseline(top, line_h, l.text.s) })
 end
@@ -110,7 +111,7 @@ local function paint_curve(canvas, series, area, scale)
 end
 
 local function paint_extremes(canvas, l, block, plot, room, scale)
-    local half = math.floor(scale.thick / 2)
+    local half = geometry.half(scale.thick)
     local top_y = scale.y_of(extreme_of(block.series, function(a, b) return a > b end)) + half
     local bottom_y = scale.y_of(extreme_of(block.series, function(a, b) return a < b end)) + half
     paint_label(canvas, l, block.max_text, top_y, plot, room)
@@ -132,7 +133,7 @@ local function paint_series(canvas, l, block, plot)
     local area = { x = plot.x, y = plot.y, w = plot.w - room, h = plot.h }
     local scale = scale_of(l, block.series, area)
     local zero_h = math.max(metrics.MIN_STROKE, l.px(ZERO_LINE))
-    canvas:fill({ x = area.x, y = scale.y_of(0) + math.floor(scale.thick / 2) - 1, w = area.w, h = zero_h }, ink.MID)
+    canvas:fill({ x = area.x, y = scale.y_of(0) + geometry.half(scale.thick) - 1, w = area.w, h = zero_h }, ink.MID)
     paint_curve(canvas, block.series, area, scale)
     paint_extremes(canvas, l, block, plot, room, scale)
 end
@@ -143,7 +144,7 @@ function chart.paint(canvas, l, block, rect)
     if #block.series < 2 then
         local line_h = util.line_height(l.text.m)
         local lines = util.wrap(canvas, block.empty_text, l.text.m, false, plot.w, EMPTY_LINES)
-        util.paint_lines(canvas, lines, { x = plot.x, y = plot.y + math.floor((plot.h - #lines * line_h) / 2),
+        util.paint_lines(canvas, lines, { x = plot.x, y = plot.y + geometry.centered(plot.h, #lines * line_h),
             w = plot.w }, { line_h = line_h, size = l.text.m, ink = "mid", align = "center" })
         return
     end

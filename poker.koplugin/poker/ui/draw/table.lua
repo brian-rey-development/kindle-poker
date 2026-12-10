@@ -1,6 +1,7 @@
 local bubble = require("poker/ui/draw/bubble")
 local buttons = require("poker/ui/draw/buttons")
 local cards = require("poker/ui/draw/cards")
+local geometry = require("poker/ui/draw/geometry")
 local hero = require("poker/ui/draw/hero")
 local ink = require("poker/ui/draw/ink")
 local metrics = require("poker/ui/draw/metrics")
@@ -38,9 +39,9 @@ local HELP_FRAME = 2
 
 local function draw_help(canvas, l, control)
     local size = l.px(HELP_CIRCLE)
-    local box = { x = control.rect.x + math.floor((control.rect.w - size) / 2),
-        y = l.header.y + math.floor((l.header.h - size) / 2), w = size, h = size }
-    canvas:frame(box, l.px(HELP_FRAME), math.floor(size / 2), ink.DARK)
+    local box = { x = control.rect.x + geometry.centered(control.rect.w, size),
+        y = l.header.y + geometry.centered(l.header.h, size), w = size, h = size }
+    canvas:frame(box, l.px(HELP_FRAME), geometry.half(size), ink.DARK)
     canvas:text(control.label, { x = box.x, w = size, align = "center",
         baseline = typeset.baseline_in(box, l.text.m), size = l.text.m, bold = true, ink = ink.BLACK })
 end
