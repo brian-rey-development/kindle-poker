@@ -11,13 +11,13 @@ return {
 
     ["ex.deck.higher.ask"] = "¿Cuál de las dos cartas es más alta?",
     ["ex.deck.higher.explain"] = "{high} le gana a {low}. Los valores van del 2 al 10, luego J, Q, K y A.",
-    ["ex.deck.highest.ask"] = "¿Cuál de las cinco cartas de la mesa es la más alta?",
-    ["ex.deck.highest.explain"] = "{high} es la carta más alta de la mesa.",
+    ["ex.deck.highest.ask"] = "Toca la carta más alta de la mesa.",
+    ["ex.deck.highest.explain"] = "{cards} es la carta más alta de la mesa.",
     ["ex.deck.suit.clubs"] = "Toca las tres cartas de tréboles.",
     ["ex.deck.suit.diamonds"] = "Toca las tres cartas de diamantes.",
     ["ex.deck.suit.hearts"] = "Toca las tres cartas de corazones.",
     ["ex.deck.suit.spades"] = "Toca las tres cartas de picas.",
-    ["ex.deck.suit.explain"] = "Estas tres cartas son del mismo palo. Sus valores son {cards}.",
+    ["ex.deck.suit.explain"] = "Las tres cartas muestran el mismo símbolo, así que son del mismo palo.",
     ["ex.deck.value.ask"] = "Toca las dos cartas del mismo valor. Juntas forman un par.",
     ["ex.deck.value.explain"] = "{cards} forman un par. Las dos cartas tienen el mismo valor.",
     ["ex.deck.run.ask"] = "Toca las cinco cartas con valores seguidos. Juntas forman una escalera.",
@@ -35,9 +35,9 @@ return {
     ["ex.ranking.next.full_house"] = "¿Qué mano está justo por encima de un full?",
     ["ex.ranking.next.quads"] = "¿Qué mano está justo por encima de un póker?",
     ["ex.ranking.explain.high_card"] =
-        "En carta alta, los valores son distintos y no hay escalera ni color. Un as, un rey, un nueve, un "
-        .. "seis y un tres de distintos palos dan as alto. Es la mano más débil y está justo por debajo del "
-        .. "par.",
+        "En carta alta, los cinco valores son distintos, no van seguidos y las cartas no son todas del "
+        .. "mismo palo. Aquí tienes un as, un rey, un nueve, un seis y un tres. Tu carta más alta es un as. "
+        .. "Carta alta está justo por debajo del par.",
     ["ex.ranking.explain.pair"] =
         "Un par son dos cartas del mismo valor, como dos sietes. Está justo por encima de carta alta y "
         .. "justo por debajo del doble par.",
@@ -48,8 +48,8 @@ return {
         "Un trío son tres cartas del mismo valor, como tres nueves. Está justo por encima del doble par y "
         .. "justo por debajo de la escalera.",
     ["ex.ranking.explain.straight"] =
-        "Una escalera tiene cinco valores seguidos, como del cinco al nueve en distintos palos. Está "
-        .. "justo por encima del trío y justo por debajo del color.",
+        "Una escalera tiene cinco valores seguidos, como del cinco al nueve aquí. Las cartas no son todas "
+        .. "del mismo palo. La escalera está justo por encima del trío y justo por debajo del color.",
     ["ex.ranking.explain.flush"] =
         "Un color tiene cinco cartas del mismo palo, como el as, el rey, el nueve, el seis y el tres de "
         .. "corazones. Está justo por encima de la escalera y justo por debajo del full.",
@@ -65,27 +65,28 @@ return {
 
     ["ex.first_hand.preflop.ask"] = "Todos antes de ti se retiraron. Estas son tus dos cartas. ¿Qué haces?",
     ["ex.first_hand.preflop.explain.a"] =
-        "Tienes dos cartas altas. Cualquiera puede formar un par alto con una carta de la mesa. Subes a "
-        .. "30 y la ciega grande paga.",
+        "Tienes dos cartas altas. Cualquiera de tus dos cartas puede formar un par alto con una carta de "
+        .. "la mesa. Subes a 30 y la ciega grande paga.",
     ["ex.first_hand.preflop.explain.b"] = "Ya tienes un par alto, dos damas. Subes a 30 y la ciega grande paga.",
     ["ex.first_hand.preflop.explain.c"] =
-        "Tienes dos cartas altas del mismo palo. Cualquiera puede formar un par alto con una carta de la "
-        .. "mesa. Subes a 30 y la ciega grande paga.",
+        "Tienes dos cartas altas del mismo palo. Cualquiera de tus dos cartas puede formar un par alto "
+        .. "con una carta de la mesa. Subes a 30 y la ciega grande paga.",
     ["ex.first_hand.flop.ask"] =
         "Ya salieron las tres cartas del flop. Tu rival pasa, es decir, cede el turno sin apostar. ¿Qué "
         .. "haces?",
     ["ex.first_hand.flop.explain.a"] =
-        "Tu as y el as de la mesa forman un par. Apuestas porque un par más bajo puede pagar. Puedes "
-        .. "pasar sin poner fichas, así que retirarte es regalar la mano.",
+        "Tu as y el as de la mesa forman un par. Apuestas porque un par más bajo puede pagar. También "
+        .. "puedes pasar y seguir en la mano sin poner fichas, así que no hace falta retirarte.",
     ["ex.first_hand.flop.explain.b"] =
         "Tienes un par de damas. Apuestas porque tu par supera a cualquier par que tu rival pueda formar "
-        .. "con una carta de la mesa. Puedes pasar sin poner fichas, así que retirarte es regalar la mano.",
+        .. "con una carta de la mesa. También puedes pasar y seguir en la mano sin poner fichas, así que no "
+        .. "hace falta retirarte.",
     ["ex.first_hand.flop.explain.c"] =
-        "Tu rey y el rey de la mesa forman un par. Apuestas porque un par más bajo puede pagar. Puedes "
-        .. "pasar sin poner fichas, así que retirarte es regalar la mano.",
+        "Tu rey y el rey de la mesa forman un par. Apuestas porque un par más bajo puede pagar. También "
+        .. "puedes pasar y seguir en la mano sin poner fichas, así que no hace falta retirarte.",
     ["ex.first_hand.turn.ask.a"] = "Apostaste y tu rival pagó. Sale la cuarta carta y ambos pasan. ¿Qué sigue?",
     ["ex.first_hand.turn.ask.b"] = "Si apuestas ahora y tu rival se retira, ¿qué pasa?",
-    ["ex.first_hand.turn.ask.c"] = "Tu rival apuesta 50. ¿Cuántas fichas pones para pagar?",
+    ["ex.first_hand.turn.ask.c"] = "Ahora tu rival apuesta. ¿Cuántas fichas tienes que poner para pagar?",
     ["ex.first_hand.turn.river"] = "Sale la última carta",
     ["ex.first_hand.turn.win"] = "Ganas el pozo ahora",
     ["ex.first_hand.turn.lose"] = "Pierdes el pozo",

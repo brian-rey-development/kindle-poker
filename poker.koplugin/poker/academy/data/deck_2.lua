@@ -5,28 +5,11 @@ return {
         scene = { board = "9s 4c Th Js 7d" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "7d" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "b",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "9s" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Th" } } },
-                        mistake = "concept",
-                    },
-                    { id = "d", label = { key = "ex.kickers.card", params = { card = { cards = "Js" } } } },
-                },
-                answer = "d",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Js" } } },
+                accept = { "Js" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Js" } } },
             },
         },
     },
@@ -35,28 +18,11 @@ return {
         scene = { board = "Ts 7h Kc 4h 6d" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "6d" } } },
-                        mistake = "concept",
-                    },
-                    { id = "b", label = { key = "ex.kickers.card", params = { card = { cards = "Kc" } } } },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "7h" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Ts" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "b",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Kc" } } },
+                accept = { "Kc" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Kc" } } },
             },
         },
     },
@@ -65,28 +31,11 @@ return {
         scene = { board = "2h 4s 6c Js As" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Js" } } },
-                        mistake = "concept",
-                    },
-                    { id = "b", label = { key = "ex.kickers.card", params = { card = { cards = "As" } } } },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "6c" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "4s" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "b",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "As" } } },
+                accept = { "As" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "As" } } },
             },
         },
     },
@@ -95,28 +44,11 @@ return {
         scene = { board = "Kd 4c 2c 6c 8d" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "8d" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "b",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "6c" } } },
-                        mistake = "concept",
-                    },
-                    { id = "c", label = { key = "ex.kickers.card", params = { card = { cards = "Kd" } } } },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "4c" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "c",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Kd" } } },
+                accept = { "Kd" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Kd" } } },
             },
         },
     },
@@ -125,28 +57,11 @@ return {
         scene = { board = "Ad 5c Tc 2s 6h" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Tc" } } },
-                        mistake = "concept",
-                    },
-                    { id = "b", label = { key = "ex.kickers.card", params = { card = { cards = "Ad" } } } },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "5c" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "6h" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "b",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Ad" } } },
+                accept = { "Ad" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Ad" } } },
             },
         },
     },
@@ -155,28 +70,11 @@ return {
         scene = { board = "Jh 9d Ac Qc 2c" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Jh" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "b",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Qc" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "9d" } } },
-                        mistake = "concept",
-                    },
-                    { id = "d", label = { key = "ex.kickers.card", params = { card = { cards = "Ac" } } } },
-                },
-                answer = "d",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Ac" } } },
+                accept = { "Ac" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Ac" } } },
             },
         },
     },
@@ -185,28 +83,11 @@ return {
         scene = { board = "9c Ah Kc 2h 7d" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "9c" } } },
-                        mistake = "concept",
-                    },
-                    { id = "b", label = { key = "ex.kickers.card", params = { card = { cards = "Ah" } } } },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Kc" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "7d" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "b",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Ah" } } },
+                accept = { "Ah" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Ah" } } },
             },
         },
     },
@@ -215,28 +96,11 @@ return {
         scene = { board = "9c 8s Ac Th 6c" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "8s" } } },
-                        mistake = "concept",
-                    },
-                    { id = "b", label = { key = "ex.kickers.card", params = { card = { cards = "Ac" } } } },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "9c" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "Th" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "b",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Ac" } } },
+                accept = { "Ac" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Ac" } } },
             },
         },
     },
@@ -245,28 +109,11 @@ return {
         scene = { board = "9c 7h Qs 8d 2c" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    {
-                        id = "a",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "9c" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "b",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "7h" } } },
-                        mistake = "concept",
-                    },
-                    { id = "c", label = { key = "ex.kickers.card", params = { card = { cards = "Qs" } } } },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "8d" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "c",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Qs" } } },
+                accept = { "Qs" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Qs" } } },
             },
         },
     },
@@ -275,28 +122,11 @@ return {
         scene = { board = "4h 5c 8h 3d Qc" },
         steps = {
             {
-                kind = "choice",
+                kind = "cards",
+                pick = 1,
                 ask = { key = "ex.deck.highest.ask" },
-                options = {
-                    { id = "a", label = { key = "ex.kickers.card", params = { card = { cards = "Qc" } } } },
-                    {
-                        id = "b",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "4h" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "c",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "5c" } } },
-                        mistake = "concept",
-                    },
-                    {
-                        id = "d",
-                        label = { key = "ex.kickers.card", params = { card = { cards = "8h" } } },
-                        mistake = "concept",
-                    },
-                },
-                answer = "a",
-                explain = { key = "ex.deck.highest.explain", params = { high = { cards = "Qc" } } },
+                accept = { "Qc" },
+                explain = { key = "ex.deck.highest.explain", params = { cards = { cards = "Qc" } } },
             },
         },
     },
