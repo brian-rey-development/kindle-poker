@@ -19,6 +19,7 @@ local table_run = {}
 
 local HERO = session.HUMAN_SEAT
 local FOLD = { type = "fold" }
+local UNSYNCED = { sync = false }
 local MAX_PLAY_OUT_STEPS = 200
 local DEFAULT_BUDGETS = { bot_ms = ai_budget.THINK_MS, advise_ms = 150, review_ms = 100 }
 
@@ -67,17 +68,17 @@ function Run:entry()
     }
 end
 
-function Run:save(career_state)
-    local ok, err = self.game:commit(career_state, self:entry())
+function Run:save(career_state, options)
+    local ok, err = self.game:commit(career_state, self:entry(), options)
     if ok then self.unsaved = false end
     return ok, err
 end
 
-function Run:flush()
+function Run:flush(options)
     if not self.unsaved then
         return true
     end
-    return self:save()
+    return self:save(nil, options)
 end
 
 function Run:is_over()
@@ -199,9 +200,8 @@ function Run:settle()
     return self:save(updated)
 end
 
--- A move is only marked here, so the screen can show it first. `flush` writes a hero action before any bot
--- answers, so a kill cannot let the player redo it. Bot moves wait for that write or for the Kindle to sleep,
--- because their time budget means a replay can differ from what the player saw.
+-- A bot move is only marked here and waits for the next hero action or for the Kindle to sleep, because the
+-- time budget of a bot means a replay can differ from what the player saw.
 -- A failed save returns nil and the error, with the events third because the table has already moved.
 function Run:step(next_session, events)
     self.session = next_session
@@ -217,12 +217,22 @@ function Run:step(next_session, events)
     return events
 end
 
+-- The hero action is written at once, before the screen shows what follows, so a kill cannot let the player
+-- decide again. It skips the fsync: a killed process keeps the write and only a power cut can lose it.
 function Run:human_act(action)
     local next_session, events = driver.human_act(self.session, action)
     if not next_session then
         return nil, events
     end
-    return self:step(next_session, events)
+    local stepped, err = self:step(next_session, events)
+    if not stepped then
+        return nil, err, events
+    end
+    local saved, save_err = self:flush(UNSYNCED)
+    if not saved then
+        return nil, save_err, events
+    end
+    return stepped
 end
 
 function Run:advance()

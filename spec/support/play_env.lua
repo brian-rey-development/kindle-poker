@@ -119,7 +119,8 @@ function play_env.play_hand(run, policy)
     local guard = MAX_HANDS_GUARD
     while not run:hand_finished() and guard > 0 do
         guard = guard - 1
-        assert(run:human_act(policy.choose(run:legal())))
+        local events, err, moved = run:human_act(policy.choose(run:legal()))
+        assert(events or moved, err and err.code)
         run:advance()
     end
     assert(run:hand_finished(), "the hand did not end")

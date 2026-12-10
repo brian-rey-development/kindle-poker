@@ -17,9 +17,17 @@ local function call_or_check(run)
 end
 
 describe("a save that fails during a hand", function()
-    it("is returned by the advance that has to write the hero action", function()
+    it("is returned by the hero action that has to write it, with the events the table already made", function()
         local backend, run = seated()
-        assert(run:human_act(call_or_check(run)))
+        backend.failing = true
+        local events, err, moved = run:human_act(call_or_check(run))
+        assert.is_nil(events)
+        assert.are.equal("write_failed", err.code)
+        assert.is_table(moved)
+    end)
+
+    it("is returned by the advance that has to write the bot moves", function()
+        local backend, run = seated()
         backend.failing = true
         local events, err, moved = run:advance()
         assert.is_nil(events)
@@ -50,8 +58,7 @@ describe("a save that fails during a hand", function()
     it("still gives the table screen a frame to paint", function()
         local backend, run = seated()
         local source = live_source.new(run, function() return false end)
-        assert(source:human_act(call_or_check(run)))
         backend.failing = true
-        assert.is_table(source:advance().state)
+        assert.is_table(source:human_act(call_or_check(run)).state)
     end)
 end)

@@ -81,39 +81,45 @@ describe("resuming a table", function()
         assert.are.equal(g:career().seated.chips, info.chips)
     end)
 
-    it("writes a hero action before the bots answer and when a hand ends, never for a bot action", function()
+    it("writes a hero action at once without fsync, a finished hand with fsync, and no bot action", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.policy(3, "mixed")
         run:advance()
         while not run:hand_finished() do
-            local before = backend.saves
+            local before, synced = backend.saves, backend.synced
             assert(run:human_act(policy.choose(run:legal())))
+            assert.are.equal(before + 1, backend.saves)
             if run:hand_finished() then
-                assert.are.equal(before + 1, backend.saves)
+                assert.are.equal(synced + 1, backend.synced)
             else
-                assert.are.equal(before, backend.saves)
+                assert.are.equal(synced, backend.synced)
                 run:advance()
                 assert.are.equal(before + (run:hand_finished() and 2 or 1), backend.saves)
             end
         end
     end)
 
-    it("saves the hero action before any bot answers it", function()
+    it("keeps the hero action when the process dies before anything else is written", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         run:advance()
         assert(run:human_act({ type = "all_in" }))
-        local actions_at_shove, first_write = #run.hand.log, nil
-        local save = backend.save
-        backend.save = function(name, data)
-            local ok = save(name, data)
-            first_write = first_write or memory_storage.copy_of(backend)
-            return ok
-        end
-        run:advance()
-        local resumed = assert(play_env.new_game(first_write):resume())
+        local actions_at_shove = #run.hand.log
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.is_false(resumed:hero_turn())
         assert.are.equal(actions_at_shove, #resumed.hand.log)
+        assert.are.equal(0, resumed.hand.players[HERO].stack)
+    end)
+
+    it("keeps a hero action that closes a street, so the next card cannot change the decision", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local policy = play_env.policy(12, "mixed")
+        play_until_decision(run, policy, 6)
+        assert(run:human_act({ type = run:legal().check and "check" or "call" }))
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.are.same(run.hand.log, resumed.hand.log)
     end)
 
     it("stores the hero under a neutral marker and still reads a table saved under the old name Vos", function()

@@ -22,9 +22,9 @@ local Game = {}
 Game.__index = Game
 
 -- Memory moves first and stays put when the file does not follow, so a play session can go on and warn.
-local function write(self, changes)
+local function write(self, changes, options)
     self.doc = util.update(self.doc, changes)
-    local saved, err = self.store:save_career(self.doc)
+    local saved, err = self.store:save_career(self.doc, options)
     self.save_error = not saved and err or nil
     if not saved then
         return nil, err
@@ -85,8 +85,8 @@ function Game:recovered_from_damage()
     return self.damaged
 end
 
-function Game:commit(career_state, entry)
-    return write(self, { career = career_state or self.doc.career, table = entry })
+function Game:commit(career_state, entry, options)
+    return write(self, { career = career_state or self.doc.career, table = entry }, options)
 end
 
 function Game:career()

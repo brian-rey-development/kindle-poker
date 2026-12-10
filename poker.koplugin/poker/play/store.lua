@@ -143,8 +143,8 @@ function store.guarded_save(backend, name, doc, options)
     return saved, err
 end
 
-local function write(self, name, doc)
-    return store.guarded_save(self.backend, name, stamped(name, doc))
+local function write(self, name, doc, options)
+    return store.guarded_save(self.backend, name, stamped(name, doc), options)
 end
 
 local function file_exists(backend, name)
@@ -166,8 +166,8 @@ function Store:load_career()
     return nil, damaged
 end
 
-function Store:save_career(doc)
-    return write(self, CAREER, doc)
+function Store:save_career(doc, options)
+    return write(self, CAREER, doc, options)
 end
 
 function Store:load_hall()

@@ -135,13 +135,13 @@ describe("the plugin on KOReader's screens", function()
         flaky = true
         assert.is_not_nil(press_any(window, PASSIVE))
         ko.driver.tap(window, "accept")
-        local shown = #ko.messages
+        local shown, saved_with_hero_action = #ko.messages, backend.files.career
         local writes = career_writes_during(ko.driver.run_tasks)
         flaky = false
         assert.is_true(#ko.messages > shown)
         assert.is_truthy(ko.messages[#ko.messages]:find("Algo salió mal", 1, true))
-        assert.are.equal(1, #writes)
-        assert.are.equal(writes[1], backend.files.career)
+        assert.are.equal(0, #writes)
+        assert.are.equal(saved_with_hero_action, backend.files.career)
         assert.are.equal(window, ko.driver.top())
         play_turns(6)
         assert.are.equal(owned, worth(app.game))
@@ -283,17 +283,59 @@ describe("the plugin on KOReader's screens", function()
         assert.is_nil(window.bubble)
     end)
 
-    it("saves a hero action that is still unwritten when the Kindle goes to sleep", function()
+    local function hero_turn_table()
         local _, storage, window = coached_table()
         local guard = 30
         while not window.model.hero.to_act and guard > 0 do
             guard = guard - 1
             table.remove(ko.tasks, 1)()
         end
+        assert.is_true(window.model.hero.to_act)
+        return storage, window
+    end
+
+    local function assert_folded_after_kill(storage)
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(storage)):resume())
+        assert.is_false(resumed:hero_turn())
+        local folds = 0
+        for _, event in ipairs(resumed.hand.log) do
+            if event.type == "acted" and event.seat == 1 and event.action == "fold" then folds = folds + 1 end
+        end
+        assert.are.equal(1, folds)
+    end
+
+    it("writes a hero action as soon as it is made, so a kill before any queued task cannot undo it", function()
+        local storage, window = hero_turn_table()
         local saves = storage.saves
         window.on_submit({ type = "fold" })
-        window:onSuspend()
         assert.are.equal(saves + 1, storage.saves)
+        assert_folded_after_kill(storage)
+    end)
+
+    it("keeps a hero action when the table closes before the queued tasks run", function()
+        local storage, window = hero_turn_table()
+        window.on_submit({ type = "fold" })
+        window:onClose()
+        assert_folded_after_kill(storage)
+    end)
+
+    it("keeps a hero action when painting it throws", function()
+        local storage, window = hero_turn_table()
+        local show = window.show_model
+        window.show_model = function()
+            window.show_model = show
+            error("paint broke")
+        end
+        window.on_submit({ type = "fold" })
+        assert_folded_after_kill(storage)
+    end)
+
+    it("writes nothing more when the Kindle goes to sleep after a hero action", function()
+        local storage, window = hero_turn_table()
+        window.on_submit({ type = "fold" })
+        local saves = storage.saves
+        window:onSuspend()
+        assert.are.equal(saves, storage.saves)
     end)
 
     it("writes nothing when the Kindle goes to sleep and nothing changed", function()
