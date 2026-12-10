@@ -97,10 +97,8 @@ local SESSION_LIMIT = 300
 -- Records come newest first. A session saved without its run id falls back to the newest record's run, and
 -- hands saved without any run to the count the session reports.
 local function session_hands(game, last)
-    local records, out = game:records(), {}
-    local run_id = last.run_id or (records[1] and records[1].run_id)
+    local records, out = game:session_records(last.run_id), {}
     for index = 1, math.min(#records, last.hands, SESSION_LIMIT) do
-        if run_id and records[index].run_id ~= run_id then break end
         table.insert(out, 1, summary_of(records[index]))
     end
     return out
