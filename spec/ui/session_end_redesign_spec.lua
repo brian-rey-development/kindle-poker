@@ -1,6 +1,12 @@
 local demo_gateway = require("support/demo/gateway")
+local ladder = require("support/ladder")
+local play_env = require("support/play_env")
+local random_play = require("support/random_play")
 local session_end = require("poker/ui/models/session_end")
+local ui_env = require("support/ui_env")
 local translator = require("support/demo/translator")
+
+random_play.install_evaluator()
 
 local t = translator.new("es")
 local gateway = demo_gateway.new()
@@ -56,6 +62,7 @@ describe("session end redesign", function()
         local page = page_of(data_of(10500, { hand(7, 300, "pair"), hand(8, -900), hand(9, 1100, "flush") }))
         local rows = of_kind(page, "chevron_row")
         assert.are.equal("Mejor mano", rows[1].title)
+        assert.are.same(CARDS, rows[1].cards)
         assert.are.same({ to = "hand", args = { id = 9 } }, rows[1].go)
         assert.are.equal("+USD 11,00", rows[1].value)
         assert.are.equal("Mano más cara", rows[2].title)
@@ -77,11 +84,10 @@ describe("session end redesign", function()
 
     it("offers a review of the session hands and a way home", function()
         local page = page_of(data_of(14520, { hand(1, 100) }))
-        local button = of_kind(page, "button")[1]
-        assert.are.equal("Revisar manos de la sesión", button.label)
-        assert.are.same({ to = "history" }, button.go)
-        assert.are.equal("Volver al inicio", page.footer[1].label)
-        assert.are.same({ reset = "home" }, page.footer[1].go)
+        assert.are.equal("Revisar manos de la sesión", page.footer[1].label)
+        assert.are.same({ to = "history" }, page.footer[1].go)
+        assert.are.equal("Volver al inicio", page.footer[2].label)
+        assert.are.same({ reset = "home" }, page.footer[2].go)
     end)
 
     it("still renders when the hands of the session are not available", function()
@@ -90,7 +96,7 @@ describe("session end redesign", function()
         local page = page_of(data)
         assert.are.equal(0, #of_kind(page, "chart"))
         assert.are.equal(0, #of_kind(page, "chevron_row"))
-        assert.are.equal(0, #of_kind(page, "button"))
+        assert.are.equal(1, #page.footer)
         assert.are.equal("Ganaste USD 45,20 en The Westbury Arms", of_kind(page, "heading")[1].text)
     end)
 
@@ -100,5 +106,46 @@ describe("session end redesign", function()
         data.bought_in, data.players, data.placement = data.venue.buy_in.min, 36, 4
         assert.are.equal("Terminaste N.º 4 de 36 en " .. data.venue.name, of_kind(page_of(data), "heading")[1].text)
         assert.is_truthy(facts_of(page_of(data))["Entrada y premio"])
+    end)
+
+    it("ends the chart on the result of the session when the hand nets add up to it", function()
+        local data = data_of(14520, { hand(1, 3000), hand(2, -2000), hand(3, 3520) })
+        local chart = of_kind(page_of(data), "chart")[1]
+        assert.are.equal(session_end.net(data), chart.series[#chart.series])
+        assert.are.equal("+USD 45,20", chart.last_text)
+    end)
+
+    it("shows the reputation change as a row", function()
+        local data = data_of(14520, { hand(1, 100) })
+        data.reputation_gain = 3
+        assert.are.equal("+3", facts_of(page_of(data))["Reputación"])
+        data.reputation_gain = 0
+        assert.is_nil(facts_of(page_of(data))["Reputación"])
+    end)
+end)
+
+describe("session end over a real game", function()
+    local function stand_up(game, hands)
+        local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local policy = play_env.policy(3, "mixed")
+        for _ = 1, hands do
+            play_env.play_hand(run, policy)
+            if run:is_over() or not run:next_hand() then break end
+        end
+        game:close_table(run)
+        return run.run_id
+    end
+
+    it("keeps the run id of the session and only the hands of that run", function()
+        local game = play_env.new_game(play_env.backend(20000))
+        local first = stand_up(game, 3)
+        local second = stand_up(game, 2)
+        assert.are_not.equal(first, second)
+        assert.are.equal(second, game:last_session().run_id)
+        local data = ui_env.gateway(game).load("session_end")
+        assert.are.equal(game:last_session().hands, #data.session_hands)
+        local ids = {}
+        for _, hand_summary in ipairs(data.session_hands) do ids[#ids + 1] = hand_summary.run_id end
+        for _, run_id in ipairs(ids) do assert.are.equal(second, run_id) end
     end)
 end)
