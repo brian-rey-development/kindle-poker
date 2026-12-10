@@ -5,6 +5,7 @@ package.path = table.concat({
 
 local controls = require("poker/ui/controls")
 local demo_frames = require("support/demo/frames")
+local font_widths = require("support/font_widths")
 local gallery = require("support/gallery")
 local interaction = require("poker/ui/interaction")
 local table_layout = require("poker/ui/table_layout")
@@ -13,6 +14,8 @@ local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
 local ui_env = require("support/ui_env")
 local render = require("support/render")
+
+svg_canvas.measure_with(font_widths.measure)
 
 local ASSET_REF = "assets/"
 local DEFAULT_LANGUAGE = "es"

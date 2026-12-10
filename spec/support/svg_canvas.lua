@@ -98,6 +98,10 @@ local function image_dirs(project_root, asset_dir)
     return dirs
 end
 
+function svg_canvas.measure_with(measure)
+    Canvas.measure = measure
+end
+
 function svg_canvas.new(width, height, project_root, asset_dir)
     return setmetatable({
         width = width, height = height, parts = {}, texts = {}, suits = {},
