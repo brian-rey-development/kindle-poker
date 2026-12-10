@@ -64,6 +64,9 @@ end
 -- The standard error of an equity estimate moves the value of the option it feeds. A loss within
 -- two such errors of the two options compared is not counted against the player.
 local function loss_in_blinds(analysis, view, chosen_key, rival_key)
+    if not (analysis.ev[chosen_key] and analysis.ev[rival_key]) then
+        return 0
+    end
     local loss = math.max(0, analysis.ev[rival_key] - analysis.ev[chosen_key])
     local noise = analysis.noise[chosen_key] + analysis.noise[rival_key]
     return math.max(0, loss - NOISE_SIGMAS * noise) / view.blinds.big
