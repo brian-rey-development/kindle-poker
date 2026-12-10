@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
 local preflop = require("poker/ai/data/preflop_equity")
@@ -27,7 +28,7 @@ end
 
 local function single(text)
     local c1, c2 = unpack(hand(text))
-    return { [combos.index(c1, c2)] = 1 }
+    return { [combo_index.of(c1, c2)] = 1 }
 end
 
 local function estimate(spec)

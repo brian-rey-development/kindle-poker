@@ -1,3 +1,4 @@
+local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local harness = require("core/engine/harness")
 local random_play = require("support/random_play")
@@ -20,7 +21,7 @@ local function C(text)
 end
 
 local function combo(text)
-    return combos.index(C(text:sub(1, 2)), C(text:sub(3, 4)))
+    return combo_index.of(C(text:sub(1, 2)), C(text:sub(3, 4)))
 end
 
 local function total(range)

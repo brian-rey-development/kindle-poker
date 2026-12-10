@@ -1,7 +1,7 @@
 require("support/ai_fallbacks").install()
 
 local cards = require("poker/core/cards")
-local combos = require("poker/core/combos")
+local combo_index = require("support/combo_index")
 local pressure = require("poker/coach/pressure")
 
 local EPSILON = 1e-9
@@ -10,7 +10,7 @@ local HERO = assert(cards.parse_list("7d 2d"))
 
 local function combo(text)
     local c1, c2 = unpack(assert(cards.parse_list(text)))
-    return combos.index(c1, c2)
+    return combo_index.of(c1, c2)
 end
 
 local function model()

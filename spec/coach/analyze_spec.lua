@@ -3,7 +3,7 @@ local fixture = require("fixtures/hand_headsup")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
 local cards = require("poker/core/cards")
-local combos = require("poker/core/combos")
+local combo_index = require("support/combo_index")
 local rng = require("poker/core/rng")
 
 local HERO, VILLAIN = 1, 2
@@ -17,7 +17,7 @@ end
 
 local function combo(text)
     local c1, c2 = unpack(hand(text))
-    return combos.index(c1, c2)
+    return combo_index.of(c1, c2)
 end
 
 local function single(text)

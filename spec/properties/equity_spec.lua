@@ -1,4 +1,5 @@
 local cards = require("poker/core/cards")
+local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
 local evaluator = require("poker/core/evaluator")
@@ -35,11 +36,11 @@ end
 local function random_range(r, size, blocked, keep)
     local range, added = {}, 0
     if keep then
-        range[combos.index(keep[1], keep[2])], added = gen.int(r, 1, 5), 1
+        range[combo_index.of(keep[1], keep[2])], added = gen.int(r, 1, 5), 1
     end
     while added < size do
         local c1, c2 = unpack(gen.cards(r, 2, blocked))
-        local index = combos.index(c1, c2)
+        local index = combo_index.of(c1, c2)
         if not range[index] then
             range[index] = gen.int(r, 1, 5)
             added = added + 1
@@ -49,7 +50,7 @@ local function random_range(r, size, blocked, keep)
 end
 
 local function single(c1, c2)
-    return { [combos.index(c1, c2)] = 1 }
+    return { [combo_index.of(c1, c2)] = 1 }
 end
 
 local function pair_list(live)
@@ -71,7 +72,7 @@ local function weighted_list(range, known)
         end
     end
     table.sort(out, function(a, b)
-        return combos.index(a[1], a[2]) < combos.index(b[1], b[2])
+        return combo_index.of(a[1], a[2]) < combo_index.of(b[1], b[2])
     end)
     return out
 end

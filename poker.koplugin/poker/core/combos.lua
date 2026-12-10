@@ -21,13 +21,6 @@ local function build_combo_tables()
     end
 end
 
-function combos.index(c1, c2)
-    if c1 > c2 then
-        c1, c2 = c2, c1
-    end
-    return c2 * (c2 - 1) / 2 + c1 + 1
-end
-
 function combos.cards(index)
     return first_card[index], second_card[index]
 end
