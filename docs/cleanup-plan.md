@@ -27,16 +27,18 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Draw layer (lane A)
 
-- [ ] A1 One cached image loader for portraits, venues and suits
-- [ ] A2 `canvas:image` and `canvas:has_image` replace eight twin methods
-- [ ] A3 Delete dead block kinds (hand_row, hand_cards, dock, gap, rule, split_bar, badges)
-- [ ] A4 One row implementation behind `row` and `chevron_row`
-- [ ] A5 One bordered-box helper
-- [ ] A6 Merge overlapping kinds (bar and segments, amount and hero, pair and fact, button and button_row, tabs and tab_bar)
-- [ ] A7 `draw/metrics.lua` for duplicated constants
-- [ ] A8 Inline one-line wrappers and tone maps
-- [ ] A9 Named constants for draw magic numbers
-- [ ] A10 Shared PNG reader for specs
+- [x] A1 One cached image loader for portraits, venues and suits
+- [x] A2 `canvas:image` and `canvas:has_image` replace eight twin methods
+- [x] A3 Delete dead block kinds (hand_row, hand_cards, dock, gap, rule, split_bar, badges)
+- [x] A4 One row implementation behind `row` and `chevron_row`
+- [x] A5 One bordered-box helper
+- [x] A6 Merge overlapping kinds (bar and segments, amount and hero, pair and fact, button and button_row, tabs and tab_bar)
+- [x] A7 `draw/metrics.lua` for duplicated constants
+- [x] A8 Inline one-line wrappers and tone maps
+- [x] A9 Named constants for draw magic numbers
+- [x] A10 Shared PNG reader for specs
+
+- Open: venues locked by the career get `locked` on their home row, but no lock is drawn today. Decide whether home shows a lock (design change, needs a look on device).
 
 ### Models and data (lane B, after B1 to B6)
 
