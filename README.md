@@ -8,7 +8,7 @@ Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
 ![Kindle Poker](docs/cover.png)
 
-**100 opponents · 20 venues · 6 career stages · English and Spanish · Offline play**
+**100 opponents · 20 venues · 6 career stages · 29 poker lessons · English and Spanish · Offline play**
 
 ## Screenshots
 
@@ -62,7 +62,20 @@ Every hand is recorded and can be replayed street by street. Filter your history
 
 ## Poker Academy
 
-The academy teaches poker from zero with short lessons and puzzles. Open the **Academy** tab, tap your answer on the cards or the table, and the screen shows the right one and explains it.
+Open the Poker Academy tab to learn Texas Hold’em from scratch on your Kindle. Short lessons show real cards and a table, with questions along the way. Tap a button, the cards that make your hand, or a seat to answer. The game marks the right answer and explains why. It all works offline.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/academy.png" alt="Academy modules"></td>
+    <td><img src="docs/screenshots/lesson.png" alt="A lesson with cards"></td>
+    <td><img src="docs/screenshots/puzzle.png" alt="A solved puzzle"></td>
+  </tr>
+  <tr>
+    <td align="center">Modules</td>
+    <td align="center">Lesson</td>
+    <td align="center">Puzzle</td>
+  </tr>
+</table>
 
 | Module | Lessons | Topics |
 | --- | --- | --- |
@@ -71,13 +84,7 @@ The academy teaches poker from zero with short lessons and puzzles. Open the **A
 | 02 Preflop | 10 | Position and starting hands |
 | 03 Probability | 8 | Outs, pot odds and expected value |
 
-Each module ends in an exam, and a score of 80% in module 01 or 02 opens the next one. Every skill has a rating that picks how hard your next puzzle is, and the puzzles you miss come back for review on later days.
-
-The plugin ships with 1,398 exercises and generates more pot odds, opening and equity questions on the Kindle. To rebuild the exercises after changing the generator in `tools/academy/`, run this from the repository root.
-
-```sh
-luajit tools/academy/generate.lua
-```
+Score 80% on a module exam to open the next module. Your rating in each skill sets the difficulty of the next puzzle. Missed puzzles return after 1 day, then 3, then 7.
 
 The [academy design](docs/specs/2026-12-10-academy-design.md) describes the data format and the course plan.
 
@@ -130,6 +137,7 @@ Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent 
 | `make check` | Run linting and the full test suite |
 | `make simulate HANDS=3000` | Simulate hands between bots and compare playing styles |
 | `make bench` | Benchmark hand evaluation and equity calculations |
+| `luajit tools/academy/generate.lua` | Rebuild the academy exercises and lessons |
 | `luajit tools/preview.lua --lang en out/` | Render every screen as SVG, in `en` or `es` |
 | `make deploy-usb` | Deploy to a Kindle mounted at `/Volumes/Kindle` |
 | `KINDLE_HOST=<ip> make deploy` | Deploy over KOReader's SSH server |
@@ -143,6 +151,7 @@ The game separates poker rules, opponent behavior, career progression, persisten
 | `core/` | Cards, hand evaluation, equity, and immutable betting engine |
 | `ai/` | Opponent archetypes, hand ranges, and decision-making |
 | `coach/` | Expected value, equity, and decision analysis |
+| `academy/` | Lessons, exercises, grading, ratings, and review dates |
 | `career/` | Progression, venues, reputation, staking, and payouts |
 | `play/` | Table orchestration and persistence |
 | `ui/` | Screen models, layout, and KOReader rendering |
@@ -171,6 +180,7 @@ Game content is separated from its underlying mechanics.
 | Opponents | `poker/ai/data/characters.lua` |
 | Venues and tournaments | `poker/career/data/venues.lua` |
 | Interface text | `poker/i18n/en/`, `poker/i18n/es/` |
+| Academy lessons and exercises | `tools/academy/`, which writes `poker/academy/data/` |
 | Opponent and venue text | `characters_es.lua`, `characters_en.lua`, `venues_es.lua`, `venues_en.lua`, next to their data |
 
 Content definitions have corresponding validation tests. Run `make check` after making changes.
