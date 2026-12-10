@@ -1,6 +1,7 @@
 local draft = require("poker/core/engine/draft")
 local event_types = require("poker/core/engine/event_types")
 local pots = require("poker/core/engine/pots")
+local util = require("poker/core/util")
 
 local streets = {}
 
@@ -16,7 +17,7 @@ streets.ORDER = { PREFLOP, FLOP, TURN, RIVER }
 function streets.open_next(st)
     local street = NEXT_STREET[st.street]
     local dealt = draft.deal_cards(st, STREET_CARDS[street])
-    local board = draft.slice(st.board, 1)
+    local board = util.copy(st.board)
     for _, card in ipairs(dealt) do
         board[#board + 1] = card
     end

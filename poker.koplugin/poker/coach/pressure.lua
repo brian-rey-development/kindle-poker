@@ -9,7 +9,7 @@ local MAX_FOLD = 0.9
 local REFERENCE_REQUIRED_EQUITY = 0.28
 local NEUTRAL_STRENGTH = 0.5
 local ONE_OPPONENT = 1
-local ZERO_BASED_RANK = 0.5
+local MIDRANK_OFFSET = 0.5
 local PREFLOP_SCORE_SCALE = 10000
 local MIN_POSTFLOP_BOARD = 3
 
@@ -42,7 +42,7 @@ end
 local function percentiles(mid, total)
     local out = {}
     for index, rank in pairs(mid) do
-        out[index] = (rank - ZERO_BASED_RANK) / total
+        out[index] = (rank - MIDRANK_OFFSET) / total
     end
     return out
 end

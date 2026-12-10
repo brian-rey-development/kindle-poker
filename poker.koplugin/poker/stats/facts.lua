@@ -54,11 +54,7 @@ local function on_shown(f, event)
     f.showdown = f.showdown or event.seat == f.seat
 end
 
-local function on_awarded(f, event)
-    f.pot = f.pot + event.amount
-end
-
-local function on_rake(f, event)
+local function add_to_pot(f, event)
     f.pot = f.pot + event.amount
 end
 
@@ -72,8 +68,8 @@ local HANDLERS = {
     [event_types.ACTED] = on_acted,
     [event_types.STREET_DEALT] = on_street,
     [event_types.SHOWN] = on_shown,
-    [event_types.POT_AWARDED] = on_awarded,
-    [event_types.RAKE_TAKEN] = on_rake,
+    [event_types.POT_AWARDED] = add_to_pot,
+    [event_types.RAKE_TAKEN] = add_to_pot,
     [event_types.HAND_ENDED] = on_ended,
 }
 

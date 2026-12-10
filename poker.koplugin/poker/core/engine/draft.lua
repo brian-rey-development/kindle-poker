@@ -17,7 +17,7 @@ function draft.copy(st)
     for i, p in ipairs(st.players) do
         out.players[i] = util.copy(p)
     end
-    out.log = draft.slice(st.log, 1)
+    out.log = util.copy(st.log)
     return out
 end
 

@@ -2,6 +2,7 @@ local budget = require("poker/ai/budget")
 local difficulty = require("poker/ai/difficulty")
 local facts = require("poker/ai/facts")
 local rng_module = require("poker/core/rng")
+local seating = require("poker/core/engine/seats")
 
 local context = {}
 
@@ -19,7 +20,7 @@ local function seat_numbers(view)
         top = me.stack + me.committed,
         position = me.position,
         opponents = view.active_opponents,
-        players = facts.seated_count(view),
+        players = seating.count(view.seats, seating.is_seated),
     }
 end
 

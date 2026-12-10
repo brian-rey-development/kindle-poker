@@ -1,7 +1,6 @@
 local action_kinds = require("poker/core/engine/action_kinds")
 local event_types = require("poker/core/engine/event_types")
 local state = require("poker/core/engine/state")
-local statuses = require("poker/core/engine/statuses")
 
 local facts = {}
 
@@ -82,14 +81,6 @@ local function on_acted(scan, event)
     end
     scan.pot = scan.pot + event.added
     scan.committed[event.seat] = event.to
-end
-
-function facts.seated_count(view)
-    local count = 0
-    for _, entry in ipairs(view.seats) do
-        count = count + (entry.status ~= statuses.OUT and 1 or 0)
-    end
-    return count
 end
 
 local HANDLERS = {

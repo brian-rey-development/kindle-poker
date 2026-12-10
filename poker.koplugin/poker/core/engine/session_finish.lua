@@ -1,8 +1,8 @@
-local draft = require("poker/core/engine/draft")
 local event_types = require("poker/core/engine/event_types")
 local kinds = require("poker/core/engine/kinds")
 local mood = require("poker/core/engine/mood")
 local reducer = require("poker/core/engine/reducer")
+local seating = require("poker/core/engine/seats")
 local session_seats = require("poker/core/engine/session_seats")
 local statuses = require("poker/core/engine/statuses")
 local util = require("poker/core/util")
@@ -15,11 +15,11 @@ local function started_stack(hand, seat)
     return hand.log[1].stacks[seat]
 end
 
--- Worst finish first: smaller starting stack, then the higher seat number.
 local function played_in(hand, seat)
     return hand.players[seat].status ~= statuses.OUT
 end
 
+-- Worst finish first: smaller starting stack, then the higher seat number.
 local function busted_seats(s, hand)
     local busted = {}
     for seat in ipairs(s.seats) do
@@ -38,7 +38,7 @@ local function busted_seats(s, hand)
 end
 
 local function copy_stacks(s, hand)
-    local seats = draft.slice(s.seats, 1)
+    local seats = util.copy(s.seats)
     for seat, entry in ipairs(seats) do
         if played_in(hand, seat) then
             seats[seat] = update(entry, { stack = hand.players[seat].stack })
@@ -58,7 +58,7 @@ local function eliminate(s, events, seat, placement)
 end
 
 local function eliminate_all(s, busted, events, elsewhere)
-    local alive = session_seats.count_status(s, statuses.ACTIVE) + elsewhere
+    local alive = seating.count(s.seats, seating.can_act) + elsewhere
     local placements = {}
     for i, seat in ipairs(busted) do
         local placement = kinds.is_tournament(s.mode) and alive - i + 1 or nil
@@ -98,7 +98,7 @@ local function last_standing(s, alive, elsewhere)
 end
 
 local function game_result(s, placements, elsewhere)
-    local human, alive = s.seats[session_seats.HUMAN_SEAT], session_seats.count_status(s, statuses.ACTIVE)
+    local human, alive = s.seats[session_seats.HUMAN_SEAT], seating.count(s.seats, seating.can_act)
     if human.status == statuses.OUT then
         local decided = alive == 1 and elsewhere == 0
         return { placement = placements[session_seats.HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }

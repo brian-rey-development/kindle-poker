@@ -1,12 +1,11 @@
 local actions = require("poker/core/engine/actions")
 local event_types = require("poker/core/engine/event_types")
 local seating = require("poker/core/engine/seats")
-local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local view = {}
 
-local HEADS_UP = state.HEADS_UP
+local HEADS_UP = seating.HEADS_UP
 local BUTTON_AND_BLINDS = 3
 
 view.POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }

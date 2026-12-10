@@ -18,7 +18,7 @@ local AIR_EDGE = 0.10
 local SPLASH_EDGE, SPLASH_FRACTIONS = 0.30, { 1, 3 / 2 }
 local BLUFF_SCALE = 0.50
 local MAX_CBET_OPPONENTS, MULTIWAY_CBET = 2, 0.6
-local TWO_STATS = 2
+local AVERAGED_STATS = 2
 
 local function trap_check(ctx, spot)
     local chance = trap.chance(ctx, spot)
@@ -53,7 +53,7 @@ local function continuation_bet(ctx, spot)
 end
 
 local function semi_bluff_chance(profile)
-    return SEMI_BLUFF_BASE + SEMI_BLUFF_SHARE * (profile.aggression + profile.bluff) / TWO_STATS
+    return SEMI_BLUFF_BASE + SEMI_BLUFF_SHARE * (profile.aggression + profile.bluff) / AVERAGED_STATS
 end
 
 local function semi_bluff(ctx, spot)

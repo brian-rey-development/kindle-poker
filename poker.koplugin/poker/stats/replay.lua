@@ -2,11 +2,11 @@ local action_kinds = require("poker/core/engine/action_kinds")
 local event_types = require("poker/core/engine/event_types")
 local facts = require("poker/stats/facts")
 local state = require("poker/core/engine/state")
+local verdicts = require("poker/core/verdicts")
 
 local replay = {}
 
 replay.BLIND_ACTION = "blind"
-local VERDICT_GOOD = "good"
 
 local function new_street(name, board)
     return { street = name, board = board, actions = {}, pot = 0 }
@@ -93,7 +93,7 @@ end
 function replay.flagged(record)
     if not record.review then return nil end
     for _, review in ipairs(record.review) do
-        if review.verdict ~= VERDICT_GOOD then return true end
+        if review.verdict ~= verdicts.GOOD then return true end
     end
     return false
 end

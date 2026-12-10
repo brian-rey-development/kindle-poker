@@ -98,7 +98,7 @@ local function called_equity(ctx, folds)
         return ctx.base.equity, ctx.base.stderr
     end
     local kept = continuing_ranges(ctx, folds)
-    local result = ev_equity.run(ctx.view, kept, ctx.rng, ctx.clock, ctx.second_budget)
+    local result = ev_equity.run(ctx.view, kept, ctx.rng, ctx.clock, ctx.raise_budget_ms)
     if not result then
         return ctx.base.equity, ctx.base.stderr
     end

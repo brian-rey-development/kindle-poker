@@ -3,6 +3,7 @@ local statuses = require("poker/core/engine/statuses")
 local seats = {}
 
 seats.MIN_PLAYERS = 2
+seats.HEADS_UP = 2
 
 function seats.is_seated(p)
     return p.status ~= statuses.OUT

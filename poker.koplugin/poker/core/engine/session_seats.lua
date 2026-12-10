@@ -1,6 +1,5 @@
-local state = require("poker/core/engine/state")
+local seating = require("poker/core/engine/seats")
 local statuses = require("poker/core/engine/statuses")
-local draft = require("poker/core/engine/draft")
 local util = require("poker/core/util")
 
 local session_seats = {}
@@ -10,33 +9,13 @@ session_seats.HUMAN_SEAT = 1
 local update = util.update
 
 function session_seats.update(s, seat, changes)
-    local seats = draft.slice(s.seats, 1)
+    local seats = util.copy(s.seats)
     seats[seat] = update(s.seats[seat], changes)
     return update(s, { seats = seats })
 end
 
-function session_seats.count_status(s, status)
-    local n = 0
-    for _, entry in ipairs(s.seats) do
-        if entry.status == status then
-            n = n + 1
-        end
-    end
-    return n
-end
-
-function session_seats.next_active(s, seat)
-    local n = #s.seats
-    for step = 1, n do
-        local candidate = (seat - 1 + step) % n + 1
-        if s.seats[candidate].status == statuses.ACTIVE then
-            return candidate
-        end
-    end
-end
-
 function session_seats.roster_error(mode, roster)
-    if type(mode) ~= "table" or type(roster) ~= "table" or #roster < state.MIN_PLAYERS then
+    if type(mode) ~= "table" or type(roster) ~= "table" or #roster < seating.MIN_PLAYERS then
         return { code = "invalid_roster" }
     end
     local taken = {}
