@@ -1,23 +1,16 @@
-local util = require("poker/core/util")
 local facts = require("poker/stats/facts")
+local kinds = require("poker/core/engine/kinds")
 local payouts = require("poker/career/payouts")
 local progress = require("poker/career/progress")
 local reputation = require("poker/career/reputation")
+local session = require("poker/core/engine/session")
 local staking = require("poker/career/staking")
 local state = require("poker/career/state")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local record = {}
 
-local HUMAN_SEAT = 1
-
-local function copy_map(map)
-    local out = {}
-    for k, v in pairs(map) do
-        out[k] = v
-    end
-    return out
-end
 
 local function characters_dealt_in(hand_record)
     local dealt, out = facts.dealt_seats(hand_record.events), {}
@@ -30,7 +23,7 @@ local function characters_dealt_in(hand_record)
 end
 
 local function meet_characters(current, hand_record, hero)
-    local met, events = copy_map(current.met), {}
+    local met, events = util.copy(current.met), {}
     for _, info in ipairs(characters_dealt_in(hand_record)) do
         local before = met[info.character_id] or { hands = 0, net = 0 }
         met[info.character_id] = { hands = before.hands + 1, net = before.net + hero.net }
@@ -49,7 +42,7 @@ local function record_busted_by(current, hand_record, hero)
     if not was_busted(hero) then
         return current
     end
-    local busted_by = copy_map(current.busted_by)
+    local busted_by = util.copy(current.busted_by)
     for _, info in ipairs(characters_dealt_in(hand_record)) do
         if hero.winners[info.seat] then
             busted_by[info.character_id] = (busted_by[info.character_id] or 0) + 1
@@ -103,7 +96,7 @@ local function settle_tournament(current, hand_record, session_events)
     local seated = current.seated
     local venue = seated and venues.get(seated.venue_id)
     local game_over = find_event({ hand_record.events, session_events }, "game_over")
-    if not (venue and venue.kind == "tournament" and game_over) then
+    if not (venue and venue.kind == kinds.TOURNAMENT and game_over) then
         return current, {}
     end
     return pay_out(current, venue, game_over.placement, hand_record.hand_number)
@@ -134,7 +127,7 @@ end
 -- session_events carries what the session reported when the hand finished, such as game_over, because
 -- those events are not part of the hand log.
 function record.apply(current, hand_record, session_events)
-    local hero = facts.summarize(hand_record.events, HUMAN_SEAT)
+    local hero = facts.summarize(hand_record.events, session.HUMAN_SEAT)
     if not hero.dealt then
         return current, {}
     end

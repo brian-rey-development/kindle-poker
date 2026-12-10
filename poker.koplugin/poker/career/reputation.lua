@@ -1,3 +1,4 @@
+local kinds = require("poker/core/engine/kinds")
 local payouts = require("poker/career/payouts")
 local stages = require("poker/career/stages")
 
@@ -30,7 +31,7 @@ function reputation.for_tournament(venue, placement)
 end
 
 function reputation.for_session(venue, bought_in, chips, hands)
-    local won = venue.kind == "cash" and chips > bought_in and hands >= MIN_SESSION_HANDS
+    local won = venue.kind == kinds.CASH and chips > bought_in and hands >= MIN_SESSION_HANDS
     return won and SESSION_WIN_PER_PRESTIGE * prestige(venue) or 0
 end
 

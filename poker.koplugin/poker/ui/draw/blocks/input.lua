@@ -10,8 +10,8 @@ local STEP_SUB_GAP = 6
 local STEP_PAD = 12
 
 function input.row_controls(l, specs, rect)
-    local weights = {}
-    for index, spec in ipairs(specs) do weights[index] = spec.weight or 1 end
+    local weights = layout.even(#specs)
+    for index, spec in ipairs(specs) do weights[index] = spec.weight or weights[index] end
     local cells = layout.row(rect, weights, l.gap)
     local out = {}
     for index, spec in ipairs(specs) do

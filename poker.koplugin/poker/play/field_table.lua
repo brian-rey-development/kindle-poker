@@ -1,11 +1,12 @@
 local field = require("poker/career/field")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local util = require("poker/core/util")
 local tables = require("poker/career/tables")
 
 local field_table = {}
 
-local HERO = 1
+local HERO = session.HUMAN_SEAT
 
 local function active_stacks(current)
     local count, chips = 0, 0
@@ -45,14 +46,6 @@ function field_table.finish(args)
     return finished, events, field.bust(args.field, busted, dropped)
 end
 
-local function set_of(list)
-    local out = {}
-    for _, id in ipairs(list) do
-        out[id] = true
-    end
-    return out
-end
-
 local function seat_from_field(args, current, seat)
     local seated, chips = active_stacks(current)
     local elsewhere = args.field.remaining - seated
@@ -64,7 +57,7 @@ local function seat_from_field(args, current, seat)
     local available = field.total_chips(args.venue) - chips - (elsewhere - 1)
     local stack = field.refill_stack(average, available, generator)
     local info = tables.replace_busted(args.career, current, args.venue.id, generator,
-        { avoid = set_of(args.field.out), stack = stack })
+        { avoid = util.set_of(args.field.out), stack = stack })
     if not info then
         return current
     end

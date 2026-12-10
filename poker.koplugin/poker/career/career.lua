@@ -1,10 +1,11 @@
 local calendar = require("poker/career/calendar")
+local kinds = require("poker/core/engine/kinds")
 local progress = require("poker/career/progress")
 local reputation = require("poker/career/reputation")
 local staking = require("poker/career/staking")
 local state = require("poker/career/state")
-local venues = require("poker/career/venues")
 local util = require("poker/core/util")
+local venues = require("poker/career/venues")
 
 local career = {}
 
@@ -54,7 +55,7 @@ end
 
 -- A tournament buy-in buys a seat, and the chips are the venue starting stack, so they are not money.
 local function table_chips(venue, amount)
-    return venue.kind == "tournament" and venue.starting_stack or amount
+    return venue.kind == kinds.TOURNAMENT and venue.starting_stack or amount
 end
 
 -- A backer who covers the entry means the player pays nothing and brings no money to the table.
@@ -75,7 +76,7 @@ local function add_reputation(current, points)
 end
 
 local function cash_back(seated, chips)
-    return seated.kind == "cash" and math.max(0, math.floor(chips or 0)) or 0
+    return seated.kind == kinds.CASH and math.max(0, math.floor(chips or 0)) or 0
 end
 
 local function release(current, amount)
@@ -88,7 +89,7 @@ function career.refund(current)
     if not seated then
         return current
     end
-    local amount = math.floor(seated.kind == "cash" and seated.chips or seated.buy_in)
+    local amount = math.floor(seated.kind == kinds.CASH and seated.chips or seated.buy_in)
     return state.raise_peak(release(current, amount))
 end
 

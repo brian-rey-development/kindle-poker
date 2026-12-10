@@ -4,12 +4,14 @@ local logger = require("logger")
 local guard = require("poker/ui/guard")
 local list_screen = require("poker/ui/screens/list_screen")
 local presenter = require("poker/ui/presenter")
+local session = require("poker/core/engine/session")
 local TableScreen = require("poker/ui/screens/table_screen")
+local util = require("poker/core/util")
 
 local TableApp = {}
 TableApp.__index = TableApp
 
-local HERO_SEAT = 1
+local HERO_SEAT = session.HUMAN_SEAT
 local PAUSE_SECONDS = 0.45
 
 local function rivals_to_move(frame)
@@ -259,14 +261,8 @@ local function bind(self, handler)
     return function(...) handler(self, ...) end
 end
 
-function TableApp.start(options)
-    local self = setmetatable({
-        source = options.source, game = options.game, t = options.t, on_leave = options.on_leave, alive = true,
-        preferences = options.game:preferences(),
-    }, TableApp)
-    self.frame = self.source:open()
-    self.screen = TableScreen:new{
-        model = self:model_of(self.frame),
+local function screen_handlers(self)
+    return {
         on_submit = bind(self, self.submit),
         on_next_hand = bind(self, self.next_hand),
         on_menu = bind(self, self.open_menu),
@@ -276,6 +272,15 @@ function TableApp.start(options)
         on_closed = bind(self, self.closed),
         on_error = function(err) guard.report(self.t, err) end,
     }
+end
+
+function TableApp.start(options)
+    local self = setmetatable({
+        source = options.source, game = options.game, t = options.t, on_leave = options.on_leave, alive = true,
+        preferences = options.game:preferences(),
+    }, TableApp)
+    self.frame = self.source:open()
+    self.screen = TableScreen:new(util.merge(screen_handlers(self), { model = self:model_of(self.frame) }))
     UIManager:show(self.screen)
     if self.frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(self.frame) end
     self:schedule_advice(self.frame)

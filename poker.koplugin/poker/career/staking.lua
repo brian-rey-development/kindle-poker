@@ -1,6 +1,7 @@
+local kinds = require("poker/core/engine/kinds")
 local state = require("poker/career/state")
-local venues = require("poker/career/venues")
 local util = require("poker/core/util")
+local venues = require("poker/career/venues")
 
 local staking = {}
 
@@ -18,7 +19,7 @@ staking.COOLDOWN_DAYS = COOLDOWN_DAYS
 local function cheapest_tournament(current)
     local cheapest
     for _, venue in ipairs(venues.all()) do
-        local playable = venue.kind == "tournament" and current.reputation >= (venue.reputation or 0)
+        local playable = venue.kind == kinds.TOURNAMENT and current.reputation >= (venue.reputation or 0)
         if playable and (not cheapest or venue.buy_in.min < cheapest.buy_in.min) then
             cheapest = venue
         end

@@ -1,7 +1,7 @@
 local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 local numbers = require("poker/coach/numbers")
-local preflop = require("poker/ai/data/preflop_equity")
+local preflop = require("poker/ai/preflop")
 
 local preflop_open = {}
 
@@ -19,7 +19,7 @@ local function ranked_classes(behind)
         order[class] = class
     end
     table.sort(order, function(a, b)
-        local equity_a, equity_b = preflop[a][behind], preflop[b][behind]
+        local equity_a, equity_b = preflop.equity(a, behind), preflop.equity(b, behind)
         if equity_a ~= equity_b then
             return equity_a > equity_b
         end
@@ -87,7 +87,7 @@ function preflop_open.explain(drill)
             hand = combos.class_name(spot.class),
             position = spot.position:upper(),
             behind = spot.behind,
-            equity = numbers.pct(preflop[spot.class][spot.behind]),
+            equity = numbers.pct(preflop.equity(spot.class, spot.behind)),
             top = numbers.pct(spot.percentile),
             share = numbers.pct(spot.open_share),
         },

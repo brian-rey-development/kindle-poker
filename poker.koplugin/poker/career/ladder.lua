@@ -1,5 +1,6 @@
 local access = require("poker/career/access")
 local calendar = require("poker/career/calendar")
+local kinds = require("poker/core/engine/kinds")
 local staking = require("poker/career/staking")
 local state = require("poker/career/state")
 
@@ -13,7 +14,7 @@ local RANK_OF = { [OPEN] = OPEN_RANK, [TODAY] = OPEN_RANK, [WAITING] = WAITING_R
 ladder.LOCKED, ladder.SHORT, ladder.TODAY = LOCKED, SHORT, TODAY
 
 function ladder.is_tournament(venue)
-    return venue.kind == "tournament"
+    return venue.kind == kinds.TOURNAMENT
 end
 
 function ladder.is_unlocked(career, venue)

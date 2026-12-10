@@ -6,7 +6,6 @@ local util = require("poker/ui/draw/blocks/util")
 
 local tabs = {}
 
-local EVEN_WEIGHT = 1
 local SEGMENTED_HEIGHT = 56
 local SEGMENTED_BORDER = 3
 local SEGMENTED_RADIUS = 10
@@ -22,9 +21,7 @@ local SELECTED_LINE = 5
 local UNDERLINE_INSET = 18
 
 local function even_cells(box, count)
-    local weights = {}
-    for index = 1, count do weights[index] = EVEN_WEIGHT end
-    return layout.row(box, weights, 0)
+    return layout.row(box, layout.even(count), 0)
 end
 
 local function floored_cells(box, count)

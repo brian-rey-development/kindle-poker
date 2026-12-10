@@ -1,3 +1,4 @@
+local engine_view = require("poker/core/engine/view")
 local equity = require("poker/core/equity")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
@@ -10,22 +11,11 @@ local ev = {}
 
 local STANDARD_RAISE_POT_FRACTION = 2 / 3
 local DEFAULT_FOLD_TO_PRESSURE = 0.5
-local LIVE = { active = true, all_in = true }
 local HALF = 2
 local RANGE_BUDGET_SHARE = 0.5
 -- The advice only has to be right to a point or two, and the Kindle never reaches the engine's default.
 local TARGET_STDERR = 0.01
 local MIN_SAMPLES = 1024
-
-local function live_opponents(view)
-    local out = {}
-    for _, entry in ipairs(view.seats) do
-        if entry.seat ~= view.seat and LIVE[entry.status] then
-            out[#out + 1] = entry
-        end
-    end
-    return out
-end
 
 -- Chips an opponent bet beyond what the hero can match go to a side pot the hero cannot win.
 local function matchable_pot(view, opponents)
@@ -226,7 +216,7 @@ local function base_equity(view, ctx, scan, budget_ms)
 end
 
 local function context_of(view, rng, clock, budget_ms)
-    local opponents = live_opponents(view)
+    local opponents = engine_view.opponents(view.seats, view.seat)
     if #opponents == 0 then
         return nil, { code = "no_opponents" }
     end

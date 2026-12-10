@@ -1,5 +1,6 @@
 local access = require("poker/career/access")
 local calendar = require("poker/career/calendar")
+local kinds = require("poker/core/engine/kinds")
 local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
@@ -53,7 +54,7 @@ end
 -- buy-in already left the bankroll and only a prize brings money back.
 function state.worth(current)
     local seated = current.seated
-    if seated and seated.kind == "cash" then
+    if seated and seated.kind == kinds.CASH then
         return current.bankroll + seated.chips
     end
     return current.bankroll

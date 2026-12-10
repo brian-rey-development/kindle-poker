@@ -1,23 +1,25 @@
 local actions = require("poker/core/engine/actions")
+local ai_budget = require("poker/ai/budget")
 local analyze = require("poker/coach/analyze")
+local career_record = require("poker/career/record")
 local driver = require("poker/play/driver")
 local field = require("poker/career/field")
 local field_table = require("poker/play/field_table")
 local hand_record = require("poker/stats/hand_record")
+local kinds = require("poker/core/engine/kinds")
 local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local tables = require("poker/career/tables")
 local venues = require("poker/career/venues")
 local view = require("poker/core/engine/view")
-local career_record = require("poker/career/record")
-local tables = require("poker/career/tables")
 
 local table_run = {}
 
-local HERO = 1
+local HERO = session.HUMAN_SEAT
 local FOLD = { type = "fold" }
 local MAX_PLAY_OUT_STEPS = 200
-local DEFAULT_BUDGETS = { bot_ms = 25, advise_ms = 150, review_ms = 100 }
+local DEFAULT_BUDGETS = { bot_ms = ai_budget.THINK_MS, advise_ms = 150, review_ms = 100 }
 
 local Run = {}
 Run.__index = Run
@@ -110,7 +112,7 @@ function Run:describe()
             roster[#roster + 1] = { seat = entry.seat, name = entry.info.name }
         end
     end
-    local level = self.venue.kind == "tournament" and self.session.level or nil
+    local level = self.venue.kind == kinds.TOURNAMENT and self.session.level or nil
     return { roster = roster, level = level, field = self.field and field.status(self.field, self.venue) }
 end
 
@@ -311,7 +313,7 @@ function table_run.start(game, args)
         run_id = args.run_id, venue_id = args.venue.id, seed = args.seed, bought_in = args.bought_in, hands = 0,
         reputation_at_sit = args.reputation_at_sit,
         snapshot = session.snapshot(started),
-        field = args.venue.kind == "tournament" and field.new(args.venue) or nil,
+        field = args.venue.kind == kinds.TOURNAMENT and field.new(args.venue) or nil,
     }
     local run = build(game, entry, started)
     run.hand = hand

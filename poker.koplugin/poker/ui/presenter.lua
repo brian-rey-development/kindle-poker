@@ -309,7 +309,7 @@ local function granularity(state)
 end
 
 local function snap(value, unit)
-    return math.floor(value / unit + 0.5) * unit
+    return util.round(value / unit) * unit
 end
 
 local function preset_total(ctx, preset, range, hero)
