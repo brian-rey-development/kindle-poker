@@ -19,8 +19,10 @@ local MENU = {
 local DOCK_WEIGHTS = { 1, 1.3, 1 }
 local INFO_GAP = 6
 local EVENT_GAP = 6
-local FIRST_ROW_GAP = 8
-local LOCKED_SHOWN = 3
+local SECTION_GAP = 18
+local ACTION_GAP = 10
+local LOCKED_CASH_SHOWN = 1
+local LOCKED_TOURNAMENTS_SHOWN = 1
 
 local function is_unlocked(career, venue)
     return career.unlocked_venues[venue.id] == true or staking.covers(career, venue)
@@ -108,12 +110,34 @@ local function stake_button(t)
     }
 end
 
-local function rest_button(t, career)
+local function rest_button(t, career, style)
     return {
-        kind = "button", style = "outline", label = t("ui.home.rest"),
+        kind = "button", style = style, label = t("ui.home.rest"),
         detail = t("ui.home.rest_detail", { weekday = lines.weekday_of(t, career.day + 1) }),
         go = { effect = "rest" }, before = INFO_GAP,
     }
+end
+
+local function sit_button(t, venue)
+    return {
+        kind = "button", style = "filled", label = t("ui.home.sit", { venue = venue.name }),
+        detail = t("ui.home.sit_detail", {
+            stakes = common.stakes(venue), low = common.money(venue.buy_in.min), high = common.money(venue.buy_in.max),
+        }),
+        go = common.go("venue", { venue_id = venue.id }),
+    }
+end
+
+local function cheapest_open_table(career, venues)
+    local best
+    for _, venue in ipairs(venues) do
+        local affordable = career.bankroll >= venue.buy_in.min
+        if not common.is_tournament(venue) and is_unlocked(career, venue) and affordable
+            and (not best or venue.buy_in.min < best.buy_in.min) then
+            best = venue
+        end
+    end
+    return best
 end
 
 local function dock_items(t)
@@ -130,8 +154,12 @@ local function text_line(text, extra)
     return block
 end
 
+local function section(t, key)
+    return text_line(t("ui.home.section." .. key), { bold = true, before = SECTION_GAP, keep_next = true })
+end
+
 local function info_blocks(t, data)
-    local out = { text_line(today_line(t, data)), text_line(lines.next_stage(t, data.career)) }
+    local out = { text_line(lines.next_stage(t, data.career), { align = "center" }) }
     for _, text in ipairs(lines.events(t, data)) do
         out[#out + 1] = text_line(text, { ink = "black", bold = true, max_lines = 2, before = EVENT_GAP })
     end
@@ -140,14 +168,26 @@ local function info_blocks(t, data)
     return out
 end
 
-local function action_blocks(t, data)
+local function primary_blocks(t, data)
+    local offered = staking.is_offered(data.career)
     local out = {}
-    if staking.is_offered(data.career) then out[#out + 1] = stake_button(t) end
+    if offered then out[#out + 1] = stake_button(t) end
     if data.resume then
         out[#out + 1] = resume_button(t, data.resume)
-    elseif not staking.is_offered(data.career) then
-        out[#out + 1] = rest_button(t, data.career)
+    elseif not offered then
+        local venue = cheapest_open_table(data.career, data.venues)
+        if venue then out[#out + 1] = sit_button(t, venue) end
     end
+    if out[1] then out[1].before = ACTION_GAP end
+    return out
+end
+
+local function career_blocks(t, data)
+    local out = { section(t, "career") }
+    out[#out + 1] = text_line(today_line(t, data), { before = INFO_GAP })
+    if staking.is_offered(data.career) then return out end
+    local only_move = #primary_blocks(t, data) == 0
+    out[#out + 1] = rest_button(t, data.career, only_move and "filled" or "outline")
     return out
 end
 
@@ -159,12 +199,12 @@ local function append_all(blocks, extra)
     for _, block in ipairs(extra) do blocks[#blocks + 1] = block end
 end
 
-local function visible_venues(career, venues)
+local function visible_venues(career, venues, is_wanted, locked_limit)
     local out, locked = {}, 0
     for _, venue in ipairs(common.sorted_copy(venues, ladder_order(career))) do
-        if is_unlocked(career, venue) then
+        if is_wanted(venue) and is_unlocked(career, venue) then
             out[#out + 1] = venue
-        elseif locked < LOCKED_SHOWN then
+        elseif is_wanted(venue) and locked < locked_limit then
             locked = locked + 1
             out[#out + 1] = venue
         end
@@ -172,9 +212,29 @@ local function visible_venues(career, venues)
     return out
 end
 
-local function hidden_note(t, shown, total)
-    if shown >= total then return nil end
-    return text_line(t("ui.home.more_locked", { n = total - shown }), { before = EVENT_GAP, ink = "mid" })
+local function is_cash(venue)
+    return not common.is_tournament(venue)
+end
+
+local function venue_blocks(t, data, key, is_wanted, locked_limit)
+    local shown = visible_venues(data.career, data.venues, is_wanted, locked_limit)
+    if #shown == 0 then return {} end
+    local out = { section(t, key) }
+    for _, venue in ipairs(shown) do out[#out + 1] = venue_row(t, data.career, venue) end
+    return out
+end
+
+local function hidden_note(t, data, shown)
+    if shown >= #data.venues then return nil end
+    return text_line(t("ui.home.more_locked", { n = #data.venues - shown }), { before = EVENT_GAP, ink = "mid" })
+end
+
+local function count_rows(blocks)
+    local n = 0
+    for _, block in ipairs(blocks) do
+        if block.kind == "row" then n = n + 1 end
+    end
+    return n
 end
 
 function home.page(_, data, t)
@@ -182,14 +242,11 @@ function home.page(_, data, t)
     local blocks = { { kind = "hero", label = t("ui.home.bankroll"), value = common.money(career.bankroll),
         sub = lines.stage(t, career) } }
     append_all(blocks, info_blocks(t, data))
-    append_all(blocks, action_blocks(t, data))
-    local shown = visible_venues(career, data.venues)
-    for index, venue in ipairs(shown) do
-        local row = venue_row(t, career, venue)
-        row.before = index == 1 and FIRST_ROW_GAP or nil
-        blocks[#blocks + 1] = row
-    end
-    blocks[#blocks + 1] = hidden_note(t, #shown, #data.venues)
+    append_all(blocks, primary_blocks(t, data))
+    append_all(blocks, venue_blocks(t, data, "tables", is_cash, LOCKED_CASH_SHOWN))
+    append_all(blocks, venue_blocks(t, data, "tournaments", common.is_tournament, LOCKED_TOURNAMENTS_SHOWN))
+    blocks[#blocks + 1] = hidden_note(t, data, count_rows(blocks))
+    append_all(blocks, career_blocks(t, data))
     return { id = "home", blocks = blocks, dock = { kind = "dock", items = dock_items(t), weights = DOCK_WEIGHTS } }
 end
 

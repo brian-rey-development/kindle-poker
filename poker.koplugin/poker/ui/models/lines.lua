@@ -28,9 +28,9 @@ function lines.next_stage(t, career)
     return t("ui.home.next_stage", { stage = t("ui.stage." .. following.id), amount = common.money(following.floor) })
 end
 
-function lines.first_name(characters, id)
+function lines.full_name(characters, id)
     local character = characters[id]
-    return character and format.first_name(character.name) or ""
+    return character and character.name or ""
 end
 
 local function venue_of(venues, id)
@@ -56,12 +56,12 @@ end
 local function staked_suffix(t, event, characters)
     if not (event.backer_share and event.backer_share > 0) then return "" end
     return " " .. t("ui.event.staked_suffix",
-        { name = lines.first_name(characters, event.backer), share = common.money(event.backer_share) })
+        { name = lines.full_name(characters, event.backer), share = common.money(event.backer_share) })
 end
 
 local RENDERERS = {
     invited = function(t, event, data)
-        return t("ui.event.invited", { name = lines.first_name(data.by_id, event.character_id),
+        return t("ui.event.invited", { name = lines.full_name(data.by_id, event.character_id),
             venue = venue_name(data.venues, event.venue_id) })
     end,
     venue_unlocked = function(t, event, data)
@@ -89,7 +89,7 @@ function lines.stake(t, data)
     if not (stake and stake.phase == "active") then return nil end
     local venue = venue_of(data.venues, stake.venue_id)
     return t("ui.home.stake_active", {
-        name = lines.first_name(data.by_id, stake.backer), venue = venue.name,
+        name = lines.full_name(data.by_id, stake.backer), venue = venue.name,
         weekday = lines.weekday(t, venue.weekday or calendar.weekday(data.career.day)),
     })
 end

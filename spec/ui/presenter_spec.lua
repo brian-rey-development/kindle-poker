@@ -212,28 +212,10 @@ describe("presenter settings", function()
 end)
 
 describe("ui translations", function()
-    local function keys_of(lang)
-        local strings = require("poker/i18n/" .. lang .. "/ui")
-        local out = {}
-        for key, text in pairs(strings) do
-            local names = {}
-            for name in text:gmatch("{(%w+)}") do names[#names + 1] = name end
-            table.sort(names)
-            out[key] = table.concat(names, ",")
-        end
-        return out
-    end
-
-    it("has the same keys and placeholders in Spanish and English", function()
-        assert.are.same(keys_of("es"), keys_of("en"))
-    end)
-
     it("never uses exclamation marks or em dashes", function()
-        for _, lang in ipairs({ "es", "en" }) do
-            for key, text in pairs(require("poker/i18n/" .. lang .. "/ui")) do
-                for _, banned in ipairs({ "!", "\xC2\xA1", "\xE2\x80\x94" }) do
-                    assert.is_nil(text:find(banned, 1, true), key)
-                end
+        for key, text in pairs(require("poker/i18n/es/ui")) do
+            for _, banned in ipairs({ "!", "\xC2\xA1", "\xE2\x80\x94" }) do
+                assert.is_nil(text:find(banned, 1, true), key)
             end
         end
     end)

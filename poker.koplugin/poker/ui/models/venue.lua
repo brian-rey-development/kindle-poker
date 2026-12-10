@@ -163,14 +163,14 @@ local function closed_blocks(t, data)
 end
 
 local function staked_blocks(t, data)
-    local name = lines.first_name(data.by_id, data.career.stake.backer)
+    local name = lines.full_name(data.by_id, data.career.stake.backer)
     return { { kind = "text", before = 16, max_lines = 3, text = t("ui.venue.staked_entry", { name = name }) } }
 end
 
 local function invited_blocks(t, data)
     local host = data.career.invitations[data.venue.id]
     if not host then return {} end
-    return { fact(t("ui.venue.invitation"), lines.first_name(data.by_id, host)) }
+    return { fact(t("ui.venue.invitation"), lines.full_name(data.by_id, host)) }
 end
 
 local function status_blocks(t, data, state, limits)

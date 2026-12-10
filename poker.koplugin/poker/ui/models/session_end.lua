@@ -51,7 +51,7 @@ local function tournament_facts(t, data)
         out[#out + 1] = fact(t(key), common.money(data.chips + (data.backer_share or 0)))
     end
     if has_backer(data) then
-        local name = lines.first_name(data.by_id, data.backer)
+        local name = lines.full_name(data.by_id, data.backer)
         out[#out + 1] = fact(t("ui.session.backer_share", { name = name }), common.money(data.backer_share))
     end
     return out

@@ -7,6 +7,7 @@ random_play.install_evaluator()
 
 local VENUE = venues.get("sunday_deepstack")
 local RICH = 20 * VENUE.buy_in.min
+local MAX_HOME_PAGES = 6
 
 local function texts_of(menu)
     local out = {}
@@ -30,10 +31,19 @@ describe("a tournament on KOReader's screens", function()
         rawset(_G, "G_reader_settings", nil)
     end)
 
+    local function open_venue_sheet()
+        for _ = 1, MAX_HOME_PAGES do
+            local opened = ko.driver.tap(ko.driver.top(), function(control)
+                return control.go and control.go.args and control.go.args.venue_id == VENUE.id
+            end)
+            if opened then return end
+            assert.is_true(ko.driver.tap(ko.driver.top(), "page_next"))
+        end
+        error("the tournament is not on the home pages")
+    end
+
     local function sit_in_tournament()
-        assert.is_true(ko.driver.tap(ko.driver.top(), function(control)
-            return control.go and control.go.args and control.go.args.venue_id == VENUE.id
-        end))
+        open_venue_sheet()
         assert.is_true(ko.driver.tap(ko.driver.top(), "sit"))
         return ko.driver.top()
     end

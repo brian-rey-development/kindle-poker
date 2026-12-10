@@ -24,10 +24,6 @@ end
 function settings.page(_, data, t)
     local blocks = { { kind = "heading", text = t("ui.settings.title") } }
     for _, key in ipairs(TOGGLES) do blocks[#blocks + 1] = toggle_row(t, data, key) end
-    blocks[#blocks + 1] = {
-        kind = "row", title = t("ui.settings.language"), detail = t("ui.settings.language_about"),
-        trail = t("ui.settings.language_" .. data.language),
-    }
     return { id = "settings", back = true, blocks = blocks }
 end
 
