@@ -29,16 +29,39 @@ function storage.load(name)
     return data
 end
 
-function storage.remove(name)
-    os.remove(path_of(name))
-    return true
-end
-
 local function write_temp(path, data)
     local temp = path .. TEMP_SUFFIX
     local ok, err = util.writeToFile(dump(data, nil, true), temp, FORCE_FLUSH, DOFILE_READY)
     if not ok then return nil, { code = "write_failed", detail = err } end
     return temp
+end
+
+function storage.exists(name)
+    return lfs.attributes(path_of(name), "mode") == "file"
+end
+
+local function read_text(path)
+    local file = io.open(path, "rb")
+    if not file then return nil end
+    local text = file:read("*a")
+    file:close()
+    return text
+end
+
+function storage.backup(name, copy_name)
+    local text = read_text(path_of(name))
+    if not text then return nil, { code = "read_failed", detail = name } end
+    local target = path_of(copy_name)
+    local ok, err = util.writeToFile(text, target .. TEMP_SUFFIX, FORCE_FLUSH)
+    if not ok then return nil, { code = "write_failed", detail = err } end
+    local renamed, rename_err = os.rename(target .. TEMP_SUFFIX, target)
+    if not renamed then return nil, { code = "rename_failed", detail = rename_err } end
+    return true
+end
+
+function storage.remove(name)
+    os.remove(path_of(name))
+    return true
 end
 
 function storage.save(name, data)

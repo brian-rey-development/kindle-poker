@@ -25,18 +25,31 @@ local function copy_map(map)
     return out
 end
 
-local function fresh_doc(deps)
-    return { career = career.new(deps.seed()), runs = 0 }
+-- Seed, time and a saved counter keep two careers from ever sharing an id in the hall of fame.
+local function career_stamp(self)
+    local started = self.settings.careers_started + 1
+    self.settings.careers_started = started
+    self.store:save_settings(self.settings)
+    return os.time() .. "-" .. started
+end
+
+local function fresh_doc(self)
+    return { career = career.new(self.deps.seed(), career_stamp(self)), runs = 0 }
 end
 
 function game.new(deps)
     local self = setmetatable({ deps = deps, store = store_module.new(deps.storage) }, Game)
-    self.doc = self.store:load_career() or fresh_doc(deps)
+    self.settings = self.store:load_settings()
+    local doc, damaged = self.store:load_career()
+    self.doc, self.damaged = doc or fresh_doc(self), damaged
     self.history = history_store.new(deps.storage)
     self.hall = self.store:load_hall()
-    self.settings = self.store:load_settings()
     self:recover()
     return self
+end
+
+function Game:recovered_from_damage()
+    return self.damaged
 end
 
 function Game:update(changes)
@@ -52,6 +65,16 @@ function Game:update(changes)
     local ok, err = self.store:save_career(doc)
     self.save_error = not ok and err or nil
     return ok, err
+end
+
+function Game:persist(changes)
+    local previous = self.doc
+    local ok, err = self:update(changes)
+    if not ok then
+        self.doc = previous
+        return nil, err
+    end
+    return true
 end
 
 function Game:commit(career_state, entry)
@@ -86,10 +109,13 @@ end
 
 local function settle_over(self, current, last_session)
     local checked, over = career.check_over(current)
-    self:update({ career = checked, table = CLEAR, last_session = last_session or self.doc.last_session })
-    if over then
+    local ok, err = self:persist({
+        career = checked, table = CLEAR, last_session = last_session or self.doc.last_session,
+    })
+    if ok and over then
         self:archive()
     end
+    return ok, err
 end
 
 -- Chips that cannot go back to a table go back to the bankroll, so a damaged file never costs money.
@@ -100,7 +126,7 @@ function Game:refund()
         current = state.raise_peak(state.without(state.with(current, { bankroll = current.bankroll + amount }),
             "seated"))
     end
-    settle_over(self, current)
+    return settle_over(self, current)
 end
 
 function Game:recover()
@@ -137,7 +163,10 @@ function Game:open_table(venue, amount)
     if not run then
         return nil, run_err
     end
-    self:update({ career = sat, runs = run_id, table = run:entry() })
+    local saved, save_err = self:persist({ career = sat, runs = run_id, table = run:entry() })
+    if not saved then
+        return nil, save_err
+    end
     return run
 end
 
@@ -196,12 +225,15 @@ function Game:close_table(run)
         forfeited = run.venue.kind == "tournament" and result.placement == nil,
         reputation_gain = left.reputation - (run.reputation_at_sit or left.reputation),
     }
-    settle_over(self, (career.pass_day(left)), last)
+    local ok, err = settle_over(self, (career.pass_day(left)), last)
+    if not ok then
+        return nil, err
+    end
     return last
 end
 
 function Game:rest()
-    self:update({ career = career.rest(self.doc.career) })
+    return self:persist({ career = career.rest(self.doc.career) })
 end
 
 function Game:stake()
@@ -209,15 +241,16 @@ function Game:stake()
 end
 
 function Game:accept_stake()
-    self:update({ career = career.accept_stake(self.doc.career) })
+    return self:persist({ career = career.accept_stake(self.doc.career) })
 end
 
 function Game:decline_stake()
     local ended, over = career.decline_stake(self.doc.career)
-    self:update({ career = ended })
-    if over then
+    local ok, err = self:persist({ career = ended })
+    if ok and over then
         self:archive()
     end
+    return ok, err
 end
 
 function Game:last_session()
@@ -230,8 +263,8 @@ end
 
 function Game:new_career()
     self.history:reset()
-    self.doc = fresh_doc(self.deps)
-    self.store:save_career(self.doc)
+    self.doc, self.damaged = fresh_doc(self), false
+    return self.store:save_career(self.doc)
 end
 
 function Game:append_history(record)

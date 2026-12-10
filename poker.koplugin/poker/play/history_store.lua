@@ -3,8 +3,9 @@ local history_store = {}
 local VERSION = 1
 local META_NAME = "history"
 local SHARD_PREFIX = "history_"
-local SHARD_SIZE = 10
-local MAX_SHARDS = 50
+local SHARD_SIZE = 3
+local LEGACY_SHARD_SIZE = 10
+local RING_HANDS = 500
 
 local History = {}
 History.__index = History
@@ -48,16 +49,22 @@ local function read_shard(backend, index)
     return records
 end
 
-local function shard_of(id)
-    return math.floor((id - 1) / SHARD_SIZE)
+function History:shard_of(id)
+    return math.floor((id - 1) / self.size)
 end
 
--- The history is a ring of small files, so saving a hand writes about ten hands and never the whole ring.
+function History:max_shards()
+    return math.ceil(RING_HANDS / self.size)
+end
+
+-- The history is a ring of small files, so saving a hand writes at most three hands, never the whole ring.
+-- A ring saved with a larger shard size keeps its size, because shard numbers come from the hand id.
 function history_store.new(backend)
-    local self = setmetatable({ backend = backend, tail = {} }, History)
+    local self = setmetatable({ backend = backend, tail = {}, size = SHARD_SIZE }, History)
     local meta = guarded_load(backend, META_NAME)
     if valid_meta(meta) then
         self.first, self.last = meta.first, meta.last
+        self.size = is_count(meta.size) and meta.size > 0 and meta.size or LEGACY_SHARD_SIZE
         self.tail = read_shard(backend, meta.last)
     end
     return self
@@ -70,13 +77,13 @@ function History:remove_shard(index)
 end
 
 function History:save_meta()
-    return guarded_save(self.backend, META_NAME, { version = VERSION, first = self.first, last = self.last })
+    return guarded_save(self.backend, META_NAME, { version = VERSION, first = self.first, last = self.last, size = self.size })
 end
 
 function History:open_shard(index)
     self.tail, self.last = {}, index
     self.first = self.first or index
-    while self.last - self.first >= MAX_SHARDS do
+    while self.last - self.first >= self:max_shards() do
         self:remove_shard(self.first)
         self.first = self.first + 1
     end
@@ -89,7 +96,7 @@ function History:append(record)
     if last and last.id == record.id then
         return true
     end
-    local index = shard_of(record.id)
+    local index = self:shard_of(record.id)
     if index ~= self.last then
         self:open_shard(index)
     end
@@ -117,8 +124,8 @@ function History:reset()
     for index = self.first or 0, self.last or -1 do
         self:remove_shard(index)
     end
-    self.first, self.last, self.tail, self.all = nil, nil, {}, nil
-    return guarded_save(self.backend, META_NAME, { version = VERSION, first = 0, last = 0 })
+    self.first, self.last, self.tail, self.all, self.size = nil, nil, {}, nil, SHARD_SIZE
+    return guarded_save(self.backend, META_NAME, { version = VERSION, first = 0, last = 0, size = SHARD_SIZE })
 end
 
 return history_store

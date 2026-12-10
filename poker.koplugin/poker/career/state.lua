@@ -50,10 +50,10 @@ function state.unlocked_at(current, worth)
     return unlocked
 end
 
-function state.new(seed)
+function state.new(seed, stamp)
     local fresh = {
         version = VERSION,
-        id = "career-" .. tostring(seed),
+        id = "career-" .. tostring(seed) .. (stamp and "-" .. tostring(stamp) or ""),
         seed = seed,
         bankroll = STARTING_BANKROLL,
         peak_bankroll = STARTING_BANKROLL,

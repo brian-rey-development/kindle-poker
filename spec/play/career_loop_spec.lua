@@ -113,6 +113,26 @@ describe("a casino table with rake", function()
     end)
 end)
 
+describe("the hall of fame", function()
+    it("files two careers that started from the same seed as two entries", function()
+        local cheapest = venues.get(ladder.HOME).buy_in.min
+        local g = play_env.new_game(play_env.backend(cheapest + 100))
+        for round = 1, 2 do
+            local run = assert(g:sit(ladder.HOME, cheapest))
+            play_table(g, run, 200, play_env.policy(9, "shove"))
+            g:close_table(run)
+            assert.is_true(g:is_over())
+            assert.are.equal(round, #g:hall_entries())
+            g:new_career()
+            assert.is_nil(g:career().seated)
+            g.doc.career.bankroll, g.doc.career.peak_bankroll = cheapest + 100, cheapest + 100
+        end
+        local first, second = g:hall_entries()[1], g:hall_entries()[2]
+        assert.are.equal(first.seed, second.seed)
+        assert.are_not.equal(first.id, second.id)
+    end)
+end)
+
 describe("busting the career", function()
     it("ends it for good when the bankroll cannot cover the cheapest buy-in, and files it in the hall", function()
         local cheapest = venues.get(ladder.HOME).buy_in.min
