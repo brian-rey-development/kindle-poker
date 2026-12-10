@@ -2,12 +2,10 @@ local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
-local staking = require("poker/career/staking")
 
 local stake = {}
 
 local GAP = build.GAP
-local EXAMPLE_MULTIPLE = 10
 local ACCEPT_WEIGHT = 1.3
 local OWN_STAKE = 0
 
@@ -32,20 +30,19 @@ local function venue_blocks(t, venue)
     }
 end
 
-local function terms_blocks(t, offer, first_name)
+local function terms_blocks(t, data, first_name)
     return {
         build.section(t("ui.stake.terms_title"), GAP.SECTION),
-        build.fact(t("ui.stake.entry", { name = first_name }), format.money(offer.entry), GAP.TIGHT),
+        build.fact(t("ui.stake.entry", { name = first_name }), format.money(data.stake.entry), GAP.TIGHT),
         build.fact(t("ui.stake.own_stake"), format.money(OWN_STAKE), GAP.TIGHT),
-        build.fact(t("ui.stake.own_share"), format.percent(1 - staking.BACKER_SHARE), GAP.TIGHT),
+        build.fact(t("ui.stake.own_share"), format.percent(data.own_share), GAP.TIGHT),
     }
 end
 
-local function example_blocks(t, offer, first_name)
-    local prize = offer.entry * EXAMPLE_MULTIPLE
-    local mine, backer = staking.split(prize)
+local function example_blocks(t, example, first_name)
     local text = t("ui.stake.example", {
-        prize = format.money(prize), mine = format.money(mine), name = first_name, backer = format.money(backer),
+        prize = format.money(example.prize), mine = format.money(example.mine), name = first_name,
+        backer = format.money(example.backer),
     })
     return { build.text(text, GAP.SECTION, { size = "m", max_lines = 2 }) }
 end
@@ -66,8 +63,8 @@ function stake.page(_, data, t)
         blocks = common.append({},
             header_blocks(t, venue, name),
             venue_blocks(t, venue),
-            terms_blocks(t, offer, first_name),
-            example_blocks(t, offer, first_name),
+            terms_blocks(t, data, first_name),
+            example_blocks(t, data.example, first_name),
             rule_blocks(t)
         ),
         footer = {

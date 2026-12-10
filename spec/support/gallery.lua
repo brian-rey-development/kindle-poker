@@ -21,8 +21,8 @@ local function scene(name, screen, data, args, mutate)
     return { name = name, screen = screen, state = state, data = data }
 end
 
-local function load(screen, args)
-    return demo_gateway.new().load(screen, args)
+local function load(screen, args, change)
+    return demo_gateway.new().load(screen, args, change)
 end
 
 local function pressed(id)
@@ -46,39 +46,48 @@ local function stake_of(phase)
     return { phase = phase, backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
 end
 
-local function home_without_table()
-    local data = load("home")
-    data.resume = nil
-    return data
+local function without_table(base)
+    base.resume = nil
 end
 
-local function fresh_home()
-    local data = with_bankroll(home_without_table(), FRESH_BANKROLL)
-    data.career.unlocked_venues, data.career.hands = { home_game = true }, 0
-    data.career.peak_bankroll = FRESH_BANKROLL
-    data.career.reputation, data.career.news, data.career.day = 0, {}, 1
-    return data
+local function fresh_home(base)
+    without_table(base)
+    with_bankroll(base, FRESH_BANKROLL)
+    base.career.unlocked_venues, base.career.hands = { home_game = true }, 0
+    base.career.peak_bankroll = FRESH_BANKROLL
+    base.career.reputation, base.career.news, base.career.day = 0, {}, 1
+end
+
+local function rich_home(base)
+    with_bankroll(base, SEVEN_FIGURES)
+    unlock_all(base)
+end
+
+local function offered_home(base)
+    without_table(base)
+    base.career.bankroll, base.career.stake = POOR_BANKROLL, stake_of("offered")
+end
+
+local function staked_home(base)
+    without_table(base)
+    base.career.stake = stake_of("active")
 end
 
 local function home_variants()
-    local rich = with_bankroll(load("home"), SEVEN_FIGURES)
-    unlock_all(rich)
-    local offered, staked = home_without_table(), home_without_table()
-    offered.career.bankroll, offered.career.stake = POOR_BANKROLL, stake_of("offered")
-    staked.career.stake = stake_of("active")
     return {
         scene("home", "home", load("home")),
-        scene("home_rich", "home", rich),
-        scene("home_fresh", "home", fresh_home()),
-        scene("home_stake_offered", "home", offered),
-        scene("home_stake_active", "home", staked),
+        scene("home_rich", "home", load("home", nil, rich_home)),
+        scene("home_fresh", "home", load("home", nil, fresh_home)),
+        scene("home_stake_offered", "home", load("home", nil, offered_home)),
+        scene("home_stake_active", "home", load("home", nil, staked_home)),
     }
 end
 
 local function venue_scene(name, venue_id, bankroll, adjust)
-    local data = load("venue", { venue_id = venue_id })
-    if bankroll then with_bankroll(data, bankroll) end
-    if adjust then adjust(data) end
+    local data = load("venue", { venue_id = venue_id }, function(base)
+        if bankroll then with_bankroll(base, bankroll) end
+        if adjust then adjust(base) end
+    end)
     return scene(name, "venue", data, { venue_id = venue_id })
 end
 

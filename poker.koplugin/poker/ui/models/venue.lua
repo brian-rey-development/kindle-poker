@@ -1,13 +1,8 @@
 local build = require("poker/ui/models/blocks")
-local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local kinds = require("poker/core/engine/kinds")
-local ladder = require("poker/career/ladder")
 local lines = require("poker/ui/models/lines")
-local payouts = require("poker/career/payouts")
-local staking = require("poker/career/staking")
-local tables = require("poker/career/tables")
 local util = require("poker/core/util")
 
 local venue_model = {}
@@ -16,7 +11,7 @@ local NAMES_SHOWN = 3
 local STAKED_LINES = 3
 local GAP = build.GAP
 
-function venue_model.limits(venue, bankroll)
+local function limits_of(venue, bankroll)
     local low = venue.buy_in.min
     local high = math.min(venue.buy_in.max, bankroll)
     return {
@@ -25,33 +20,21 @@ function venue_model.limits(venue, bankroll)
     }
 end
 
-local function is_staked(data)
-    return staking.covers(data.career, data.venue)
-end
-
-local function is_locked(data)
-    return not is_staked(data) and not data.career.unlocked_venues[data.venue.id]
-end
-
-local function is_closed(data)
-    return not calendar.is_open(data.venue, data.career.day)
-end
-
 function venue_model.initial(_, data)
-    local limits = venue_model.limits(data.venue, data.career.bankroll)
-    return { amount = util.clamp(tables.default_buy_in(data.venue), limits.low, limits.high) }
+    local limits = limits_of(data.venue, data.career.bankroll)
+    return { amount = util.clamp(data.default_buy_in, limits.low, limits.high) }
 end
 
 local function can_enter(data, limits)
-    return not is_locked(data) and not is_closed(data) and (is_staked(data) or limits.can_sit)
+    return not data.locked and not data.closed and (data.staked or limits.can_sit)
 end
 
 function venue_model.press(state, data, id)
-    local limits = venue_model.limits(data.venue, data.career.bankroll)
+    local limits = limits_of(data.venue, data.career.bankroll)
     if id == "buyin_up" then return { amount = util.clamp(state.amount + limits.step, limits.low, limits.high) } end
     if id == "buyin_down" then return { amount = util.clamp(state.amount - limits.step, limits.low, limits.high) } end
     if id == "sit" and can_enter(data, limits) then
-        local amount = is_staked(data) and 0 or state.amount
+        local amount = data.staked and 0 or state.amount
         return state, { effect = "sit", venue_id = data.venue.id, amount = amount }
     end
     return state
@@ -61,11 +44,11 @@ local function rake_text(t, venue)
     return t("ui.venue.rake_value", { percent = venue.rake.percent, cap = format.money(venue.rake.cap) })
 end
 
-local function tournament_facts(t, venue)
+local function tournament_facts(t, venue, payout)
     return {
         build.fact(t("ui.venue.players"), t("ui.venue.players_paid",
-            { players = format.chips(venue.field), paid = format.chips(payouts.places(venue)) })),
-        build.fact(t("ui.venue.first_prize"), format.money(payouts.prize(venue, payouts.FIRST_PLACE))),
+            { players = format.chips(venue.field), paid = format.chips(payout.places) })),
+        build.fact(t("ui.venue.first_prize"), format.money(payout.first_prize)),
         build.fact(t("ui.venue.day"), lines.weekday(t, venue.weekday)),
     }
 end
@@ -76,8 +59,8 @@ local function cash_facts(t, venue)
     return out
 end
 
-local function fact_blocks(t, venue)
-    local more = kinds.is_tournament(venue) and tournament_facts(t, venue) or cash_facts(t, venue)
+local function fact_blocks(t, venue, payout)
+    local more = payout and tournament_facts(t, venue, payout) or cash_facts(t, venue)
     return common.append({ build.fact(t("ui.venue.blinds"), common.stakes(venue), GAP.CLOSE) }, more)
 end
 
@@ -127,27 +110,17 @@ local function buy_in_blocks(t, data, state, limits)
     return common.append({ build.small(t(label_key), GAP.BLOCK, { keep_next = true }) }, body)
 end
 
-local function requirement_text(t, blocker)
-    if blocker.kind == "bankroll" then
-        return t("ui.venue.need_bankroll", { need = format.money(blocker.need), have = format.money(blocker.have) })
-    end
-    if blocker.kind == "reputation" then
-        return t("ui.venue.need_reputation", { need = format.chips(blocker.need), have = format.chips(blocker.have) })
-    end
-    return t("ui.venue.need_invitation")
-end
-
 local function requirement_blocks(t, data)
     local out = { build.small(t("ui.venue.need_title"), GAP.BLOCK) }
-    for _, blocker in ipairs(ladder.blockers(data.career, data.venue)) do
-        out[#out + 1] = { kind = "text", bold = true, max_lines = 2, text = requirement_text(t, blocker) }
+    for _, blocker in ipairs(data.blockers) do
+        out[#out + 1] = { kind = "text", bold = true, max_lines = 2,
+            text = common.requirement(t, "ui.venue.need_", blocker) }
     end
     return out
 end
 
 local function closed_blocks(t, data)
-    local days = calendar.days_until(data.venue, data.career.day)
-    local weekday = lines.weekday_of(t, data.career.day + days)
+    local weekday = lines.weekday(t, data.venue.weekday)
     return { build.text(t("ui.venue.closed_today", { weekday = weekday }), GAP.GROUP, { bold = true }) }
 end
 
@@ -163,16 +136,16 @@ local function invited_blocks(t, data)
 end
 
 local function status_blocks(t, data, state, limits)
-    if is_locked(data) then return requirement_blocks(t, data) end
-    if is_closed(data) then return closed_blocks(t, data) end
-    if is_staked(data) then return staked_blocks(t, data) end
+    if data.locked then return requirement_blocks(t, data) end
+    if data.closed then return closed_blocks(t, data) end
+    if data.staked then return staked_blocks(t, data) end
     return buy_in_blocks(t, data, state, limits)
 end
 
 local function footer_of(t, data, state, limits)
     if not can_enter(data, limits) then return nil end
     local label = t("ui.venue.sit", { amount = format.money(state.amount) })
-    if is_staked(data) then
+    if data.staked then
         label = t("ui.venue.enter_staked")
     elseif kinds.is_tournament(data.venue) then
         label = t("ui.venue.enter", { amount = format.money(state.amount) })
@@ -181,13 +154,14 @@ local function footer_of(t, data, state, limits)
 end
 
 function venue_model.page(state, data, t)
-    local venue, limits = data.venue, venue_model.limits(data.venue, data.career.bankroll)
+    local venue, limits = data.venue, limits_of(data.venue, data.career.bankroll)
     local kind_key = kinds.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
     local blocks = {
         { kind = "heading", text = venue.name, sub = t(kind_key) },
         { kind = "picture", illustration = venue.id },
     }
-    common.append(blocks, fact_blocks(t, venue), status_blocks(t, data, state, limits), invited_blocks(t, data))
+    common.append(blocks, fact_blocks(t, venue, data.payout), status_blocks(t, data, state, limits),
+        invited_blocks(t, data))
     blocks[#blocks + 1] = build.text(venue.intro, GAP.GROUP)
     blocks[#blocks + 1] = build.small(t("ui.venue.regulars"), GAP.LEAD)
     blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = 2, text = regulars_text(t, data) }

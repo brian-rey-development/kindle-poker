@@ -1,5 +1,4 @@
 local build = require("poker/ui/models/blocks")
-local busters = require("poker/career/busters")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local util = require("poker/core/util")
@@ -11,7 +10,7 @@ local function by_peak(a, b)
 end
 
 local function detail_of(t, data, summary)
-    local character = data.characters[busters.top(summary.busted_by) or ""]
+    local character = data.characters[summary.buster_id or ""]
     return format.join(
         common.count(t, "ui.count.hands", summary.hands),
         summary.days and common.count(t, "ui.count.days", summary.days),

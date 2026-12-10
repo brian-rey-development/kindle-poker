@@ -1,3 +1,4 @@
+local career_views = require("poker/ui/gateway/career_views")
 local demo_career = require("support/demo/career")
 local demo_records = require("support/demo/records")
 local util = require("poker/core/util")
@@ -100,6 +101,11 @@ local function history_loaders()
     }
 end
 
+local VIEW_OF = {
+    home = career_views.home, venue = career_views.venue, stake = career_views.stake,
+    career_over = career_views.career_over, hall = career_views.hall, library = career_views.library,
+}
+
 local function loaders(state)
     local out = career_loaders(state)
     for _, group in ipairs({ ending_loaders(), library_loaders(), history_loaders() }) do
@@ -129,10 +135,14 @@ function demo_gateway.new()
     local state = { preferences = { coach = DEFAULT_PREFERENCES.coach, pause = DEFAULT_PREFERENCES.pause } }
     local load_by_name = loaders(state)
     return {
-        load = function(name, args)
+        -- A spec can change the plain data before the views work out what the screen reads from it.
+        load = function(name, args, change)
             local loader = load_by_name[name]
             if not loader then return nil, { code = "unknown_screen", detail = name } end
-            return loader(args or {})
+            local base = loader(args or {})
+            if change then change(base) end
+            local view = VIEW_OF[name]
+            return view and view(base) or base
         end,
         effects = effects(state),
     }

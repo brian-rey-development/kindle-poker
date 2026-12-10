@@ -114,7 +114,7 @@ describe("the gateway with a language", function()
         assert.are.equal(characters_en[venue.characters[1].id].bio, venue.characters[1].bio)
         local character = assert(api.load("character", { character_id = FIRST_CHARACTER }))
         assert.are.equal(characters_en[FIRST_CHARACTER].origin, character.character.origin)
-        assert.are.equal(venues_en[FIRST_VENUE].name, api.load("home").venues[1].name)
+        assert.are.equal(venues_en[FIRST_VENUE].name, api.load("home").rows[1].venue.name)
     end)
 
     it("shows the venue name of an open table in that language and not the saved one", function()

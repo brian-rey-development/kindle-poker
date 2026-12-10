@@ -3,6 +3,7 @@ local format = require("poker/ui/format")
 local common = {}
 
 local LADDER_STEP_BLINDS = 10
+local REQUIREMENT_FORMAT = { bankroll = format.money, reputation = format.chips }
 
 function common.stakes(venue)
     return format.blinds(venue.small_blind, venue.big_blind, true)
@@ -37,6 +38,15 @@ end
 
 function common.buy_in_step(venue)
     return math.max(venue.big_blind * LADDER_STEP_BLINDS, 1)
+end
+
+-- A requirement is { kind, need, have }. Its text lives under prefix .. kind, and a kind without a
+-- number, like an invitation, has no amounts to show.
+function common.requirement(t, prefix, requirement)
+    local show = REQUIREMENT_FORMAT[requirement.kind]
+    if not show then return t(prefix .. requirement.kind) end
+    return t(prefix .. requirement.kind,
+        { need = show(requirement.need), have = requirement.have and show(requirement.have) })
 end
 
 function common.count(t, key, amount)

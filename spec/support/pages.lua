@@ -5,8 +5,8 @@ local pages = {}
 
 local gateway = demo_gateway.new()
 
-function pages.load(name, args)
-    return gateway.load(name, args)
+function pages.load(name, args, change)
+    return gateway.load(name, args, change)
 end
 
 function pages.blocks_of(page, kind)

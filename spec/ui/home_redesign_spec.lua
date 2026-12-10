@@ -10,9 +10,7 @@ local SUNDAY_OFFSET = 4
 local ALL = { view = "venues" }
 
 local function data_with(change)
-    local data = gateway.load("home")
-    if change then change(data) end
-    return data
+    return gateway.load("home", nil, change)
 end
 
 local blocks_of = pages.blocks_of
@@ -183,7 +181,7 @@ describe("the full venue list", function()
         local page = home.page(home.initial(ALL), data, t)
         assert.are.equal("venues", page.id)
         assert.is_true(page.back == true)
-        assert.are.equal(#data.venues, #blocks_of(page, "chevron_row"))
+        assert.are.equal(#data.rows, #blocks_of(page, "chevron_row"))
     end)
 
     it("compares the venues in one line each and keeps go.args.venue_id on every row", function()

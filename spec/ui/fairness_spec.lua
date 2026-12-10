@@ -186,7 +186,8 @@ for _, lang in ipairs(LANGUAGES) do
         it("hands the screens a character without the hidden fields", function()
             local api = env.gateway(ui_env.played_game(1))
             local data = api.load("library")
-            for _, character in ipairs(data.characters) do
+            for _, entry in ipairs(data.entries) do
+                local character = entry.character
                 for _, key in ipairs({ "nickname", "profile_id", "difficulty", "tweaks" }) do
                     assert.is_nil(character[key], key)
                 end

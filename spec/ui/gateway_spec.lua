@@ -96,8 +96,9 @@ describe("the gateway over a real game", function()
     it("tells what you saw of a character who sat at your table, and nothing about one who did not", function()
         local seen = game:records()[1].roster[2].character_id
         assert.is_true(api.load("character", { character_id = seen }).observed.hands >= 1)
-        local met = api.load("library").met
-        assert.is_not_nil(met[seen])
+        local known = {}
+        for _, entry in ipairs(api.load("library").entries) do known[entry.character.id] = entry.record end
+        assert.is_not_nil(known[seen])
         assert.are.equal(0, api.load("character", { character_id = "ch_100" }).observed.hands)
     end)
 

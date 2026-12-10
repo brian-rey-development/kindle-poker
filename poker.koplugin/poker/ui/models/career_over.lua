@@ -1,5 +1,4 @@
 local build = require("poker/ui/models/blocks")
-local busters = require("poker/career/busters")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 
@@ -14,10 +13,11 @@ function career_over.initial()
 end
 
 local function buster_value(t, data)
-    local id, count = busters.top(data.summary.busted_by)
-    local character = id and data.characters[id]
+    local summary = data.summary
+    local character = summary.buster_id and data.characters[summary.buster_id]
     if not character then return t("ui.over.nobody") end
-    return t("ui.over.buster_value", { name = character.name, times = common.count(t, "ui.count.times", count) })
+    return t("ui.over.buster_value",
+        { name = character.name, times = common.count(t, "ui.count.times", summary.buster_count) })
 end
 
 local function days_text(t, summary)

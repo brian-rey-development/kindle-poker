@@ -29,9 +29,7 @@ end
 
 describe("home", function()
     local function home_data(change)
-        local data = load("home")
-        if change then change(data) end
-        return data
+        return load("home", nil, change)
     end
 
     local function rows_of(data, view)
@@ -89,10 +87,11 @@ end)
 
 describe("venue sheet", function()
     local function sheet(venue_id, bankroll, change)
-        local data = load("venue", { venue_id = venue_id })
-        data.career.bankroll = bankroll or data.career.bankroll
-        data.career.unlocked_venues[venue_id] = true
-        if change then change(data) end
+        local data = load("venue", { venue_id = venue_id }, function(base)
+            base.career.bankroll = bankroll or base.career.bankroll
+            base.career.unlocked_venues[venue_id] = true
+            if change then change(base) end
+        end)
         return data, venue_model.initial({}, data)
     end
 
@@ -180,8 +179,10 @@ describe("venue sheet", function()
         local missing = venue_model.page(state, data, t)
         local needs = "La invitación de un habitual que juegue acá"
         assert.is_truthy(find(missing, function(block) return block.text == needs end))
-        data.career.invitations.westbourne_private, data.career.unlocked_venues.westbourne_private = "ch_046", true
-        local invited = venue_model.page(state, data, t)
+        local invited_data = sheet("westbourne_private", RICH, function(d)
+            d.career.reputation, d.career.invitations = 40, { westbourne_private = "ch_046" }
+        end)
+        local invited = venue_model.page(state, invited_data, t)
         assert.is_truthy(find(invited, function(block)
             return block.label == "Invitación" and block.value == "Julián Cáceres"
         end))
@@ -314,8 +315,7 @@ describe("career over", function()
     end)
 
     it("copes with a career nobody busted", function()
-        local data = load("career_over")
-        data.summary.busted_by = {}
+        local data = load("career_over", nil, function(base) base.summary.busted_by = {} end)
         local facts = blocks_of(career_over.page({}, data, t), "fact")
         assert.are.equal("Nadie en particular", facts[#facts].value)
     end)
@@ -327,7 +327,7 @@ describe("library", function()
         local rows = blocks_of(page, "row")
         assert.are.equal(100, #rows)
         local met_count = 0
-        for _ in pairs(load("library").met) do met_count = met_count + 1 end
+        for _, entry in ipairs(load("library").entries) do met_count = met_count + (entry.record and 1 or 0) end
         assert.are.equal("Conocés a " .. met_count .. " de 100", page.blocks[1].sub)
         assert.is_truthy(rows[1].go)
         assert.is_truthy(rows[1].trail:find("USD"))
