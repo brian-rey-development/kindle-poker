@@ -98,7 +98,7 @@ local function regulars_text(t, data)
             unknown = unknown + 1
         end
     end
-    if #met == 0 then return t("ui.venue.regulars_none", { n = unknown }) end
+    if #met == 0 then return t("ui.venue.regulars_none") end
     local shown = { unpack(met, 1, NAMES_SHOWN) }
     local more = unknown + #met - #shown
     local names = table.concat(shown, ", ")

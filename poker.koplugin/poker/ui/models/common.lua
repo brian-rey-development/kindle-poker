@@ -6,6 +6,10 @@ local LADDER_STEP_BLINDS = 10
 local DEFAULT_STACK_BLINDS = 100
 local NO_VALUE = "-"
 
+function common.players(value)
+    return format.chips(value)
+end
+
 function common.money(cents)
     return format.money(cents)
 end

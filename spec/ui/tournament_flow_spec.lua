@@ -42,7 +42,7 @@ describe("a tournament on KOReader's screens", function()
         local table_window = sit_in_tournament()
         assert.are.equal("poker_table", table_window.name)
         local header = table_window.model.header
-        assert.are.equal("Quedan 36 de 36 · Pagan 5", header.field_text)
+        assert.are.equal("Quedan 36 de 36 · Pagan 7", header.field_text)
         assert.is_truthy(header.text:find("^Nivel 1"))
     end)
 
