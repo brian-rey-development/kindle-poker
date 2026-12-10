@@ -50,6 +50,20 @@ local function ids_of(buttons)
     return out
 end
 
+local function labels_of(buttons)
+    local out = {}
+    for index, button in ipairs(buttons) do out[index] = button.label end
+    return out
+end
+
+local function enabled_ids(buttons)
+    local out = {}
+    for _, button in ipairs(buttons) do
+        if not button.disabled then out[#out + 1] = button.id end
+    end
+    return out
+end
+
 describe("presenter on the preflop fixture", function()
     local model = preflop_model()
 
@@ -65,17 +79,19 @@ describe("presenter on the preflop fixture", function()
     it("shows the hero cards and stack", function()
         assert.are.same({ cards.parse("As"), cards.parse("Kd") }, model.hero.cards)
         assert.are.equal("USD 99,75", model.hero.stack_text)
-        assert.are.equal("Apostado USD 0,25", model.hero.committed_text)
+        assert.are.equal("Ciega USD 0,25", model.hero.bet.text)
+        assert.are.equal("USD 0,25", model.hero.bet.amount_text)
         assert.is_true(model.hero.is_button)
         assert.is_true(model.hero.to_act)
     end)
 
-    it("lists the opponent by first name and the blind as last action", function()
+    it("lists the opponent by first name and the blind as the bet in front of the seat", function()
         assert.are.equal(1, #model.seats)
         local seat = model.seats[1]
         assert.are.equal("Rocío", seat.name)
         assert.are.equal("USD 99,50", seat.stack_text)
-        assert.are.equal("Ciega USD 0,50", seat.last_action.text)
+        assert.are.equal("Ciega USD 0,50", seat.bet.text)
+        assert.are.equal("active", seat.state)
         assert.is_false(seat.is_button)
     end)
 
@@ -84,7 +100,7 @@ describe("presenter on the preflop fixture", function()
     end)
 
     it("offers fold, call with the chips still to add, and raise", function()
-        assert.are.same({ "fold", "call", "raise" }, ids_of(model.actions))
+        assert.are.same({ "fold", "call", "raise" }, enabled_ids(model.actions))
         assert.are.equal("USD 0,25", model.actions[2].detail)
         assert.are.equal("Pagar", model.actions[2].label)
         assert.is_nil(model.actions[1].confirm)
@@ -113,7 +129,8 @@ describe("presenter on the preflop fixture", function()
         state.to_act = 2
         local waiting = model_of(state, {})
         assert.are.equal("Rocío piensa", waiting.status.text)
-        assert.are.same({}, waiting.actions)
+        assert.are.same({}, enabled_ids(waiting.actions))
+        assert.are.same({ "No ir", "Pagar", "Subir" }, labels_of(waiting.actions))
     end)
 end)
 
@@ -122,6 +139,7 @@ describe("presenter on the flop", function()
 
     it("asks for confirmation only when folding while checking is free", function()
         assert.are.same({ "fold", "check", "bet" }, ids_of(model.actions))
+        assert.are.same({ 1, 2, 3 }, { model.actions[1].slot, model.actions[2].slot, model.actions[3].slot })
         assert.are.equal("free_fold", model.actions[1].confirm.kind)
         assert.is_nil(model.actions[2].confirm)
     end)
@@ -133,16 +151,34 @@ describe("presenter on the flop", function()
         assert.are.equal("bet", model.sizing.kind)
     end)
 
-    it("shows the last action of the bot this street and marks fresh ones", function()
-        assert.are.equal("Pasa", model.seats[1].last_action.text)
-        assert.is_false(model.seats[1].last_action.fresh)
-        local fresh = model_of(flop_state(), { legal = FLOP_LEGAL, pending_events = { fixture.events[9] } })
-        assert.is_true(fresh.seats[1].last_action.fresh)
+    it("shows a check as a dim note and no amount", function()
+        assert.are.equal("Pasa", model.seats[1].bet.text)
+        assert.is_true(model.seats[1].bet.check)
+        assert.is_nil(model.hero.bet)
+    end)
+
+    it("shows the chips in front of a seat as the street total and marks fresh ones", function()
+        local state = flop_state()
+        state.players[2].committed = 200
+        state.log = slice(fixture.events, FLOP_EVENTS)
+        state.log[#state.log + 1] = { type = "acted", seat = 2, action = "bet", to = 200, added = 200 }
+        local stale = model_of(state, { legal = FLOP_LEGAL })
+        assert.are.equal("Apuesta USD 2,00", stale.seats[1].bet.text)
+        assert.is_false(stale.seats[1].bet.fresh)
+        local fresh = model_of(state, { legal = FLOP_LEGAL, pending_events = { state.log[#state.log] } })
+        assert.is_true(fresh.seats[1].bet.fresh)
     end)
 
     it("forgets actions from earlier streets", function()
         local preflop_only = flop_state({ log = slice(fixture.events, 7) })
-        assert.are.equal("Paga USD 1,00", model_of(preflop_only, { legal = FLOP_LEGAL }).seats[1].last_action.text)
+        assert.is_nil(model_of(preflop_only, { legal = FLOP_LEGAL }).seats[1].bet)
+    end)
+
+    it("hides every bet once the hand is over because the chips went to the pot", function()
+        local state = flop_state()
+        state.to_act = nil
+        state.players[2].committed = 200
+        assert.is_nil(model_of(state, {}).seats[1].bet)
     end)
 
     it("reveals opponent cards only after a shown event", function()
@@ -159,11 +195,13 @@ describe("presenter confirmations", function()
         local state = flop_state()
         state.players[1].stack = 40
         local short = model_of(state, { legal = { fold = true, call = 90, all_in = 40 } })
-        assert.are.same({ "fold", "call" }, ids_of(short.actions))
+        assert.are.same({ "fold", "call" }, enabled_ids(short.actions))
         assert.are.equal("all_in", short.actions[2].confirm.kind)
+        assert.is_true(short.actions[3].disabled)
         local jam = model_of(flop_state(), { legal = { fold = true, all_in = 9850 } })
-        assert.are.same({ "fold", "all_in" }, ids_of(jam.actions))
-        assert.are.equal("all_in", jam.actions[2].confirm.kind)
+        assert.are.same({ "fold", "all_in" }, enabled_ids(jam.actions))
+        assert.are.equal("all_in", jam.actions[3].confirm.kind)
+        assert.is_true(jam.actions[2].disabled)
     end)
 end)
 
@@ -180,9 +218,73 @@ describe("presenter at the end of the hand", function()
         assert.is_true(model.hand_over)
     end)
 
-    it("replaces the actions with the next hand button", function()
-        assert.are.same({ "next" }, ids_of(model.actions))
+    it("puts the next hand button in the middle slot and dims the other two", function()
+        assert.are.same({ "next" }, enabled_ids(model.actions))
+        assert.are.equal("next", model.actions[2].id)
+        assert.is_true(model.actions[1].disabled and model.actions[3].disabled)
         assert.is_nil(model.sizing)
+    end)
+end)
+
+describe("presenter seat states and positions", function()
+    local function six_handed()
+        local state = flop_state()
+        for seat = 3, 6 do
+            state.players[seat] = { seat = seat, stack = 5000, hole = state.players[2].hole, status = "active",
+                committed = 0, total_committed = 0 }
+        end
+        state.button = 3
+        return state
+    end
+
+    it("labels the positions by table size and gives the button to the dealer", function()
+        local model = model_of(six_handed(), { legal = FLOP_LEGAL })
+        assert.are.equal("HJ", model.hero.position)
+        local by_seat = {}
+        for _, seat in ipairs(model.seats) do by_seat[seat.seat] = seat.position end
+        assert.are.same({ [2] = "CO", [3] = "BTN", [4] = "SB", [5] = "BB", [6] = "UTG" }, by_seat)
+    end)
+
+    it("uses button and big blind heads up and skips busted seats", function()
+        local headsup = model_of(flop_state(), { legal = FLOP_LEGAL })
+        assert.are.same({ "BTN", "BB" }, { headsup.hero.position, headsup.seats[1].position })
+        local state = six_handed()
+        state.players[4].status, state.players[4].stack = "out", 0
+        local model = model_of(state, { legal = FLOP_LEGAL })
+        assert.are.equal("out", model.seats[3].state)
+        assert.is_nil(model.seats[3].position)
+        assert.are.equal("Eliminado", model.seats[3].state_text)
+    end)
+
+    it("names one state per seat and the word that goes with it", function()
+        local state = six_handed()
+        state.players[3].status = "folded"
+        state.players[5].status, state.players[5].stack = "all_in", 0
+        state.to_act = 4
+        local model = model_of(state, { legal = FLOP_LEGAL })
+        local states = {}
+        for _, seat in ipairs(model.seats) do states[seat.seat] = seat.state end
+        assert.are.same({ [2] = "active", [3] = "folded", [4] = "to_act", [5] = "all_in", [6] = "active" }, states)
+        assert.are.equal("Retirado", model.seats[2].state_text)
+        assert.are.equal("All-in", model.seats[4].state_text)
+        assert.is_nil(model.seats[1].state_text)
+    end)
+
+    it("gives the hero the same states", function()
+        assert.are.equal("to_act", preflop_model().hero.state)
+        local folded = flop_state()
+        folded.players[1].status = "folded"
+        local model = model_of(folded, {})
+        assert.are.equal("folded", model.hero.state)
+        assert.are.equal("Retirado", model.hero.state_text)
+    end)
+
+    it("keeps the dim slots labelled with the action that is about to come", function()
+        local state = flop_state({ to_act = 2 })
+        local waiting = model_of(state, {})
+        assert.are.same({ "No ir", "Pasar", "Apostar" }, labels_of(waiting.actions))
+        local facing = flop_state({ to_act = 2, current_bet = 100 })
+        assert.are.same({ "No ir", "Pagar", "Subir" }, labels_of(model_of(facing, {}).actions))
     end)
 end)
 

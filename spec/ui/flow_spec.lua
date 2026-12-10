@@ -51,7 +51,7 @@ describe("demo frames", function()
     it("end on a won hand with the next hand button", function()
         local model = model_of(FRAMES[4])
         assert.are.equal("Ganaste USD 3,20", model.status.text)
-        assert.are.equal("next", model.actions[1].id)
+        assert.are.equal("next", model.actions[2].id)
     end)
 end)
 
@@ -167,7 +167,7 @@ describe("refresh policy", function()
 
     it("names the zones that changed between two frames", function()
         local zones = refresh.changed_zones(model_of(FRAMES[1]), model_of(FRAMES[2]))
-        assert.are.same({ "bottom", "hero", "pot", "seat:2", "seat:3", "seat:4", "seat:5" }, zones)
+        assert.are.same({ "bottom", "hero", "pot", "seat:2", "seat:5" }, zones)
     end)
 end)
 
