@@ -1,56 +1,86 @@
 # Poker Academy
 
-Una academia dentro del plugin para alguien que nunca jugó. Enseña a decidir bien con información incompleta. Reemplaza al entrenamiento actual, que son cuatro ejercicios sueltos sin teoría y casi sin nada visual.
+The academy is a course inside the plugin that teaches someone who has never played to decide well with incomplete information. It replaces the old training mode of four separate drills with almost no theory or visuals.
 
-## Qué se pidió
+A script on the Mac generates a dataset, and the plugin reads it and makes it interactive. The plugin only compares your answer with the one in the dataset, except for [three families that it generates on the Kindle](#exercise-families).
 
-**Programa.** Seis módulos y 60 lecciones de 5 a 12 minutos. Un módulo se desbloquea cuando demuestras que entendiste el anterior.
+In the data flow below, the dataset is the only thing the generator and the plugin share.
 
-| Módulo | Lecciones | Temas |
-|---|---|---|
-| 01 Fundamentos | 8 | Cartas, manos, pozo, ciegas, rondas, acciones |
-| 02 Preflop | 10 | Posición, manos iniciales, stacks |
-| 03 Probabilidad | 8 | Outs, equity, pot odds, valor esperado, varianza |
-| 04 Postflop | 12 | Textura de mesa, proyectos, valor y faroles |
-| 05 Estrategia | 12 | Rangos, perfiles de rivales |
-| 06 Avanzado | 10 | Bloqueadores, frecuencias, GTO, explotación |
-
-**Cinco modos.** Lecciones (leer con ejemplos y preguntas en el medio), Puzzles (resolver una situación), Práctica (repetición espaciada de lo que fallas), Jugar y Análisis. Los dos últimos ya existen como carrera y revisión de manos.
-
-**Seguimiento.** Dominio por habilidad, causa de cada error, cuaderno de errores, recomendación de qué practicar y exámenes con problemas nuevos.
-
-**Extras para después.** Laboratorios (por ejemplo pot odds con botones + y −), glosario al tocar un término, ejercicios contrafactuales, entrenador que frena una partida.
-
-**Nunca.** Dinero real, mecánicas de casino, premios al azar o puntaje por manos ganadas.
-
-**Afuera por ahora.** Libros EPUB, simulador de miles de manos, anotaciones y solver.
-
-## Cómo se estructura
-
-La Mac genera un dataset, el plugin lo lee y lo hace interactivo. El plugin nunca calcula respuestas, solo compara con las del dataset. Más adelante algunas familias pueden generarse en el Kindle con el mismo formato.
-
-```
-tools/academy/  ──genera──►  poker/academy/data/  ──lee──►  poker/academy/  ──►  poker/ui/
-   (Datos)                        (contrato)                          (Core)
+```mermaid
+flowchart LR
+    gen["Data in tools/academy/"] -->|generates| data["Contract in poker/academy/data/"]
+    data -->|is read by| core["Core in poker/academy/"]
+    core --> ui["poker/ui/"]
+    classDef contract stroke-width:3px
+    class data contract
 ```
 
-El generador es Lua y corre en la Mac, así las respuestas salen del mismo evaluador que usa el juego (`core/evaluator.lua`). Usa semillas fijas, entonces correrlo dos veces da los mismos archivos.
+The generator is written in Lua so the answers can come from the same code as the game, such as `core/evaluator.lua`. It uses fixed seeds, so two runs produce the same files. Run it from the repository root.
 
-## Dos conversaciones
+```sh
+luajit tools/academy/generate.lua
+```
 
-| | Datos (rama `feat/academy-data`) | Core (rama `feat/poker-academy`) |
+The code in `poker/academy/` is pure Lua and depends only on `core` and `coach`, and `spec/architecture_spec.lua` enforces that.
+
+## Course plan
+
+The full course has six modules and 60 lessons of 5 to 12 minutes each.
+
+| Module | Planned lessons | Topics |
 |---|---|---|
-| Primero | Generador y 300 ejercicios | Lector del dataset y pantalla de puzzle |
-| Después | Las 8 lecciones del módulo 01 | Progreso, rating, repaso de errores, lecciones |
-| Archivos propios | `tools/academy/`, `poker/academy/data/`, `poker/i18n/{es,en}/ex.lua` y `lesson.lua`, la línea de `PREFIXES` en `i18n/init.lua`, `spec/academy/data_spec.lua` | `poker/academy/*.lua`, `poker/ui/`, `poker/i18n/{es,en}/ui.lua`, el resto de `spec/` |
+| 01 The basics | 8 | Cards, hands, pot, blinds, betting rounds, actions |
+| 02 Preflop | 10 | Position, starting hands, stacks |
+| 03 Probability | 8 | Outs, equity, pot odds, expected value, variance |
+| 04 Postflop | 12 | Board texture, draws, value bets and bluffs |
+| 05 Strategy | 12 | Ranges, opponent profiles |
+| 06 Advanced play | 10 | Blockers, frequencies, GTO, exploitation |
 
-Ninguna toca los archivos de la otra. Core prueba con unos pocos ejercicios de muestra en `spec/support/` hasta que llegue el dataset.
+The dataset holds modules 01 to 03 with the planned number of lessons. It also holds module 00, an optional module of 3 lessons for someone who has never held a deck. Modules 04 to 06 have no data.
 
-Core además agrega la capa `academy` a `spec/architecture_spec.lua`.
+A module opens when you show that you understood the one before it.
 
-## Contrato del dataset
+- Lessons open in order, and the exam opens after you read all of them.
+- The exam has up to 10 questions from levels 2 and 3 of the module's families, or from level 1 if those are empty.
+- A score of 80% passes it and opens the next module.
+- A module with `optional = true` never blocks the next one.
+- A module with no exam only asks you to read its lessons.
 
-Un archivo por familia y nivel, con 100 ejercicios como máximo, en `poker/academy/data/<familia>_<nivel>.lua`.
+## Modes and tracking
+
+The design has five modes.
+
+| Mode | What you do |
+|---|---|
+| Lessons | Read with examples and answer questions along the way |
+| Puzzles | Solve one situation |
+| Practice | Repeat what you miss, spaced over days |
+| Play | Play the existing career mode |
+| Analysis | Use the existing hand review |
+
+In the plugin, the Practice screen lists every skill and a separate Review queue holds the spaced repetition.
+
+The design tracks mastery of each skill and the cause of each mistake. It also asks for a mistake notebook, a recommendation of what to practice and exams with new problems.
+
+These limits apply to the scope.
+
+- **Later extras.** Labs such as pot odds with + and − buttons, a glossary that opens when you tap a term, counterfactual exercises and a coach that stops a game.
+- **Never.** Real money, casino mechanics, random prizes or points for hands won.
+- **Out of scope for now.** EPUB books, a simulator of thousands of hands, annotations and a solver.
+
+## The puzzle screen
+
+Puzzles work like the ones on chess.com. You see the table and tap your answer, and the screen marks the right cards and explains the mistake at once. After a wrong answer you can retry or see the solution, and when the exercise is over you move on to the next one. An exercise counts once, at your first wrong answer or when you solve it without one.
+
+Each skill has an Elo-style rating that moves with the level of each exercise. It starts at 800, never drops below 400 and picks the level of your next exercise. A missed exercise from the dataset comes back after 1 day. Each time you solve it when it is due, it returns after 3 days and then 7 days before it leaves the queue.
+
+Players who used the old training keep their counts for pot odds, preflop opening and equity, and each of those ratings starts at 800.
+
+The plugin keeps the limits of the [design doc](../design.md) because it runs on a 600 × 800 e-ink screen. Each tap has to respond in under half a second, and only the file of the level in use stays in memory.
+
+## Dataset contract
+
+The dataset has one file for each family and level, named `poker/academy/data/<family>_<level>.lua`, with at most 100 exercises.
 
 ```lua
 -- data/best_five_2.lua
@@ -73,39 +103,53 @@ return {
 }
 ```
 
+The index lists the families and the modules.
+
 ```lua
 -- data/index.lua
 return {
     version = 1,
     families = {
-        { id = "best_five", levels = { 10, 10, 10, 10, 10 } }, -- ejercicios por nivel
+        { id = "best_five", levels = { 10, 10, 10, 10, 10 } }, -- exercises per level
     },
     modules = {
         {
             id = "01",
-            families = { "best_five" }, -- de aquí salen las preguntas del examen, niveles 2 y 3
+            families = { "best_five" }, -- the exam questions come from here, levels 2 and 3
             lessons = { { id = "lesson.01.01", title = { key = "lesson.01.01.title" } } },
         },
     },
 }
 ```
 
-Un módulo se abre al aprobar el examen del anterior. Uno con `optional = true` no bloquea al siguiente. La lección N de la lista vive en `data/lesson_01_NN.lua`.
+Progress is saved by exercise `id`, so the content of a published `id` never changes.
 
-**Escena.** Todo lo que la pregunta menciona tiene que estar acá, porque es lo único que se dibuja. Todos los campos son opcionales.
+### Scene
 
-| Campo | Ejemplo |
+The screen draws only the scene, so everything the question mentions has to be in it. All fields are optional.
+
+| Field | Example or meaning |
 |---|---|
 | `hero` | `"Ks 7d"` |
-| `board` | `"Kd 7c 2s"`, de 3 a 5 cartas |
-| `hands` | `{ { id = "a", cards = "Th Jc" }, { id = "b", cards = "Kh Kc" } }`, dos como máximo |
-| `pot`, `bet` | `340`, `120`, en fichas enteras |
-| `table` | Mesa de seis asientos, ver abajo |
+| `board` | `"Kd 7c 2s"`, 3 to 5 cards |
+| `hands` | `{ { id = "a", cards = "Th Jc" }, { id = "b", cards = "Kh Kc" } }`, two at most |
+| `pot`, `bet` | `340`, `120`, in whole chips |
+| `table` | A table with six seats |
 
-**Mesa.** `hero` es tu posición, `blinds` son las dos ciegas y `stack` es lo que tiene cada uno al empezar la calle. `stacks` cambia el de algún asiento. `actions` son las jugadas de la calle actual en orden, y la calle sale de la cantidad de cartas en `board`. Las posiciones son `utg`, `mp`, `co`, `btn`, `sb` y `bb`. Las jugadas son `fold`, `check`, `call`, `bet`, `raise` y `all_in`, y el monto es el total al que se llega.
+The `table` field has these parts, and the number of cards on the `board` tells which street it is.
+
+| Part | Meaning |
+|---|---|
+| `hero` | Your position |
+| `blinds` | The two blinds |
+| `stack` | What each player has at the start of the street |
+| `stacks` | A different stack for some seats |
+| `actions` | The moves of the current street in order |
+
+The positions are `utg`, `mp`, `co`, `btn`, `sb` and `bb`. The moves are `fold`, `check`, `call`, `bet`, `raise` and `all_in`, and the amount of a move is the total it reaches.
 
 ```lua
--- rules. La subida mínima se verifica con core/engine/actions.legal
+-- rules. The minimum raise is checked with core/engine/actions.legal
 {
     id = "rules.2.001",
     scene = {
@@ -144,32 +188,50 @@ Un módulo se abre al aprobar el examen del anterior. Uno con `optional = true` 
 }
 ```
 
-**Pasos.** Un ejercicio tiene uno o más pasos sobre la misma escena. Así entra uno como "¿qué mano tienes? ¿con qué cartas te ganan?".
+### Steps
 
-| `kind` | El jugador | Campos |
+An exercise has one or more steps on the same scene, so it can ask "what hand do you have?" and then "which cards beat you?".
+
+| `kind` | The player | Fields |
 |---|---|---|
-| `choice` | Elige una opción, de 2 a 5 | `options`, `answer` con el `id` correcto |
-| `cards` | Toca `pick` cartas de la escena | `pick`, `accept` con todas las combinaciones válidas |
-| `seat` | Toca un asiento de la mesa | `accept` con las posiciones válidas |
+| `choice` | Picks one option out of 2 to 5 | `options`, and `answer` with the correct `id` |
+| `cards` | Taps `pick` cards of the scene, in any order | `pick`, and `accept` with every valid combination |
+| `seat` | Taps a seat at the table | `accept` with the valid positions |
 
-En `cards` el orden de las cartas no importa. Todos llevan `ask` y `explain`. Una opción es `{ id = "b", label = { key = "..." }, mistake = "reading", why = { key = "..." } }`. En las incorrectas, `mistake` dice la causa y vale `concept`, `math`, `reading` o `applying`. `why` es opcional y explica ese error en particular. Un paso `choice` puede llevar `mark = "Ks Kd"`, las cartas que se resaltan al responder.
+Every step has `ask` and `explain`. A `choice` step can also have `mark = "Ks Kd"` to highlight those cards after the answer.
 
-**Texto.** El dataset no tiene frases, solo claves y sus parámetros. Las claves `ex.` van en `ex.lua` y las `lesson.` en `lesson.lua`, en los dos idiomas. Cada clave aparece escrita entera en el dataset, porque `unused_keys_spec` la busca así. Los nombres de parámetros llevan solo letras y números. Los parámetros aceptan texto, números y valores etiquetados. `{ chips = 120 }` y `{ pct = 0.25 }` ya funcionan, y Core agrega `{ hand = "..." }` (nombre de la mano), `{ cards = "..." }` y `{ rank = "K" }`. Una o dos cartas se escriben con su nombre completo, tres o más solo con su valor.
+An option looks like `{ id = "b", label = { key = "..." }, mistake = "reading", why = { key = "..." } }`. A wrong option names its cause in `mistake` as `concept`, `math`, `reading` or `applying`. The optional `why` explains that particular mistake.
 
-| Texto | Máximo en caracteres |
+### Text
+
+The dataset holds only translation keys and their parameters, never sentences. Keys that start with `ex.` go in `ex.lua` and keys that start with `lesson.` go in `lesson.lua`, in both Spanish and English. Each key appears in full in the dataset because `unused_keys_spec` searches for it that way.
+
+Parameter names use only letters and numbers. A parameter can be text, a number or one of these tagged values.
+
+| Tagged value | Shows |
+|---|---|
+| `{ chips = 120 }` | A chip amount |
+| `{ pct = 0.25 }` | A percentage |
+| `{ hand = "..." }` | The name of the hand |
+| `{ cards = "..." }` | One or two cards by full name, or three or more by rank only |
+| `{ rank = "K" }` | The name of a rank |
+
+Each text has a maximum length so it fits on the screen.
+
+| Text | Maximum characters |
 |---|---|
 | `ask` | 120 |
-| `label` de una opción | 28 |
-| `explain` y `why` | 300 |
-| Página de lección | 350 |
+| `label` of an option | 28 |
+| `explain` and `why` | 300 |
+| Lesson page | 350 |
 
-Cuando la escena tiene mesa, un paso `choice` admite hasta 3 opciones largas, o más si todas tienen 19 caracteres o menos. Un test recorre cada ejercicio y falla si alguna pantalla no entra en una página.
+When the scene has a table, a `choice` step takes up to 3 long options. It can take more only if every label has 18 characters or fewer. `spec/ui/academy_fit_spec.lua` goes through each exercise and fails if a screen does not fit on one page.
 
-Las reglas de `spec/i18n/parity_spec.lua` y `copy_voice_spec.lua` valen para estos archivos. No se puede usar `!`, raya larga ni dos puntos seguidos de espacio, y hay palabras prohibidas como "dominar" o "desbloquear".
+The rules of `spec/i18n/parity_spec.lua` and `copy_voice_spec.lua` apply to these files. They forbid `!`, em dashes, a colon followed by a space and words such as "dominar" or "desbloquear".
 
-**IDs.** El progreso se guarda por `id`, así que un `id` publicado no cambia de contenido.
+### Lessons
 
-**Lecciones.** `data/lesson_<módulo>_<número>.lua`.
+Lesson N of a module lives in `data/lesson_<module>_<number>.lua`, for example `data/lesson_01_01.lua`. A page is text with an optional scene, or an exercise.
 
 ```lua
 return {
@@ -183,25 +245,64 @@ return {
 }
 ```
 
-## Primera entrega de datos
+## Exercise families
 
-300 ejercicios, 10 por nivel, en seis familias. Cada nivel cambia cómo hay que razonar, no solo las cartas.
+Each level of a family changes how you have to reason, in addition to changing the cards. The first data delivery was planned as 300 exercises in six families with 10 per level.
 
-| Familia | `id` | Total final |
+| Family | `id` | Final target | In the dataset |
+|---|---|---|---|
+| Recognize hands | `hand_recognition` | 300 | 120 |
+| Compare hands | `hand_compare` | 300 | 140 |
+| Choose the five cards | `best_five` | 200 | 120 |
+| Ties and kickers | `kickers` | 200 | 120 |
+| Rules and legal actions | `rules` | 150 | 95 |
+| Positions and order | `positions` | 150 | 90 |
+
+Ten more families were planned after those, for a final total of 4,300 exercises.
+
+| Planned family | Target |
+|---|---|
+| Outs | 300 |
+| Probability | 250 |
+| Pot odds | 300 |
+| Equity | 300 |
+| Expected value | 300 |
+| Board texture | 250 |
+| Combinatorics and ranges | 300 |
+| Preflop | 300 |
+| Postflop | 400 |
+| Counterfactual | 300 |
+
+In preflop and postflop the answer depends on assumptions about the opponent, so the exercise has to state them.
+
+With the families below, the dataset holds 1,398 exercises in total.
+
+| `id` | In the dataset |
+|---|---|
+| `deck` | 50 |
+| `ranking` | 48 |
+| `first_hand` | 15 |
+| `starting_hands` | 100 |
+| `opening` | 100 |
+| `stacks` | 100 |
+| `outs` | 100 |
+| `chances` | 100 |
+| `pot_math` | 100 |
+
+The `first_hand` family follows one hand street by street, so it appears only inside its lesson and never in practice.
+
+The plugin also generates `pot_odds`, `preflop_open` and `equity_guess` on the Kindle, because `poker/academy/live.lua` turns those coach drills into exercises with the same shape as the dataset. They have no fixed `id`, so a missed one never enters the review queue.
+
+The data is ready when tests confirm that every answer matches the evaluator or the engine, every card named is in the scene and every key exists in both languages. `spec/academy/data_spec.lua` and `data_numbers_spec.lua` recompute the answers of every dataset family except `deck`, `ranking` and `first_hand`.
+
+## Work split
+
+Two branches build the academy in parallel, and neither one edits the files of the other.
+
+| | Data (branch `feat/academy-data`) | Core (branch `feat/poker-academy`) |
 |---|---|---|
-| Reconocer manos | `hand_recognition` | 300 |
-| Comparar manos | `hand_compare` | 300 |
-| Elegir las cinco cartas | `best_five` | 200 |
-| Desempates y kickers | `kickers` | 200 |
-| Reglas y acciones legales | `rules` | 150 |
-| Posiciones y orden | `positions` | 150 |
+| First | Generator and 300 exercises | Dataset reader and puzzle screen |
+| Then | The 8 lessons of module 01 | Progress, rating, mistake review, lessons |
+| Own files | `tools/academy/`, `poker/academy/data/`, `poker/i18n/{es,en}/ex.lua` and `lesson.lua`, the `PREFIXES` line in `i18n/init.lua`, `spec/academy/data_spec.lua` | `poker/academy/*.lua`, `poker/ui/`, `poker/i18n/{es,en}/ui.lua`, the rest of `spec/` |
 
-Las otras diez familias vienen después: outs (300), probabilidad (250), pot odds (300), equity (300), valor esperado (300), textura de mesa (250), combinatoria y rangos (300), preflop (300), postflop (400) y contrafactual (300). El total es 4.300. En preflop y postflop la respuesta depende de supuestos sobre el rival, y el ejercicio los tiene que decir.
-
-Está listo cuando un test recorre todos los ejercicios y confirma cada respuesta contra el evaluador o el motor, toda carta nombrada está en la escena y cada clave existe en los dos idiomas.
-
-## La capa interactiva (Core)
-
-Funciona como los puzzles de chess.com. Ves la mesa, tocas tu respuesta y en el momento se marcan las cartas correctas y se explica el error. Puedes reintentar, ver la solución o pasar al siguiente. Cada habilidad tiene un rating que sube o baja según el nivel del ejercicio, y los que fallas vuelven unos días después. El progreso de los drills actuales no se pierde.
-
-El plugin respeta los límites de `docs/design.md`. Es tinta electrónica de 600 × 800, cada toque responde en menos de medio segundo y se carga solo el archivo del nivel en uso.
+Core tests with a few sample exercises in `spec/support/` until the dataset arrives. Core also adds the `academy` layer to `spec/architecture_spec.lua`.

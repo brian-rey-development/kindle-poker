@@ -60,7 +60,26 @@ An optional poker coach helps you understand the mathematics behind your decisio
 
 Every hand is recorded and can be replayed street by street. Filter your history by wins, significant losses, questionable decisions, or bookmarked hands.
 
-The academy teaches the game from zero. Interactive puzzles show the cards and the table, you tap your answer, and the right one is marked and explained. Each skill has a rating, missed exercises come back days later, and modules of lessons end in an exam.
+## Poker Academy
+
+The academy teaches poker from zero with short lessons and puzzles. Open the **Academy** tab, tap your answer on the cards or the table, and the screen shows the right one and explains it.
+
+| Module | Lessons | Topics |
+| --- | --- | --- |
+| 00 From scratch (optional) | 3 | Cards, how to play and who wins |
+| 01 The basics | 8 | Cards, hand ranks, rounds and actions |
+| 02 Preflop | 10 | Position and starting hands |
+| 03 Probability | 8 | Outs, pot odds and expected value |
+
+Each module ends in an exam, and a score of 80% in module 01 or 02 opens the next one. Every skill has a rating that picks how hard your next puzzle is, and the puzzles you miss come back for review on later days.
+
+The plugin ships with 1,398 exercises and generates more pot odds, opening and equity questions on the Kindle. To rebuild the exercises after changing the generator in `tools/academy/`, run this from the repository root.
+
+```sh
+luajit tools/academy/generate.lua
+```
+
+The [academy design](docs/specs/2026-12-10-academy-design.md) describes the data format and the course plan.
 
 ## Designed for e-ink
 
