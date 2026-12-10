@@ -1,0 +1,62 @@
+# Cleanup and bilingual plan
+
+Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane that owns it. A task is done when `make check` is green and the commit is pushed.
+
+## Round 1
+
+### Bilingual (English and Spanish, no mixed screens)
+
+- [ ] B1 Locale formats in `i18n/locale.lua`, one `format.set_language` (lane 1)
+- [ ] B2 Coach and drills emit tagged values, `i18n` formats them (lane 1)
+- [ ] B3 Hero shown by seat with `ui.hero.name`, not the stored "Vos" (lane 1)
+- [ ] B4 `language` preference auto, es or en, existing careers keep es (lane 1)
+- [ ] B5 Settings row and runtime switch that reopens the hub (lane 1)
+- [ ] B6 Overlay accessors for English character and venue data (lane 1)
+- [ ] B7 `i18n/en/*.lua` complete, parity spec (lane 2)
+- [ ] B8 `characters_en.lua` and `venues_en.lua`, data spec (lane 3)
+- [ ] B9 Guards: pseudo-locale render of every screen, no accented text in English, fairness in both languages (after B1 to B8)
+
+### Draw layer (lane A)
+
+- [ ] A1 One cached image loader for portraits, venues and suits
+- [ ] A2 `canvas:image` and `canvas:has_image` replace eight twin methods
+- [ ] A3 Delete dead block kinds (hand_row, hand_cards, dock, gap, rule, split_bar, badges)
+- [ ] A4 One row implementation behind `row` and `chevron_row`
+- [ ] A5 One bordered-box helper
+- [ ] A6 Merge overlapping kinds (bar and segments, amount and hero, pair and fact, button and button_row, tabs and tab_bar)
+- [ ] A7 `draw/metrics.lua` for duplicated constants
+- [ ] A8 Inline one-line wrappers and tone maps
+- [ ] A9 Named constants for draw magic numbers
+- [ ] A10 Shared PNG reader for specs
+
+### Models and data (lane B, after B1 to B6)
+
+- [ ] M1 `models/blocks.lua` with fact, section text and named gaps
+- [ ] M2 `common.append` replaces 14 copied loops
+- [ ] M3 Shared series module for charts in stats and session end
+- [ ] M4 Models use `format` directly, no aliases
+- [ ] M5 `format.join`, `format.capital`, `common.net_text`
+- [ ] M6 Venue picking, stage and replay move out of models into career and stats
+- [ ] M7 Gateway stops importing models, one history limit
+- [ ] M8 Dead code (next_tournament, card_text, suit_letter, training.KINDS)
+- [ ] M9 Shared spec helpers for pages and layouts
+
+### Layout, screens and presenter (lane C, after B1 to B6)
+
+- [ ] C1 `layout.frame`, `layout.card_row`, `layout.overlaps`, `layout.even`
+- [ ] C2 Presenter: one base seat model, one clamp, one HERO_SEAT, position labels in step
+- [ ] C3 Base mixin for page and table screens
+- [ ] C4 Split functions over 20 lines
+- [ ] C5 Navigator push and replace share one setter
+
+### Core, AI, coach, career (from the architecture audit)
+
+Filled in when the audit reports.
+
+### Performance (from the device audit)
+
+Filled in when the audit reports.
+
+## Round 2
+
+A second review of the whole branch after round 1, with the same four angles, then fixes.
