@@ -3,7 +3,6 @@ local history_store = require("poker/play/history_store")
 local stats_summary = require("poker/stats/summary")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
-local state = require("poker/career/state")
 local store_module = require("poker/play/store")
 local table_run = require("poker/play/table_run")
 local venues = require("poker/career/venues")
@@ -165,13 +164,7 @@ end
 
 -- Chips that cannot go back to a table go back to the bankroll, so a damaged file never costs money.
 function Game:refund()
-    local current, seated = self.doc.career, self.doc.career.seated
-    if seated then
-        local amount = math.floor(seated.kind == "cash" and seated.chips or seated.buy_in)
-        current = state.raise_peak(state.without(state.with(current, { bankroll = current.bankroll + amount }),
-            "seated"))
-    end
-    return settle_over(self, current)
+    return settle_over(self, career.refund(self.doc.career))
 end
 
 function Game:recover()
