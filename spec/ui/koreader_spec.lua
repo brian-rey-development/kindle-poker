@@ -182,6 +182,8 @@ describe("the plugin on KOReader's screens", function()
         assert.are.equal(flashes + 1, ko.full_refreshes)
         assert.are.equal(0, #ko.windows)
         assert.are.equal(LANDSCAPE, ko.screen:getRotationMode())
+        local event = ko.events[#ko.events]
+        assert.are.same({ "SetRotationMode", { LANDSCAPE } }, { event.name, event.args })
         assert.are.same({}, leaked(before))
     end)
 

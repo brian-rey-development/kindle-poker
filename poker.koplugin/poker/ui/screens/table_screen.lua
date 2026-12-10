@@ -49,6 +49,7 @@ function TableScreen:setup()
     self.interaction = interaction.new()
     self.locked = false
     self.asleep = false
+    self.signatures = refresh.zone_signatures(self.model)
     self:relayout()
 end
 
@@ -60,15 +61,7 @@ function TableScreen:relayout()
 end
 
 function TableScreen:zone_rect(zone)
-    local l = self.layout
-    local index = zone:match("^seat:(%d+)$")
-    if index then return l.seats[tonumber(index)] end
-    local rects = { header = l.header, pot = l.pot, hero = l.hero.rect, bottom = l.zone }
-    if zone == "board" then
-        local last = l.board[#l.board]
-        return { x = l.board[1].x, y = l.board[1].y, w = last.x + last.w - l.board[1].x, h = l.board[1].h }
-    end
-    return rects[zone]
+    return table_view.zone_rect(self.layout, zone)
 end
 
 function TableScreen:zone_rects(zones)
@@ -79,9 +72,19 @@ function TableScreen:zone_rects(zones)
     return out
 end
 
+function TableScreen:note_dirty(region)
+    if not region then
+        self.full_pending, self.clip = true, nil
+    elseif not self.full_pending then
+        self.clip = self.clip and refresh.union({ self.clip, region }) or region
+    end
+end
+
 function TableScreen:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
-    table_view.paint(ko_canvas.new(bb), self.layout, self.model, self.interaction, self.controls)
+    local clip = not self.full_pending and self.clip or nil
+    self.full_pending, self.clip = false, nil
+    table_view.paint(ko_canvas.new(bb), self.layout, self.model, self.interaction, self.controls, clip)
 end
 
 function TableScreen:request_refresh(kind, zones)
@@ -91,12 +94,15 @@ function TableScreen:request_refresh(kind, zones)
     end
     local mode, region = self.refresh:plan(kind, self:zone_rects(zones or {}))
     if not mode then return end
+    self:note_dirty(region)
     local geometry = region and Geom:new(region) or self.dimen
     UIManager:setDirty(self, function() return refresh.settle(mode), geometry end)
 end
 
 function TableScreen:show_model(model, kind)
-    local changed = refresh.changed_zones(self.model, model)
+    local signatures = refresh.zone_signatures(model)
+    local changed = refresh.diff(self.signatures, signatures)
+    self.signatures = signatures
     local seats_changed = #model.seats ~= #self.model.seats
     self.model = model
     self.interaction = interaction.new()
@@ -111,6 +117,7 @@ end
 
 function TableScreen:show_advice(model)
     self.model = model
+    self.signatures = refresh.zone_signatures(model)
     self.controls = controls.build(self.layout, self.model, self.interaction)
     self:request_refresh("batch", { "bottom" })
 end

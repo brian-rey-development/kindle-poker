@@ -45,6 +45,10 @@ local function build_ui(state)
             end
         end
     end
+    function manager.broadcastEvent(_, event)
+        state.events[#state.events + 1] = event
+        return false
+    end
     function manager.scheduleIn(_, _, task) state.tasks[#state.tasks + 1] = task end
     function manager.nextTick(_, task) manager.scheduleIn(manager, 0, task) end
     function manager.tickAfterNext(_, task) manager.scheduleIn(manager, 0, task) end
@@ -95,6 +99,7 @@ local function widget_stubs(state)
         end)(),
         ["ui/widget/menu"] = menu,
         ["ui/widget/textwidget"] = text_widget,
+        ["ui/event"] = { new = function(_, name, ...) return { name = name, args = { ... } } end },
         ["ui/geometry"] = { new = function(_, box) return box end },
         ["ui/gesturerange"] = { new = function(_, box) return box end },
         ["ui/font"] = { getFace = function() return {} end },
@@ -149,7 +154,8 @@ end
 -- Registers the stand-ins and returns the state to look at and the controls to drive it with.
 function koreader_stub.install()
     local state = {
-        windows = {}, tasks = {}, messages = {}, warnings = {}, rotations = {}, repaints = 0, full_refreshes = 0,
+        windows = {}, tasks = {}, messages = {}, warnings = {}, rotations = {}, events = {}, repaints = 0,
+        full_refreshes = 0,
     }
     state.modules = install_modules(state)
     state.screen = state.modules["device"].screen

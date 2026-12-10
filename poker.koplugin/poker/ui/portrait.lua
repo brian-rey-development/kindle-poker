@@ -1,4 +1,5 @@
 local Device = require("device")
+local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 
 local portrait = {}
@@ -18,6 +19,13 @@ local function enter()
     holders = holders + 1
 end
 
+-- The reader and the file manager only relayout from this event, and they compare it with the current rotation,
+-- so it works while the screen is still turned upright. Without a handler the display is turned back directly.
+local function restore(rotation)
+    UIManager:broadcastEvent(Event:new("SetRotationMode", rotation))
+    if Device.screen:getRotationMode() ~= rotation then Device.screen:setRotationMode(rotation) end
+end
+
 -- The reader's own orientation comes back when the last of our screens closes, so moving from one screen
 -- to the next never turns the display back and forth.
 function portrait.close(widget)
@@ -27,7 +35,7 @@ function portrait.close(widget)
     if holders > 0 or not original_rotation then return end
     local rotation = original_rotation
     original_rotation = nil
-    Device.screen:setRotationMode(rotation)
+    restore(rotation)
 end
 
 -- A poker screen that takes over paints itself, so only the way back to KOReader needs the full refresh.
