@@ -380,14 +380,22 @@ describe("session end", function()
 end)
 
 describe("stake offer", function()
-    it("names who pays, which tournament, how much and when, and what the player gives back", function()
+    it("names the backer and the tournament, what the player pays and keeps, and the rules", function()
         local page = stake_model.page({}, load("stake"), t)
         local texts = {}
         for _, block in ipairs(blocks_of(page, "text")) do texts[#texts + 1] = block.text end
-        assert.are.equal("Te quedaste sin banca, pero Julián Cáceres te vio jugar y paga tu entrada a "
-            .. "Sunday Deepstack del Ancla, USD 100,00.", texts[1])
-        assert.are.equal("A cambio se queda con la mitad de lo que cobres.", texts[2])
-        assert.are.equal("Se juega el domingo.", texts[4])
+        assert.are.equal("Una oportunidad de Julián Cáceres", blocks_of(page, "heading")[1].text)
+        assert.are.equal("Propuesta privada", texts[1])
+        assert.are.equal("Sunday Deepstack del Ancla", texts[3])
+        assert.are.equal("domingo · 36 jugadores", texts[4])
+        local values = {}
+        for _, fact in ipairs(blocks_of(page, "fact")) do values[fact.label] = fact.value end
+        assert.are.equal("USD 100,00", values["Entrada que paga Julián"])
+        assert.are.equal("USD 0,00", values["Tu aporte"])
+        assert.are.equal("50%", values["Tu parte del premio"])
+        assert.are.equal("Si ganás USD 1.000,00, te llevás USD 500,00 y Julián USD 500,00.", texts[6])
+        assert.are.equal("Si no cobrás premio, no le debés nada.", texts[7])
+        assert.are.equal("Si la rechazás, la carrera termina.", texts[8])
         assert.are.same({ effect = "decline_stake" }, page.footer[1].go)
         assert.are.same({ effect = "accept_stake" }, page.footer[2].go)
     end)
