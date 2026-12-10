@@ -77,7 +77,8 @@ function History:remove_shard(index)
 end
 
 function History:save_meta()
-    return guarded_save(self.backend, META_NAME, { version = VERSION, first = self.first, last = self.last, size = self.size })
+    return guarded_save(self.backend, META_NAME,
+        { version = VERSION, first = self.first, last = self.last, size = self.size })
 end
 
 function History:open_shard(index)
