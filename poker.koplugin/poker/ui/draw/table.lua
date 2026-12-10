@@ -1,3 +1,4 @@
+local bubble = require("poker/ui/draw/bubble")
 local buttons = require("poker/ui/draw/buttons")
 local cards = require("poker/ui/draw/cards")
 local hero = require("poker/ui/draw/hero")
@@ -27,12 +28,25 @@ local function header_lines(canvas, l, header, width)
 end
 
 local function draw_header(canvas, l, model)
-    header_lines(canvas, l, model.header, l.menu.x - l.left)
+    header_lines(canvas, l, model.header, l.help.x - l.left)
     local thickness = math.max(1, l.px(HEADER_RULE))
     canvas:fill({ x = l.left, y = l.header.h - thickness, w = l.content_width, h = thickness }, ink.LIGHT)
 end
 
+local HELP_CIRCLE = 30
+local HELP_FRAME = 2
+
+local function draw_help(canvas, l, control)
+    local size = l.px(HELP_CIRCLE)
+    local box = { x = control.rect.x + math.floor((control.rect.w - size) / 2),
+        y = l.header.y + math.floor((l.header.h - size) / 2), w = size, h = size }
+    canvas:frame(box, l.px(HELP_FRAME), math.floor(size / 2), ink.DARK)
+    canvas:text(control.label, { x = box.x, w = size, align = "center",
+        baseline = typeset.baseline_in(box, l.text.m), size = l.text.m, bold = true, ink = ink.BLACK })
+end
+
 local function draw_menu(canvas, l, control)
+    if control.id == "help" then return draw_help(canvas, l, control) end
     canvas:text(control.label, { x = control.rect.x, w = control.rect.w - l.px(HEADER_PAD), align = "right",
         baseline = typeset.baseline_in(l.header, l.text.m), size = l.text.m, bold = true, ink = ink.BLACK })
 end
@@ -84,13 +98,14 @@ local function zone_painters(l, model, state)
     return list
 end
 
-function table_view.paint(canvas, l, model, state, list, clip)
+function table_view.paint(canvas, l, model, state, list, clip, open_bubble)
     local area = clip or { x = 0, y = 0, w = l.width, h = l.height }
     canvas:fill(area, ink.WHITE)
     for _, painter in ipairs(zone_painters(l, model, state)) do
         if intersects(table_view.zone_rect(l, painter[1]), area) then painter[2](canvas) end
     end
     draw_controls(canvas, l, list, area)
+    if open_bubble and intersects(open_bubble.bounds, area) then bubble.draw(canvas, l, open_bubble) end
 end
 
 return table_view

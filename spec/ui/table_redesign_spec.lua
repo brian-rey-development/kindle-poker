@@ -33,7 +33,7 @@ local function action_rects(screen, frame)
     local l = layout_of(screen, #model.seats)
     local rects = {}
     for _, control in ipairs(controls.build(l, model, interaction.new())) do
-        if control.id ~= "menu" then rects[#rects + 1] = control.rect end
+        if control.id ~= "menu" and control.id ~= "help" then rects[#rects + 1] = control.rect end
     end
     return rects, controls.build(l, model, interaction.new()), l
 end
@@ -61,7 +61,7 @@ describe("the table action row", function()
 
     it("renders the slots that cannot be used as dim and gives taps on them no control", function()
         local _, list, l = action_rects(SCREENS[1], FRAMES[2])
-        assert.are.equal(SLOT_COUNT + 1, #list)
+        assert.are.equal(SLOT_COUNT + 2, #list)
         for index = 1, SLOT_COUNT do
             assert.is_true(list[index].disabled)
             assert.are.equal("idle", list[index].id)
@@ -71,10 +71,12 @@ describe("the table action row", function()
         assert.is_true(l.bar.h >= l.touch_min)
     end)
 
-    it("keeps the menu target at 9 mm", function()
+    it("keeps the menu and help targets at 9 mm and apart", function()
         for _, screen in ipairs(SCREENS) do
             local l = layout_of(screen, 5)
             assert.is_true(l.menu.h >= l.touch_min and l.menu.w >= l.touch_min)
+            assert.is_true(l.help.h >= l.touch_min and l.help.w >= l.touch_min)
+            assert.is_true(l.help.x + l.help.w <= l.menu.x)
         end
     end)
 
@@ -192,6 +194,68 @@ describe("table drawing in every seat state", function()
         table_view.paint(canvas, l, model, state, controls.build(l, model, state))
         for _, text in ipairs(canvas.texts) do
             assert.is_nil(text.text:find("Equity", 1, true))
+        end
+    end)
+end)
+
+local bubble = require("poker/ui/draw/bubble")
+
+local function bubble_for(request, screen)
+    local model = model_of(FRAMES[1])
+    local l = layout_of(screen or SCREENS[1], #model.seats)
+    local canvas = svg_canvas.new(l.width, l.height)
+    return bubble.build(canvas, l, model, request), l, model, canvas
+end
+
+describe("the position bubbles", function()
+    for _, screen in ipairs(SCREENS) do
+        it("give every badge a 9 mm tap target that is not drawn at " .. screen.width, function()
+            local l = layout_of(screen, 5)
+            for _, parts in ipairs(l.seat_parts) do
+                assert.is_true(parts.badge.w >= l.touch_min and parts.badge.h >= l.touch_min)
+            end
+            assert.is_true(l.hero.badge.w >= l.touch_min and l.hero.badge.h >= l.touch_min)
+        end)
+
+        it("stay on screen for every seat, the hero and the list at " .. screen.width, function()
+            local model = model_of(FRAMES[1])
+            local requests = { { kind = "all" }, { kind = "hero" } }
+            for index = 1, #model.seats do requests[#requests + 1] = { kind = "seat", index = index } end
+            for _, request in ipairs(requests) do
+                local built, l = bubble_for(request, screen)
+                assert.is_true(inside(built.bounds, { x = 0, y = 0, w = l.width, h = l.height }))
+            end
+        end)
+    end
+
+    it("finds the seat whose badge was tapped and explains its position", function()
+        local built, l, model, canvas = bubble_for({ kind = "seat", index = 2 })
+        local badge = l.seat_parts[2].badge
+        local request = bubble.hit(l, model, badge.x + 5, badge.y + 5)
+        assert.are.same({ kind = "seat", index = 2 }, request)
+        assert.are.equal("BTN · Botón", built.items[1].title)
+        assert.are.equal("Reparte. Desde el flop habla último, la mejor posición.", built.items[1].lines[1]
+            .. " " .. (built.items[1].lines[2] or ""):gsub("%s+$", ""))
+        assert.is_nil(bubble.hit(l, model, l.pot.x + 3, l.pot.y + 3))
+        bubble.draw(canvas, l, built)
+        assert.is_true(#canvas.texts >= 2)
+    end)
+
+    it("explains the six positions in table order from the question mark", function()
+        local built = bubble_for({ kind = "all" })
+        local titles = {}
+        for index, item in ipairs(built.items) do titles[index] = item.title end
+        assert.are.same({ "BTN · Botón", "SB · Ciega chica", "BB · Ciega grande", "UTG · Bajo el arma",
+            "HJ · Hijack", "CO · Cutoff" }, titles)
+    end)
+
+    it("never mentions how the rivals play", function()
+        local model = model_of(FRAMES[1])
+        for _, entry in ipairs(model.labels.positions) do
+            local text = (entry.title .. " " .. entry.text):lower()
+            for _, word in ipairs({ "bots", "rival", "estilo", "dificultad", "apodo" }) do
+                assert.is_nil(text:find(word, 1, true), word)
+            end
         end
     end)
 end)

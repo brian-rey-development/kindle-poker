@@ -6,6 +6,7 @@ local PRIMARY_WEIGHT = 1.4
 local SECONDARY_WEIGHT = 1
 local ACTION_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT, SECONDARY_WEIGHT }
 local SIZING_WEIGHTS = { 1.3, 0.8, 2.7, 0.8 }
+local HELP_LABEL = "?"
 local CONFIRM_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT }
 
 local function style_of(primary)
@@ -64,6 +65,7 @@ function controls.build(l, model, state)
     else
         out = action_controls(l, model)
     end
+    out[#out + 1] = { id = "help", rect = l.help, label = HELP_LABEL, style = "text" }
     out[#out + 1] = { id = "menu", rect = l.menu, label = model.labels.menu, style = "text" }
     return out
 end

@@ -10,6 +10,8 @@ local STATE_TEXT_KEYS = { folded = "ui.table.folded", all_in = "ui.action.all_in
 local BET_VERBS = { call = true, bet = true, raise = true, all_in = true }
 local SLOT_OF = { fold = 1, check = 2, call = 2, next = 2, bet = 3, raise = 3, all_in = 3 }
 local SLOT_COUNT = 3
+local POSITION_HELP = { { "btn", "BTN" }, { "sb", "SB" }, { "bb", "BB" }, { "utg", "UTG" }, { "hj", "HJ" },
+    { "co", "CO" } }
 local SIZE_PRESETS = {
     { id = "half", numerator = 1, denominator = 2, key = "ui.size.half" },
     { id = "two_thirds", numerator = 2, denominator = 3, key = "ui.size.two_thirds" },
@@ -409,10 +411,19 @@ local function pot_model(ctx)
     return pot, ctx.fmt(pot)
 end
 
+local function positions_help(ctx)
+    local out = {}
+    for index, entry in ipairs(POSITION_HELP) do
+        local prefix = "ui.table.position." .. entry[1]
+        out[index] = { label = entry[2], title = ctx.t(prefix .. ".title"), text = ctx.t(prefix .. ".text") }
+    end
+    return out
+end
+
 local function labels_model(ctx)
     return {
         pot = ctx.t("ui.pot"), menu = ctx.t("ui.header.menu"),
-        back = ctx.t("ui.action.back"),
+        back = ctx.t("ui.action.back"), positions = positions_help(ctx),
     }
 end
 
