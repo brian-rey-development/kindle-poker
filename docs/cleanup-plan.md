@@ -121,6 +121,25 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - Open from lane L: `i18n/locale.lua` keeps its own half-up rounding, because i18n may not require core. `coach/ev.lua` and `play/driver.lua` keep their own unknown-profile fallbacks, because `profiles.for_seat` returns the population average and the fallbacks are 0.5 and `tag`. `ui/page_layout.lua:186` still has a clamp copy.
 
 ## Round 2
+### Device review results (host, `luajit -joff`, main vs branch)
+
+| Metric | main | branch |
+|---|---|---|
+| Full flashes per hand | 2.15 | 0.09 |
+| Average partial refresh area | 86% | 57% |
+| Session end load | 166 reads, 2003 KB, 20.1 ms | 9 reads, 84 KB, 0.84 ms |
+| Review per hand, coach off | 67.5 ms | 0.1 ms |
+| Coach advice per call | 38.8 ms, 6271 samples | 9.6 ms, 1648 samples |
+| fsynced saves per hand | 5.71 | 4.71 |
+
+### Open for the ui lane (L3)
+
+- [ ] U1 With pause off, `scheduleIn(0)` runs the bots before the repaint, so the hero move shows after the save and the bot compute. Use `tickAfterNext` (`ui/table_app.lua:78`)
+- [ ] U2 Cap refresh regions at 2 per partial with a fixed per-region cost (`ui/refresh.lua:8,50`)
+- [ ] U3 Clear the width cache only on language change, cap the image cache at 64 (`ui/screens/base.lua:80`, `ui/draw/ko_canvas.lua:46`, `ui/draw/assets.lua:43`)
+- [ ] U4 Measure only the visible page of a list (`ui/page_layout.lua:33`)
+- [ ] U5 Resolve English character data per id, not 100 merges per screen (`ui/gateway.lua:25`)
+- [ ] U6 Wire `History:release()` and the bounded stats reader from L2
 
 A second review of the whole branch after round 1, then fixes. Each reviewer gets the diff, not our conclusions.
 
