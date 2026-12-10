@@ -73,7 +73,7 @@ end
 local function best_hand_drill()
     return {
         kind = "best_hand", prompt = { key = "ui.demo.drill.best_hand_prompt", params = {} },
-        spot = { hands = { parse("Th Jc"), parse("Kh Kc") }, board = parse("9h 8d 7c 2s Kd") },
+        spot = { a = parse("Th Jc"), b = parse("Kh Kc"), board = parse("9h 8d 7c 2s Kd") },
         options = {
             { id = "a", label_key = "ui.demo.drill.hand_a" }, { id = "b", label_key = "ui.demo.drill.hand_b" },
         },

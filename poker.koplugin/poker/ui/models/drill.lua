@@ -48,7 +48,7 @@ end
 
 local function strips_of(spot)
     local out = {}
-    for _, hand in ipairs(spot.hands or {}) do out[#out + 1] = { cards = hand } end
+    for _, hand in ipairs({ spot.a, spot.b }) do out[#out + 1] = { cards = hand } end
     if spot.hole then out[#out + 1] = { cards = spot.hole } end
     if spot.board and #spot.board > 0 then out[#out + 1] = { cards = spot.board, slots = build.BOARD_SLOTS } end
     return out
