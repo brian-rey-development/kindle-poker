@@ -197,11 +197,15 @@ end
 
 -- A hero action is only marked here, so the screen can show it first. `flush` writes it before any bot
 -- answers, so a kill cannot let the player redo it. Bot turns replay from the seed.
+-- A failed save returns nil and the error, with the events third because the table has already moved.
 function Run:step(next_session, events, by_hero)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
-        self:settle()
+        local saved, err = self:settle()
+        if not saved then
+            return nil, err, events
+        end
     elseif by_hero then
         self.unsaved = true
     end
@@ -220,9 +224,13 @@ function Run:advance()
     if not session.current_hand(self.session) then
         return {}
     end
-    self:flush()
+    local flushed, flush_err = self:flush()
     local next_session, events = driver.advance(self.session, { clock = self.clock, budget_ms = self.budgets.bot_ms })
-    return self:step(next_session, events)
+    local stepped, err = self:step(next_session, events)
+    if not (flushed and stepped) then
+        return nil, flush_err or err, events
+    end
+    return events
 end
 
 -- Review and history come after the money is safe, so a slow review never delays the table.

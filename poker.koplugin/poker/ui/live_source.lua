@@ -57,14 +57,16 @@ function LiveSource:open()
     return self:frame({})
 end
 
+-- A failed save still moves the table, so the screen shows the move and the app warns about the save.
 function LiveSource:human_act(action)
-    local events, err = self.run:human_act(action)
-    if not events then return nil, err end
-    return self:frame(events)
+    local events, err, moved = self.run:human_act(action)
+    if not (events or moved) then return nil, err end
+    return self:frame(events or moved)
 end
 
 function LiveSource:advance()
-    return self:frame(self.run:advance())
+    local events, _, moved = self.run:advance()
+    return self:frame(events or moved)
 end
 
 function LiveSource:next_hand()
