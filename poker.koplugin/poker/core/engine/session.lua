@@ -275,8 +275,8 @@ local function eliminate(s, events, seat, placement)
     return update_seat(s, seat, { stack = 0, status = "open", info = CLEAR })
 end
 
-local function eliminate_all(s, busted, events)
-    local alive = count_status(s, "active")
+local function eliminate_all(s, busted, events, elsewhere)
+    local alive = count_status(s, "active") + elsewhere
     local placements = {}
     for i, seat in ipairs(busted) do
         local placement = s.mode.kind == "tournament" and alive - i + 1 or nil
@@ -311,18 +311,23 @@ local function sole_survivor(s)
     end
 end
 
-local function game_result(s, placements)
+local function last_standing(s, alive, elsewhere)
+    local ends_without_refills = s.mode.kind == "tournament" or not s.mode.replace_busted
+    return alive == 1 and elsewhere == 0 and ends_without_refills
+end
+
+local function game_result(s, placements, elsewhere)
     local human, alive = s.seats[HUMAN_SEAT], count_status(s, "active")
     if human.status == "out" and not s.mode.rebuy then
         return { placement = placements[HUMAN_SEAT], winner_seat = alive == 1 and sole_survivor(s) or nil }
     end
-    if human.status == "active" and alive == 1 and not s.mode.replace_busted then
+    if human.status == "active" and last_standing(s, alive, elsewhere) then
         return { placement = s.mode.kind == "tournament" and 1 or nil, winner_seat = HUMAN_SEAT }
     end
 end
 
-local function conclude(s, placements, events)
-    local result = game_result(s, placements)
+local function conclude(s, placements, events, elsewhere)
+    local result = game_result(s, placements, elsewhere)
     if not result then
         return s
     end
@@ -330,14 +335,16 @@ local function conclude(s, placements, events)
     return update(s, { over = true })
 end
 
-function session.finish_hand(s, hand)
+-- opts.elsewhere counts the players of a tournament who are not at this table, so the placements and
+-- the end of the game follow the whole field.
+function session.finish_hand(s, hand, opts)
     if not reducer.is_over(hand) then
         return failure("hand_not_over")
     end
-    local events = {}
+    local events, elsewhere = {}, opts and opts.elsewhere or 0
     local cooled = update(copy_stacks(s, hand), { moods = mood.after_hand(s.moods, hand) })
-    local settled, placements = eliminate_all(cooled, busted_seats(s, hand), events)
-    settled = conclude(advance_level(settled, events), placements, events)
+    local settled, placements = eliminate_all(cooled, busted_seats(s, hand), events, elsewhere)
+    settled = conclude(advance_level(settled, events), placements, events, elsewhere)
     return update(settled, { hand = CLEAR }), events
 end
 
