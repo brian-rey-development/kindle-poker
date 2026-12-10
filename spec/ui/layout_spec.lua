@@ -76,6 +76,18 @@ describe("layout", function()
         assert.is_true(cells[2].w > cells[1].w)
     end)
 
+    it("gives equal weights to as many cells as asked", function()
+        assert.are.same({ 1, 1, 1 }, layout.even(3))
+        assert.are.same({}, layout.even(0))
+    end)
+
+    it("centers the 600 unit frame on a wider screen and keeps the margin on both sides", function()
+        local frame = layout.frame(1072, 1448, 800, 28)
+        assert.are.equal(1072 / 600, frame.scale)
+        assert.are.equal(frame.left, 1072 - frame.left - frame.width)
+        assert.are.equal(frame.px(28), frame.left - frame.origin)
+    end)
+
     it("rejects an opponent count the table cannot seat", function()
         assert.has_error(function() compute(SCREENS[1], 6) end)
     end)

@@ -16,6 +16,7 @@ local TOP_PAD = 28
 local BOTTOM_PAD = 14
 local BUTTON_GAP = 12
 local FOOTER_GAP = 12
+local PAGER_ZONES = 3
 
 function page_layout.compute(options)
     local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
@@ -131,7 +132,7 @@ local function place(items, body, anchor)
 end
 
 local function pager_controls(rect, index, count)
-    local third = math.floor(rect.w / 3)
+    local third = math.floor(rect.w / PAGER_ZONES)
     return {
         id = "page_prev", rect = { x = rect.x, y = rect.y, w = third, h = rect.h },
         disabled = index <= metrics.FIRST_PAGE,

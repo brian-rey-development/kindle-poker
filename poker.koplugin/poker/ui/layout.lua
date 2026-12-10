@@ -9,7 +9,7 @@ local MM_PER_INCH = 25.4
 local MIN_TOUCH_MM = 9
 local MAX_OPPONENTS = 5
 local BOARD_SIZE = 5
-local HERO_HAND_SIZE = 2
+local HAND_SIZE = 2
 local LONE_SEATS = 2
 
 local MARGIN = 16
@@ -36,10 +36,17 @@ local CARD_BORDER = 2.5
 local MIN_BORDER = 2
 local CARD_RADIUS_RATIO = 0.1
 
+local HEADER_H = 48
+local POT_H = 32
+local HERO_ZONE_H = 152
+local LOOSE_GAP = 6
+local TIGHT_GAP = 4
+
 local FLOW = {
-    { "header", 48 }, { "gap_top", 6 }, { "row_a", SEAT.h }, { "gap_rows", 4 }, { "row_b", SEAT.h },
-    { "gap_board", 6 }, { "board", CARD_SIZES.board.h }, { "gap_pot", 4 }, { "pot", 32 },
-    { "gap_seat", 4 }, { "seat_b", SEAT.h }, { "gap_hero", 6 }, { "hero", 152 },
+    { "header", HEADER_H }, { "gap_top", LOOSE_GAP }, { "row_a", SEAT.h }, { "gap_rows", TIGHT_GAP },
+    { "row_b", SEAT.h }, { "gap_board", LOOSE_GAP }, { "board", CARD_SIZES.board.h }, { "gap_pot", TIGHT_GAP },
+    { "pot", POT_H }, { "gap_seat", TIGHT_GAP }, { "seat_b", SEAT.h }, { "gap_hero", LOOSE_GAP },
+    { "hero", HERO_ZONE_H },
     { "bottom", STATUS_H + BUTTON_ROW + BOTTOM_PAD },
 }
 local SLACK_GAPS = { "gap_top", "gap_rows", "gap_board", "gap_pot", "gap_seat", "gap_hero" }
@@ -62,11 +69,15 @@ local function scaled(units, scale)
     return util.round(units * scale)
 end
 
+local function centered(outer, inner)
+    return math.floor((outer - inner) / 2)
+end
+
 layout.scaled = scaled
 
 function layout.frame(width, height, ref_height, margin_units)
     local scale = math.min(width / REF_WIDTH, height / ref_height)
-    local origin = math.floor((width - REF_WIDTH * scale) / 2)
+    local origin = centered(width, REF_WIDTH * scale)
     local margin = scaled(margin_units, scale)
     return {
         scale = scale, screen_width = width, origin = origin, left = origin + margin,
@@ -134,7 +145,7 @@ local TOWARD = { TL = "right", ML = "right", TR = "left", MR = "left", TC = "cen
 local function seat_slots(frame, ys, sizes)
     local w, h = scaled(SEAT.w, frame.scale), sizes.row_a
     local left, right = frame.left, frame.left + frame.width - w
-    local center = frame.left + math.floor((frame.width - w) / 2)
+    local center = frame.left + centered(frame.width, w)
     return {
         TL = rect(left, ys.row_a, w, h), TR = rect(right, ys.row_a, w, h), TC = rect(center, ys.row_a, w, h),
         ML = rect(left, ys.row_b, w, h), MR = rect(right, ys.row_b, w, h), B = rect(center, ys.seat_b, w, h),
@@ -175,14 +186,14 @@ end
 
 local function board_cards(frame, y)
     return (card_row("board", frame.scale, BOARD_SIZE, function(total)
-        return frame.left + math.floor((frame.width - total) / 2), y
+        return frame.left + centered(frame.width, total), y
     end))
 end
 
 local function hero_block(frame, ys, sizes, touch_min)
     local box = rect(frame.origin, ys.hero, frame.screen_width - 2 * frame.origin, sizes.hero)
-    local cards, total = card_row("hero", frame.scale, HERO_HAND_SIZE, function(_, h)
-        return frame.left, box.y + math.floor((box.h - h) / 2)
+    local cards, total = card_row("hero", frame.scale, HAND_SIZE, function(_, h)
+        return frame.left, box.y + centered(box.h, h)
     end)
     local y, h = cards[1].y, cards[1].h
     local info_x = frame.left + total + scaled(MARGIN, frame.scale)
@@ -226,7 +237,7 @@ layout.card_metrics = card_metrics
 
 local function centered_rows(slot, ys, sizes)
     local span = ys.row_b + sizes.row_b - ys.row_a
-    return rect(slot.x, ys.row_a + math.floor((span - slot.h) / 2), slot.w, slot.h)
+    return rect(slot.x, ys.row_a + centered(span, slot.h), slot.w, slot.h)
 end
 
 local function seat_layout(frame, ys, sizes, count, touch_min)
@@ -248,9 +259,9 @@ local function header_block(width, sizes, scale, touch_min)
         rect(width - menu_w - help_w, 0, help_w, height)
 end
 
-function layout.mini_cards(box, scale)
-    return (card_row("mini", scale, HERO_HAND_SIZE, function(total, h)
-        return box.x + box.w - scaled(MARGIN, scale) - total, box.y + math.floor((box.h - h) / 2)
+local function mini_cards(box, scale)
+    return (card_row("mini", scale, HAND_SIZE, function(total, h)
+        return box.x + box.w - scaled(MARGIN, scale) - total, box.y + centered(box.h, h)
     end))
 end
 
@@ -259,7 +270,7 @@ local function frame_fields(options, frame, touch_min)
         width = options.width, height = options.height, scale = frame.scale, left = frame.left,
         content_width = frame.width, touch_min = touch_min, gap = scaled(BUTTON_GAP, frame.scale),
         text = layout.text_metrics(TEXT_SIZES, frame.scale), cards = card_metrics(frame.scale), px = frame.px,
-        mini_cards = function(box) return layout.mini_cards(box, frame.scale) end,
+        mini_cards = function(box) return mini_cards(box, frame.scale) end,
     }
 end
 
