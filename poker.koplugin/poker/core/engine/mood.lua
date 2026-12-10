@@ -1,5 +1,6 @@
 local evaluator = require("poker/core/evaluator")
 local hand_log = require("poker/core/engine/hand_log")
+local util = require("poker/core/util")
 
 local mood = {}
 
@@ -39,10 +40,7 @@ end
 -- Heat is a seat's mood from 0 to 1. It jumps after a big loss or a beaten strong hand at showdown, and cools by
 -- a fixed step for every hand the seat plays. Seats that sat the hand out keep what they had.
 function mood.after_hand(moods, hand)
-    local out, beaten = {}, beaten_seats(hand.log)
-    for seat, heat in pairs(moods) do
-        out[seat] = heat
-    end
+    local out, beaten = util.copy(moods), beaten_seats(hand.log)
     for seat, player in ipairs(hand.players) do
         if player.status ~= "out" then
             local lost = (hand.log[1].stacks[seat] - player.stack) / hand.config.big_blind

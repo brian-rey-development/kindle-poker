@@ -6,20 +6,16 @@ local view = require("poker/core/engine/view")
 local hand_record = {}
 
 local VERSION = 1
-local POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
 
-local function copy_value(value)
-    if type(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+local function finite_or_zero(value)
+    if type(value) == "number" and not util.is_finite(value) then
         return 0
     end
-    if type(value) ~= "table" then
-        return value
-    end
-    local out = {}
-    for key, item in pairs(value) do
-        out[key] = copy_value(item)
-    end
-    return out
+    return value
+end
+
+local function copy_value(value)
+    return util.deep_copy(value, finite_or_zero)
 end
 
 -- Bot reasons are never shown, so they stay out of the saved hand and keep the history file small.
@@ -70,7 +66,7 @@ local function position_label(events, seat)
         players[index] = { status = stack > 0 and "active" or "out" }
     end
     local label = view.positions({ button = started.button, players = players })[seat]
-    return label and POSITION_LABELS[label] or nil
+    return label and view.POSITION_LABELS[label]
 end
 
 local function showdown_hand(events, seat)
@@ -117,10 +113,7 @@ function hand_record.build(id, hand, mode_kind, roster, meta)
         roster = public_roster(roster),
         events = events,
     }
-    for key, value in pairs(meta and context_of(events, meta) or {}) do
-        out[key] = value
-    end
-    return out
+    return util.merge(out, meta and context_of(events, meta))
 end
 
 local function kept_review(decision)

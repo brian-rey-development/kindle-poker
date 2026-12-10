@@ -15,8 +15,7 @@ local function in_range(range, amount)
     if not range then
         return util.fail("illegal_action")
     end
-    local is_whole = type(amount) == "number" and amount == math.floor(amount)
-    if not is_whole or amount < range.min or amount > range.max then
+    if not util.is_whole(amount) or amount < range.min or amount > range.max then
         return util.fail("invalid_amount")
     end
     return amount

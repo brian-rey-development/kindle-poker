@@ -1,5 +1,6 @@
 local engine_view = require("poker/core/engine/view")
 local equity = require("poker/core/equity")
+local budget = require("poker/ai/budget")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
@@ -12,7 +13,6 @@ local ev = {}
 local STANDARD_RAISE_POT_FRACTION = 2 / 3
 local DEFAULT_FOLD_TO_PRESSURE = 0.5
 local HALF = 2
-local RANGE_BUDGET_SHARE = 0.5
 -- The advice only has to be right to a point or two, and the Kindle never reaches the engine's default.
 local TARGET_STDERR = 0.01
 local MIN_SAMPLES = 1024
@@ -218,11 +218,11 @@ end
 local function context_of(view, rng, clock, budget_ms)
     local opponents = engine_view.opponents(view.seats, view.seat)
     if #opponents == 0 then
-        return nil, { code = "no_opponents" }
+        return util.fail("no_opponents")
     end
     local first = math.floor(budget_ms / HALF)
     local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, second_budget = budget_ms - first }
-    local limit = { clock = clock, deadline_ms = clock.now_ms() + first * RANGE_BUDGET_SHARE }
+    local limit = { clock = clock, deadline_ms = clock.now_ms() + first * budget.RANGE_SHARE }
     local scan = facts.scan(view)
     ctx.ranges = opponent_ranges(view, opponents, scan, limit)
     ctx.model = pressure.model(blocked_cards(view), view.board)
@@ -252,7 +252,7 @@ end
 -- the called outcome. chosen_total asks for the value of a specific bet or raise size.
 function ev.analyze(view, rng, clock, budget_ms, chosen_total)
     if not view.legal.fold then
-        return nil, { code = "not_your_turn" }
+        return util.fail("not_your_turn")
     end
     local ctx, err = context_of(view, rng, clock, budget_ms)
     if not ctx then
