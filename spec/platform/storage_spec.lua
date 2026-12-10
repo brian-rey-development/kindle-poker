@@ -25,9 +25,10 @@ local function stub_koreader()
     }
     package.loaded["util"] = {
         makePath = function(path) return os.execute("mkdir -p '" .. path .. "'") end,
-        writeToFile = function(text, path)
+        -- Mirrors KOReader's util.writeToFile, which prefixes "return " when asked for a dofile-ready file.
+        writeToFile = function(text, path, _, dofile_ready)
             local file = assert(io.open(path, "w"))
-            file:write(text)
+            file:write(dofile_ready and ("-- " .. path .. "\nreturn " .. text .. "\n") or text)
             file:close()
             return true
         end,
