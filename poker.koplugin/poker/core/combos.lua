@@ -5,9 +5,10 @@ local combos = {}
 
 local RANK_COUNT = 13
 local CARD_COUNT = 52
+local RANK_KEY_STRIDE = 2048
 
-combos.COUNT = 1326
-combos.CLASS_COUNT = 169
+combos.COUNT = CARD_COUNT * (CARD_COUNT - 1) / 2
+combos.CLASS_COUNT = RANK_COUNT * RANK_COUNT
 
 local first_card, second_card = {}, {}
 
@@ -125,6 +126,40 @@ function combos.range(specs, weight)
         end
     end
     return range
+end
+
+local function ranked_keys(scores)
+    local keys = {}
+    for index = 1, combos.COUNT do
+        local score = scores[index]
+        if score then
+            keys[#keys + 1] = score * RANK_KEY_STRIDE + index
+        end
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function score_of(key)
+    return math.floor(key / RANK_KEY_STRIDE)
+end
+
+-- Ranks the combos that have a score, weakest first, with equal scores ordered by combo index. Combos
+-- of equal score share one mid-rank, the average of the 1-based positions they hold. Returns the combos
+-- in order, the mid-rank of each combo and how many were ranked.
+function combos.rank(scores)
+    local keys = ranked_keys(scores)
+    local total, order, mid, first = #keys, {}, {}, 1
+    for position, key in ipairs(keys) do
+        order[position] = key % RANK_KEY_STRIDE
+        if position == total or score_of(keys[position + 1]) ~= score_of(key) then
+            for tied = first, position do
+                mid[order[tied]] = (first + position) / 2
+            end
+            first = position + 1
+        end
+    end
+    return order, mid, total
 end
 
 build_combo_tables()

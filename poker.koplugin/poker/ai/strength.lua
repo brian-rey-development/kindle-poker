@@ -7,7 +7,6 @@ local util = require("poker/core/util")
 local strength = {}
 
 local band, bor, lshift, rshift = bit.band, bit.bor, bit.lshift, bit.rshift
-local floor = math.floor
 local evaluate, evaluate7 = evaluator.evaluate, evaluator.evaluate7
 local combo_cards, COMBO_COUNT = combos.cards, combos.COUNT
 
@@ -21,7 +20,6 @@ local OUTS_PER_STRAIGHT_RANK = 4
 local MAX_OUTS = 15
 local OUT_VALUE = { [2] = 0.04, [1] = 0.022 }
 local CACHE_SIZE = 4
-local INDEX_STRIDE = 2048
 
 local has_straight = {}
 local cache = util.memo(CACHE_SIZE)
@@ -80,38 +78,12 @@ local function hand_values(board, info)
     return values
 end
 
-local function ranked_keys(values)
-    local keys, total = {}, 0
-    for index = 1, COMBO_COUNT do
-        local value = values[index]
-        if value then
-            total = total + 1
-            keys[total] = value * INDEX_STRIDE + index
-        end
-    end
-    table.sort(keys)
-    return keys, total
-end
-
-local function fill_group(pct, keys, first, last, mid)
-    for position = first, last do
-        pct[keys[position] % INDEX_STRIDE] = mid
-    end
-end
-
 local function percentiles(values)
-    local keys, total = ranked_keys(values)
+    local _, mid, total = combos.rank(values)
     local pct = {}
     for index = 1, COMBO_COUNT do
-        pct[index] = false
-    end
-    local first = 1
-    for i = 1, total do
-        local value = floor(keys[i] / INDEX_STRIDE)
-        if i == total or floor(keys[i + 1] / INDEX_STRIDE) ~= value then
-            fill_group(pct, keys, first, i, (first + i) / 2 / total)
-            first = i + 1
-        end
+        local rank = mid[index]
+        pct[index] = rank and rank / total or false
     end
     return pct
 end
