@@ -7,7 +7,7 @@ local guard = require("poker/ui/guard")
 local hub = require("poker/ui/hub")
 local library = require("poker/ai/library")
 local live_source = require("poker/ui/live_source")
-local metrics = require("poker/stats/metrics")
+local stats_summary = require("poker/stats/summary")
 local rng = require("poker/core/rng")
 local staking = require("poker/career/staking")
 local TableApp = require("poker/ui/table_app")
@@ -33,7 +33,7 @@ end
 function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
-        game = self.game, library = library, venues = venues, drills = drills, metrics = metrics, t = self.t,
+        game = self.game, library = library, venues = venues, drills = drills, metrics = stats_summary, t = self.t,
         new_rng = function()
             seed = seed + SEED_STEP
             return rng.new(seed)

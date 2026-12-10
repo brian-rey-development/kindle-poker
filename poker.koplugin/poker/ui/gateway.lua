@@ -36,11 +36,27 @@ local function cheapest_buy_in(venues)
     return lowest or 0
 end
 
-local function summary_of(record)
+-- A failed save leaves the game unchanged in memory, so raising lets the hub report it instead of moving on.
+local function assert_saved(ok, err)
+    if ok == nil and err ~= nil then error(err) end
+end
+
+local RECORD_SUMMARIES = setmetatable({}, { __mode = "k" })
+
+local function build_summary(record)
     local run = replay.build(record, HERO_SEAT)
     local last = run.streets[#run.streets]
     return { id = record.id, hand_number = record.hand_number, net = run.net, hero = run.hero_cards or {},
         board = last.board }
+end
+
+local function summary_of(record)
+    local cached = RECORD_SUMMARIES[record]
+    if not cached then
+        cached = build_summary(record)
+        RECORD_SUMMARIES[record] = cached
+    end
+    return cached
 end
 
 local function summaries_of(records)
@@ -51,7 +67,7 @@ end
 
 local function nets_oldest_first(records)
     local out = {}
-    for index = #records, 1, -1 do out[#out + 1] = replay.build(records[index], HERO_SEAT).net end
+    for index = #records, 1, -1 do out[#out + 1] = summary_of(records[index]).net end
     return out
 end
 
@@ -164,13 +180,13 @@ local function effects(deps)
             game:set_preference(WELCOMED, true)
             return { reset = "home" }
         end,
-        rest = function() game:rest() end,
+        rest = function() assert_saved(game:rest()) end,
         accept_stake = function()
-            game:accept_stake()
+            assert_saved(game:accept_stake())
             return { reset = "home" }
         end,
         decline_stake = function()
-            game:decline_stake()
+            assert_saved(game:decline_stake())
             return { reset = game:is_over() and "career_over" or "home" }
         end,
     }

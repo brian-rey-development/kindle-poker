@@ -18,6 +18,7 @@ local function context(session, state, settings, turn)
     return {
         t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
         settings = settings, turn = turn or {}, roster = roster, hero_seat = settings.hero_seat or HERO_SEAT,
+        names = format.table_names(session.roster or {}),
     }
 end
 
@@ -73,10 +74,9 @@ local function last_action(ctx, player, event, fresh)
 end
 
 local function seat_model(ctx, player, by_seat, shown, fresh)
-    local info = ctx.roster[player.seat] or {}
     return {
         seat = player.seat,
-        name = format.first_name(info.name or ctx.t("ui.seat.unknown")),
+        name = ctx.names[player.seat] or ctx.t("ui.seat.unknown"),
         stack = player.stack,
         stack_text = ctx.fmt(player.stack),
         status = player.status,
@@ -138,7 +138,7 @@ end
 
 local function thinking_status(ctx)
     local info = ctx.roster[ctx.state.to_act] or {}
-    local name = format.first_name(info.name or ctx.t("ui.seat.unknown"))
+    local name = ctx.names[ctx.state.to_act] or info.name or ctx.t("ui.seat.unknown")
     return { kind = "thinking", text = ctx.t("ui.status.thinking", { name = name }) }
 end
 

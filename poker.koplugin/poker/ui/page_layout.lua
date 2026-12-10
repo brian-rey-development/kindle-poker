@@ -166,8 +166,9 @@ end
 local function chrome_of(l, page, zone, labels, index, count)
     local chrome, extra = { labels = labels }, {}
     if page.back then
-        chrome.back = { id = "back", go = { back = true }, rect = { x = l.left - l.px(BACK_OVERHANG), y = 0,
-            w = l.px(BACK_WIDTH), h = l.header_h } }
+        local label = type(page.back) == "string" and page.back or nil
+        local rect = { x = l.left - l.px(BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
+        chrome.back = { id = "back", go = { back = true }, label = label, rect = rect }
         extra[#extra + 1] = chrome.back
     end
     if zone.pager then

@@ -9,7 +9,7 @@ local PAGER_RULE_GAP = 4
 local function paint_back(canvas, l, chrome)
     if not chrome.back then return end
     local rect = chrome.back.rect
-    util.put(canvas, chrome.labels.back, { x = l.left, w = rect.w, size = l.text.m, bold = true,
+    util.put(canvas, chrome.back.label or chrome.labels.back, { x = l.left, w = rect.w, size = l.text.m, bold = true,
         baseline = util.baseline(rect.y, rect.h, l.text.m) })
 end
 
