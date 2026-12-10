@@ -1,3 +1,4 @@
+local boxes = require("support/boxes")
 local gallery = require("support/gallery")
 local translator = require("support/demo/translator")
 local layout = require("poker/ui/layout")
@@ -7,14 +8,6 @@ local render = require("support/render")
 local MAX_TEXT_SIZES = 3
 local HOME_TEXT_SIZES = 4 -- the home mockup pairs a very large bankroll with a title, labels and body text
 local TRANSLATORS = { es = translator.new("es") }
-
-local function overlaps(a, b)
-    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
-end
-
-local function inside(box, screen)
-    return box.x >= 0 and box.y >= 0 and box.x + box.w <= screen.width and box.y + box.h <= screen.height
-end
 
 local function card_rank_sizes(l)
     local out = {}
@@ -42,23 +35,24 @@ local function check_texts(rendered, screen, label)
 end
 
 local function check_controls(rendered, screen, label)
-    local tappable = page_layout.tappable(rendered.arranged)
+    local tappable, bounds = page_layout.tappable(rendered.arranged), boxes.screen(screen.width, screen.height)
     for index, control in ipairs(tappable) do
         local tall_enough = control.rect.h >= rendered.layout.touch_min
         assert.is_true(tall_enough, label .. " control too short " .. tostring(control.id))
-        assert.is_true(inside(control.rect, screen), label .. " control off screen " .. tostring(control.id))
+        assert.is_true(boxes.inside(control.rect, bounds), label .. " control off screen " .. tostring(control.id))
         for other = index + 1, #tappable do
-            assert.is_false(overlaps(control.rect, tappable[other].rect), label .. " controls overlap")
+            assert.is_false(boxes.overlaps(control.rect, tappable[other].rect), label .. " controls overlap")
         end
     end
 end
 
 local function check_items(rendered, screen, label)
-    local items = rendered.arranged.items
+    local items, bounds = rendered.arranged.items, boxes.screen(screen.width, screen.height)
     for index, entry in ipairs(items) do
-        assert.is_true(inside(entry.rect, screen), label .. " block off screen " .. entry.block.kind)
+        assert.is_true(boxes.inside(entry.rect, bounds), label .. " block off screen " .. entry.block.kind)
         for other = index + 1, #items do
-            assert.is_false(overlaps(entry.rect, items[other].rect), label .. " blocks overlap " .. entry.block.kind)
+            local message = label .. " blocks overlap " .. entry.block.kind
+            assert.is_false(boxes.overlaps(entry.rect, items[other].rect), message)
         end
     end
 end

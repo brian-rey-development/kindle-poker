@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local layout = {}
 
 layout.PLATE_HEADER, layout.HERO_HEADER = 32, 36
@@ -11,6 +13,7 @@ local HERO_HAND_SIZE = 2
 local LONE_SEATS = 2
 
 local MARGIN = 16
+local EVEN_WEIGHT = 1
 local SEAT = { w = 272, h = 94, bet_h = 27, tab = 3 }
 local HERO_BOX_H = 98
 local BADGE_TARGET_W = 90
@@ -55,22 +58,36 @@ local function rect(x, y, w, h)
     return { x = x, y = y, w = w, h = h }
 end
 
-local function round(value)
-    return math.floor(value + 0.5)
-end
-
 local function scaled(units, scale)
-    return round(units * scale)
+    return util.round(units * scale)
 end
 
 layout.scaled = scaled
 
-function layout.min_touch_px(dpi)
-    return math.ceil(MIN_TOUCH_MM * dpi / MM_PER_INCH)
+function layout.frame(width, height, ref_height, margin_units)
+    local scale = math.min(width / REF_WIDTH, height / ref_height)
+    local origin = math.floor((width - REF_WIDTH * scale) / 2)
+    local margin = scaled(margin_units, scale)
+    return {
+        scale = scale, screen_width = width, origin = origin, left = origin + margin,
+        width = scaled(REF_WIDTH, scale) - 2 * margin, px = function(units) return scaled(units, scale) end,
+    }
 end
 
-function layout.scale_for(width, height)
-    return math.min(width / REF_WIDTH, height / REF_HEIGHT)
+function layout.text_metrics(sizes, scale)
+    local out = {}
+    for name, size in pairs(sizes) do out[name] = scaled(size, scale) end
+    return out
+end
+
+function layout.even(count)
+    local weights = {}
+    for index = 1, count do weights[index] = EVEN_WEIGHT end
+    return weights
+end
+
+function layout.min_touch_px(dpi)
+    return math.ceil(MIN_TOUCH_MM * dpi / MM_PER_INCH)
 end
 
 function layout.contains(box, x, y)
@@ -146,23 +163,29 @@ local function seat_parts(frame, slot, name, touch_min)
         badge = badge_target(frame, box, layout.PLATE_HEADER, touch_min) }
 end
 
-local function card_rects(frame, kind, count, y)
+local function card_row(kind, scale, count, place)
     local size = CARD_SIZES[kind]
-    local w, h, gap = scaled(size.w, frame.scale), scaled(size.h, frame.scale), scaled(size.gap, frame.scale)
+    local w, h, gap = scaled(size.w, scale), scaled(size.h, scale), scaled(size.gap, scale)
     local total = count * w + (count - 1) * gap
-    local x = frame.left + math.floor((frame.width - total) / 2)
+    local x, y = place(total, h)
     local out = {}
     for index = 1, count do out[index] = rect(x + (index - 1) * (w + gap), y, w, h) end
-    return out
+    return out, total
+end
+
+local function board_cards(frame, y)
+    return (card_row("board", frame.scale, BOARD_SIZE, function(total)
+        return frame.left + math.floor((frame.width - total) / 2), y
+    end))
 end
 
 local function hero_block(frame, ys, sizes, touch_min)
     local box = rect(frame.origin, ys.hero, frame.screen_width - 2 * frame.origin, sizes.hero)
-    local size = CARD_SIZES.hero
-    local w, h, gap = scaled(size.w, frame.scale), scaled(size.h, frame.scale), scaled(size.gap, frame.scale)
-    local y = box.y + math.floor((box.h - h) / 2)
-    local cards = { rect(frame.left, y, w, h), rect(frame.left + w + gap, y, w, h) }
-    local info_x = frame.left + HERO_HAND_SIZE * w + gap + scaled(MARGIN, frame.scale)
+    local cards, total = card_row("hero", frame.scale, HERO_HAND_SIZE, function(_, h)
+        return frame.left, box.y + math.floor((box.h - h) / 2)
+    end)
+    local y, h = cards[1].y, cards[1].h
+    local info_x = frame.left + total + scaled(MARGIN, frame.scale)
     local info_w = frame.left + frame.width - info_x
     local info_h = scaled(HERO_BOX_H, frame.scale)
     local info = rect(info_x, y + h - info_h, info_w, info_h)
@@ -201,22 +224,6 @@ end
 
 layout.card_metrics = card_metrics
 
-local function text_metrics(scale)
-    local out = {}
-    for name, size in pairs(TEXT_SIZES) do out[name] = scaled(size, scale) end
-    return out
-end
-
-local function new_frame(width, height)
-    local scale = layout.scale_for(width, height)
-    local origin = math.floor((width - REF_WIDTH * scale) / 2)
-    local margin = scaled(MARGIN, scale)
-    return {
-        scale = scale, screen_width = width, origin = origin,
-        left = origin + margin, width = scaled(REF_WIDTH, scale) - 2 * margin,
-    }
-end
-
 local function centered_rows(slot, ys, sizes)
     local span = ys.row_b + sizes.row_b - ys.row_a
     return rect(slot.x, ys.row_a + math.floor((span - slot.h) / 2), slot.w, slot.h)
@@ -242,17 +249,15 @@ local function header_block(width, sizes, scale, touch_min)
 end
 
 function layout.mini_cards(box, scale)
-    local size = CARD_SIZES.mini
-    local w, h, gap = scaled(size.w, scale), scaled(size.h, scale), scaled(size.gap, scale)
-    local x = box.x + box.w - scaled(MARGIN, scale) - 2 * w - gap
-    local y = box.y + math.floor((box.h - h) / 2)
-    return { rect(x, y, w, h), rect(x + w + gap, y, w, h) }
+    return (card_row("mini", scale, HERO_HAND_SIZE, function(total, h)
+        return box.x + box.w - scaled(MARGIN, scale) - total, box.y + math.floor((box.h - h) / 2)
+    end))
 end
 
 function layout.compute(options)
     local count = options.opponents
     assert(count >= 1 and count <= MAX_OPPONENTS, "opponents must be 1..5")
-    local frame = new_frame(options.width, options.height)
+    local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
     local sizes = flow_heights(frame.scale, options.height)
     local ys = flow_positions(sizes)
     local bottom = bottom_block(frame, ys, sizes)
@@ -263,12 +268,12 @@ function layout.compute(options)
         width = options.width, height = options.height, scale = frame.scale,
         left = frame.left, content_width = frame.width, touch_min = touch_min,
         header = header, menu = menu, help = help, seats = seats, seat_parts = seat_parts_list,
-        board = card_rects(frame, "board", BOARD_SIZE, ys.board),
+        board = board_cards(frame, ys.board),
         pot = rect(frame.left, ys.pot, frame.width, sizes.pot), hero = hero_block(frame, ys, sizes, touch_min),
         status = bottom.status, bar = bottom.bar, zone = bottom.zone,
         sizing_quick = bottom.sizing_quick, sizing_controls = bottom.sizing_controls,
-        gap = scaled(BUTTON_GAP, frame.scale), text = text_metrics(frame.scale), cards = card_metrics(frame.scale),
-        px = function(units) return scaled(units, frame.scale) end,
+        gap = scaled(BUTTON_GAP, frame.scale), text = layout.text_metrics(TEXT_SIZES, frame.scale),
+        cards = card_metrics(frame.scale), px = frame.px,
         mini_cards = function(box) return layout.mini_cards(box, frame.scale) end,
     }
 end

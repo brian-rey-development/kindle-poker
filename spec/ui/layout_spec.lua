@@ -1,3 +1,4 @@
+local boxes = require("support/boxes")
 local layout = require("poker/ui/layout")
 
 local SCREENS = {
@@ -5,8 +6,8 @@ local SCREENS = {
     { name = "Paperwhite 1072x1448", width = 1072, height = 1448, dpi = 300 },
 }
 
-local function span(boxes)
-    local first, last = boxes[1], boxes[#boxes]
+local function span(row)
+    local first, last = row[1], row[#row]
     return { x = first.x, y = first.y, w = last.x + last.w - first.x, h = first.h }
 end
 
@@ -19,14 +20,6 @@ local function zones_of(l)
     return out
 end
 
-local function overlaps(a, b)
-    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
-end
-
-local function inside_screen(box, l)
-    return box.x >= 0 and box.y >= 0 and box.x + box.w <= l.width and box.y + box.h <= l.height
-end
-
 local function compute(screen, opponents)
     return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
 end
@@ -36,12 +29,12 @@ describe("layout", function()
         for opponents = 1, 5 do
             it(screen.name .. " with " .. opponents .. " opponents has no overlaps and stays on screen", function()
                 local l = compute(screen, opponents)
-                local zones = zones_of(l)
+                local zones, bounds = zones_of(l), boxes.screen(l.width, l.height)
                 for index, entry in ipairs(zones) do
-                    assert.is_true(inside_screen(entry[2], l), entry[1] .. " leaves the screen")
+                    assert.is_true(boxes.inside(entry[2], bounds), entry[1] .. " leaves the screen")
                     for other = index + 1, #zones do
-                        local other_name = zones[other][1]
-                        assert.is_false(overlaps(entry[2], zones[other][2]), entry[1] .. " overlaps " .. other_name)
+                        local name, box = zones[other][1], zones[other][2]
+                        assert.is_false(boxes.overlaps(entry[2], box), entry[1] .. " overlaps " .. name)
                     end
                 end
             end)
@@ -56,7 +49,7 @@ describe("layout", function()
 
         it(screen.name .. " fits the sizing bar inside the bottom zone without touching the hero", function()
             local l = compute(screen, 5)
-            assert.is_false(overlaps(l.sizing_quick, l.sizing_controls))
+            assert.is_false(boxes.overlaps(l.sizing_quick, l.sizing_controls))
             assert.is_true(l.sizing_controls.y + l.sizing_controls.h <= l.zone.y + l.zone.h)
             assert.is_true(l.sizing_quick.y >= l.zone.y)
             assert.is_true(l.hero.rect.y + l.hero.rect.h <= l.zone.y)

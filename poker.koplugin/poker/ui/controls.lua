@@ -24,9 +24,7 @@ local function action_controls(l, model)
 end
 
 local function quick_controls(l, sizing, chosen)
-    local weights = {}
-    for index = 1, #sizing.options do weights[index] = SECONDARY_WEIGHT end
-    local cells = layout.row(l.sizing_quick, weights, l.gap)
+    local cells = layout.row(l.sizing_quick, layout.even(#sizing.options), l.gap)
     local out = {}
     for index, option in ipairs(sizing.options) do
         out[index] = { id = "size", rect = cells[index], label = option.label, detail = option.detail,

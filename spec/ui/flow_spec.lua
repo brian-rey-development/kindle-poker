@@ -1,3 +1,4 @@
+local boxes = require("support/boxes")
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local translator = require("support/demo/translator")
@@ -28,10 +29,6 @@ local function find(list, id)
         if control.id == id then return control end
     end
     return nil
-end
-
-local function overlaps(a, b)
-    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
 local function press(state, model, l, id, hold)
@@ -70,7 +67,9 @@ describe("controls", function()
                         assert.is_true(control.rect.x + control.rect.w <= l.width)
                     end
                     for other = index + 1, #list do
-                        assert.is_false(overlaps(control.rect, list[other].rect), control.id .. " " .. list[other].id)
+                        local next_control = list[other]
+                        local message = control.id .. " " .. next_control.id
+                        assert.is_false(boxes.overlaps(control.rect, next_control.rect), message)
                     end
                 end
             end

@@ -4,7 +4,6 @@ local layout = require("poker/ui/layout")
 
 local page_layout = {}
 
-local REF_WIDTH = 600
 local REF_HEIGHT = 800
 local MARGIN = 28
 local TEXT_SIZES = { xl = 60, l = 30, m = 22, s = 17 }
@@ -19,26 +18,13 @@ local BUTTON_GAP = 12
 local FOOTER_GAP = 12
 local FIRST_PAGE = 1
 
-local function scale_of(width, height)
-    return math.min(width / REF_WIDTH, height / REF_HEIGHT)
-end
-
-local function text_metrics(scale)
-    local out = {}
-    for name, size in pairs(TEXT_SIZES) do out[name] = layout.scaled(size, scale) end
-    return out
-end
-
 function page_layout.compute(options)
-    local scale = scale_of(options.width, options.height)
-    local origin = math.floor((options.width - REF_WIDTH * scale) / 2)
-    local margin = layout.scaled(MARGIN, scale)
-    local touch = layout.min_touch_px(options.dpi)
-    local function px(units) return layout.scaled(units, scale) end
+    local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
+    local px, touch = frame.px, layout.min_touch_px(options.dpi)
     return {
-        width = options.width, height = options.height, scale = scale, left = origin + margin,
-        content_width = layout.scaled(REF_WIDTH, scale) - 2 * margin, touch_min = touch,
-        text = text_metrics(scale), cards = layout.card_metrics(scale), gap = px(BUTTON_GAP), px = px,
+        width = options.width, height = options.height, scale = frame.scale, left = frame.left,
+        content_width = frame.width, touch_min = touch, text = layout.text_metrics(TEXT_SIZES, frame.scale),
+        cards = layout.card_metrics(frame.scale), gap = px(BUTTON_GAP), px = px,
         header_h = math.max(px(HEADER_HEIGHT), touch), pager_h = math.max(px(PAGER_HEIGHT), touch),
         footer_h = math.max(px(FOOTER_HEIGHT), touch),
     }

@@ -1,3 +1,4 @@
+local boxes = require("support/boxes")
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local interaction = require("poker/ui/interaction")
@@ -21,11 +22,6 @@ end
 
 local function layout_of(screen, opponents)
     return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
-end
-
-local function inside(box, outer)
-    return box.x >= outer.x and box.y >= outer.y and box.x + box.w <= outer.x + outer.w
-        and box.y + box.h <= outer.y + outer.h
 end
 
 local function action_rects(screen, frame)
@@ -98,8 +94,8 @@ describe("the table seats", function()
                 assert.are.equal(opponents, #l.seat_parts)
                 for index, parts in ipairs(l.seat_parts) do
                     assert.are.same(l.seats[index], parts.slot)
-                    assert.is_true(inside(parts.box, parts.slot))
-                    assert.is_true(inside(parts.bet, parts.slot))
+                    assert.is_true(boxes.inside(parts.box, parts.slot))
+                    assert.is_true(boxes.inside(parts.bet, parts.slot))
                     assert.is_true(parts.box.h >= l.px(60))
                 end
             end)
@@ -107,8 +103,8 @@ describe("the table seats", function()
 
         it("keep the hero plate and bet chip inside the hero zone at " .. screen.width, function()
             local l = layout_of(screen, 3)
-            assert.is_true(inside(l.hero.info, l.hero.rect))
-            assert.is_true(inside(l.hero.bet, l.hero.rect))
+            assert.is_true(boxes.inside(l.hero.info, l.hero.rect))
+            assert.is_true(boxes.inside(l.hero.bet, l.hero.rect))
             assert.is_true(l.hero.bet.y > l.hero.rect.y)
         end)
     end
@@ -223,7 +219,7 @@ describe("the position bubbles", function()
             for index = 1, #model.seats do requests[#requests + 1] = { kind = "seat", index = index } end
             for _, request in ipairs(requests) do
                 local built, l = bubble_for(request, screen)
-                assert.is_true(inside(built.bounds, { x = 0, y = 0, w = l.width, h = l.height }))
+                assert.is_true(boxes.inside(built.bounds, boxes.screen(l.width, l.height)))
             end
         end)
     end
