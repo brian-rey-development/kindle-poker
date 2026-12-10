@@ -49,6 +49,9 @@ end
 
 os.execute('mkdir -p "' .. out_dir .. '/assets"')
 os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/ui/assets/*.svg "' .. out_dir .. '/assets/"')
+os.execute('mkdir -p "' .. out_dir .. '/assets/portraits"')
+os.execute('cp "' .. SCRIPT_DIR .. '"/poker.koplugin/poker/assets/portraits/*.png "' .. out_dir
+    .. '/assets/portraits/"')
 for _, entry in ipairs(gallery.scenes()) do
     for _, screen in ipairs(render.SCREENS) do preview(entry, screen) end
 end

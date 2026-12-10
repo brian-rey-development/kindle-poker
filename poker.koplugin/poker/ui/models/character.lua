@@ -49,7 +49,7 @@ end
 function character_model.page(_, data, t)
     local character = data.character
     local blocks = {
-        { kind = "heading", text = character.name },
+        { kind = "heading", text = character.name, portrait = character.id },
         { kind = "fact", label = t("ui.character.age"), value = t("ui.character.years", { n = character.age }),
             before = 4 },
         { kind = "fact", label = t("ui.character.origin"), value = character.origin },

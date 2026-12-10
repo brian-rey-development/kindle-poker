@@ -14,6 +14,8 @@ local TITLE_LINES = 2
 local TRAIL_GAP = 16
 local LOCK_SIZE = 24
 local LOCK_GAP = 12
+local THUMB_SIZE = 56
+local THUMB_GAP = 14
 local HAND_ROW = 84
 local CARD_GAP = 14
 local MINI_GAP = 4
@@ -34,11 +36,16 @@ local function row_indent(l, block)
     return block.locked and l.px(LOCK_SIZE + LOCK_GAP) or 0
 end
 
+local function thumb_room(l, block)
+    return block.portrait and l.px(THUMB_SIZE + THUMB_GAP) or 0
+end
+
 local function title_room(l, block, trail_w, width)
     return width - row_indent(l, block) - (trail_w > 0 and trail_w + l.px(TRAIL_GAP) or 0)
 end
 
-function row.measure(canvas, l, block, width)
+function row.measure(canvas, l, block, full_width)
+    local width = full_width - thumb_room(l, block)
     local line_h = util.line_height(l.text.s)
     local trail_w = block.trail and canvas:measure(block.trail, l.text.m, true) or 0
     local lines = block.detail and util.wrap(canvas, block.detail, l.text.s, false, width, DETAIL_LINES) or {}
@@ -68,13 +75,24 @@ local function paint_title(canvas, l, block, rect, prep, top)
     end
 end
 
-function row.paint(canvas, l, block, rect, prep)
+local function paint_thumb(canvas, l, block, full)
+    local id = util.portrait_of(canvas, block)
+    if not id then return end
+    local size = l.px(THUMB_SIZE)
+    util.portrait(canvas, l, id, { x = full.x, y = full.y + math.floor((full.h - size) / 2), w = size,
+        h = size })
+end
+
+function row.paint(canvas, l, block, full, prep)
+    local room = thumb_room(l, block)
+    local rect = { x = full.x + room, y = full.y, w = full.w - room, h = full.h }
+    paint_thumb(canvas, l, block, full)
     local top = rect.y + math.floor((rect.h - prep.content) / 2)
     paint_title(canvas, l, block, rect, prep, top)
     local below = top + #prep.title_lines * prep.title_h
     util.paint_lines(canvas, prep.lines, { x = rect.x, y = below, w = rect.w },
         { line_h = prep.line_h, size = l.text.s, ink = block.dim and "mid" or "dark" })
-    util.hairline(canvas, l, rect.x, rect.y + rect.h - 1, rect.w)
+    util.hairline(canvas, l, full.x, full.y + full.h - 1, full.w)
 end
 
 row.controls = control_of

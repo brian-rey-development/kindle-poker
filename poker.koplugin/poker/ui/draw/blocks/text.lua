@@ -5,6 +5,8 @@ local text = {}
 local HEADING_LINES = 2
 local HEADING_SUB_GAP = 4
 local HEADING_PAD = 12
+local PORTRAIT_SIZE = 112
+local PORTRAIT_GAP = 16
 local PARAGRAPH_MAX_LINES = 12
 local HERO_GAPS = { label = 4, value = 4, bottom = 20 }
 local FACT_HEIGHT = 44
@@ -16,19 +18,30 @@ local VALUE_GAP = 16
 
 local heading = {}
 
+local function portrait_room(canvas, l, block)
+    return util.portrait_of(canvas, block) and l.px(PORTRAIT_SIZE + PORTRAIT_GAP) or 0
+end
+
 function heading.measure(canvas, l, block, width)
+    local room = portrait_room(canvas, l, block)
     local line_h = util.line_height(l.text.l)
-    local lines = util.wrap(canvas, block.text, l.text.l, true, width, HEADING_LINES)
-    local h = #lines * line_h + l.px(HEADING_PAD)
-    if block.sub then h = h + l.px(HEADING_SUB_GAP) + util.line_height(l.text.s) end
-    return h, { lines = lines, line_h = line_h }
+    local lines = util.wrap(canvas, block.text, l.text.l, true, width - room, HEADING_LINES)
+    local text_h = #lines * line_h
+    if block.sub then text_h = text_h + l.px(HEADING_SUB_GAP) + util.line_height(l.text.s) end
+    local h = math.max(text_h, room > 0 and l.px(PORTRAIT_SIZE) or 0) + l.px(HEADING_PAD)
+    return h, { lines = lines, line_h = line_h, room = room, text_h = text_h }
 end
 
 function heading.paint(canvas, l, block, rect, prep)
-    util.paint_lines(canvas, prep.lines, rect, { line_h = prep.line_h, size = l.text.l, bold = true, ink = "black" })
+    local size = l.px(PORTRAIT_SIZE)
+    local id = util.portrait_of(canvas, block)
+    if id then util.portrait(canvas, l, id, { x = rect.x, y = rect.y, w = size, h = size }) end
+    local lead = id and math.max(0, math.floor((size - prep.text_h) / 2)) or 0
+    local body = { x = rect.x + prep.room, y = rect.y + lead, w = rect.w - prep.room }
+    util.paint_lines(canvas, prep.lines, body, { line_h = prep.line_h, size = l.text.l, bold = true, ink = "black" })
     if not block.sub then return end
-    local top = rect.y + #prep.lines * prep.line_h + l.px(HEADING_SUB_GAP)
-    util.put(canvas, block.sub, { x = rect.x, w = rect.w, baseline = util.baseline(top, util.line_height(l.text.s),
+    local top = body.y + #prep.lines * prep.line_h + l.px(HEADING_SUB_GAP)
+    util.put(canvas, block.sub, { x = body.x, w = body.w, baseline = util.baseline(top, util.line_height(l.text.s),
         l.text.s), size = l.text.s, ink = "dark" })
 end
 

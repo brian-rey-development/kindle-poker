@@ -173,7 +173,7 @@ function gallery.scenes()
             scene("career_over", "career_over", load("career_over")),
             scene("hall", "hall", load("hall")),
             scene("library", "library", load("library")),
-            scene("character", "character", load("character", { character_id = "ch_004" })),
+            scene("character", "character", load("character", { character_id = "ch_001" })),
             scene("settings", "settings", load("settings")),
         },
         { primitives.scene() },

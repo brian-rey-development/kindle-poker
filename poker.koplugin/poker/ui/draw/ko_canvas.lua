@@ -3,6 +3,7 @@ local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
 
+local portraits = require("poker/ui/draw/portraits")
 local suits = require("poker/ui/draw/suits")
 local typeset = require("poker/ui/draw/typeset")
 
@@ -42,6 +43,7 @@ end
 
 function ko_canvas.clear_cache()
     free_widgets()
+    portraits.clear()
     widths, width_count = { [true] = {}, [false] = {} }, 0
 end
 
@@ -117,6 +119,14 @@ function Canvas:suit(suit, x, y, size)
     local box = { x = x, y = y, w = size, h = size }
     self:text(SUIT_FALLBACK_LETTERS[suit], { x = x, w = size, align = "center",
         baseline = typeset.baseline_in(box, size), size = size, bold = true, ink = 0 })
+end
+
+function Canvas.has_portrait(_, id)
+    return portraits.exists(id)
+end
+
+function Canvas:portrait(id, box)
+    return portraits.blit(self.bb, id, box.x, box.y, math.min(box.w, box.h))
 end
 
 function ko_canvas.new(bb)
