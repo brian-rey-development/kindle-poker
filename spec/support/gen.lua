@@ -108,9 +108,19 @@ function gen.property(name, opts, fn)
             fn(gen.rng(seed, name), ctx)
         end, handler)
         if not ok then
+            gen.last_failed_seed = seed
             error(failure_message(name, seed, file, ctx, err.message) .. "\n" .. err.trace, 0)
         end
     end
+end
+
+-- Runs a property that is known to fail and returns the seed it failed on, or nil when it passes. A spec
+-- uses it to mark the test pending with the seed while the bug is open, and the test turns green again
+-- on its own once the bug is fixed.
+function gen.failing_seed(fn)
+    gen.last_failed_seed = nil
+    local ok = pcall(fn)
+    return (not ok) and gen.last_failed_seed or nil
 end
 
 -- Aborts fn with an error when it runs more than the given number of VM instructions, so a property
@@ -118,6 +128,8 @@ end
 function gen.with_budget(instructions, fn)
     local check_every = 10000
     local spent = 0
+    -- Compiled traces skip count hooks, so the compiler stays off while the budget runs.
+    jit.off()
     debug.sethook(function()
         spent = spent + check_every
         if spent > instructions then
@@ -126,6 +138,7 @@ function gen.with_budget(instructions, fn)
     end, "", check_every)
     local ok, result = pcall(fn)
     debug.sethook()
+    jit.on()
     return ok, result
 end
 
@@ -687,10 +700,53 @@ function gen.career_walk(r, seed, steps, on_step)
     return walk.current
 end
 
--- Random save documents built from real careers, for the persistence properties.
+-- Text with the characters that break naive serializers: quotes, backslashes, newlines, NUL and UTF-8.
+local NASTY = { '"', "'", "\\", "\n", "\r", "\0", "{", "}", "]]", "--", "\195\177", "\226\130\172", " ", "%" }
+
+function gen.string(r, max_length)
+    local out = {}
+    for i = 1, gen.int(r, 0, max_length or 12) do
+        out[i] = gen.chance(r, 40) and gen.pick(r, NASTY) or string.char(gen.int(r, 32, 126))
+    end
+    return table.concat(out)
+end
+
+local function table_entry(r, current, seed)
+    local session = require("poker/core/engine/session")
+    local venues = require("poker/career/venues")
+    local venue = venues.get("home_game")
+    local sat = require("poker/career/career").sit(current, venue.id, venue.buy_in.min)
+    if not sat then
+        return current, nil
+    end
+    local sim = gen.table_sim(r, sat, venue, seed)
+    for _ = 1, gen.int(r, 0, 3) do
+        if not sim.over then
+            sim:step()
+        end
+    end
+    local chips = sim:hero_chips()
+    local seated = require("poker/career/state").with(sat.seated, { chips = chips })
+    return require("poker/career/state").with(sat, { seated = seated }), {
+        venue_id = venue.id, run_id = gen.int(r, 1, 30), hands = sim.hands, bought_in = venue.buy_in.min,
+        snapshot = session.snapshot(sim.session),
+    }
+end
+
+-- Random save documents built from real careers, for the persistence properties. Roughly half of
+-- them carry a table in progress and some carry a summary of the last session with odd text in it.
 function gen.career_doc(r, seed)
     local current = gen.career_walk(r, seed, gen.int(r, 0, 6), function() end)
-    return { career = current, runs = gen.int(r, 0, 40) }
+    local doc = { runs = gen.int(r, 0, 40) }
+    if not current.seated and gen.chance(r, 50) then
+        current, doc.table = table_entry(r, current, seed)
+    end
+    doc.career = current
+    if gen.chance(r, 50) then
+        doc.last_session = { venue_id = "home_game", run_id = gen.int(r, 1, 9), hands = gen.int(r, 0, 99),
+            chips = gen.int(r, 0, 99999), name = gen.string(r, 20) }
+    end
+    return doc
 end
 
 return gen
