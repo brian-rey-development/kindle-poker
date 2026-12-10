@@ -17,8 +17,17 @@ function language.saved_preference()
     return type(preferences) == "table" and preferences.language or nil
 end
 
+local remembered
+
+-- The menu entry asks on every paint, so the file is read once. The game calls use whenever the setting
+-- changes.
+function language.use(preference)
+    remembered = { preference }
+end
+
 function language.effective()
-    return i18n.resolve(language.saved_preference(), language.koreader())
+    remembered = remembered or { language.saved_preference() }
+    return i18n.resolve(remembered[1], language.koreader())
 end
 
 return language

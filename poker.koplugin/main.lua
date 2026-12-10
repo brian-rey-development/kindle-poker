@@ -11,9 +11,13 @@ local Poker = WidgetContainer:extend{
     is_doc_only = false,
 }
 
+local translators = {}
+
 local function translator()
     local ok, resolved = pcall(language.effective)
-    return i18n.new(ok and resolved or i18n.FALLBACK_LANGUAGE)
+    local code = ok and resolved or i18n.FALLBACK_LANGUAGE
+    translators[code] = translators[code] or i18n.new(code)
+    return translators[code]
 end
 
 local function launch()
