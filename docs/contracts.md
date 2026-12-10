@@ -181,7 +181,8 @@ session.rebuy(s, seat)       --> Session, Event[] | nil, err
 session.seat(s, seat_info, stack) --> Session, Event[]   sienta un jugador en un asiento libre
 session.current_hand(s)      --> HandState?
 session.with_hand(s, state)  --> Session          guarda la mano en curso dentro de la sesión
-session.snapshot(s)          --> table            incluye la mano en curso, el roster y los generadores
+session.mood(s, seat)        --> number           calentura del asiento de 0 a 1, la que lee el driver
+session.snapshot(s)          --> table            incluye la mano en curso, el roster, los generadores y los ánimos
 session.restore(t)           --> Session | nil, err
 
 modes.cash.config(opts)      --> ModeConfig
@@ -200,6 +201,10 @@ Eventos de sesión, que `finish_hand` y `rebuy` devuelven.
 | `rebought` | `seat`, `amount` |
 | `level_up` | `level`, `small_blind`, `big_blind`, `ante` |
 | `game_over` | `placement` del humano, `winner_seat` |
+
+### Ánimo de los asientos
+
+`finish_hand` actualiza `s.moods`, una tabla `asiento -> calentura` de 0 a 1 que vive en el snapshot. La calentura salta a 1 cuando un asiento pierde 30 ciegas grandes o más en una mano, y a 0,75 cuando pierde en el showdown con escalera o mejor y le costó 10 ciegas grandes o más. Baja 0,0625 por cada mano que el asiento juega, y se borra cuando el asiento se libera. Un snapshot sin `moods` se restaura con todos los asientos tranquilos. El driver pasa la calentura de cada bot a `profiles.tilted`, que la escala con el `tilt` del perfil, así que `decide` no cambia.
 
 ### Generadores
 
@@ -242,7 +247,7 @@ Lo construye la línea de rivales. La interfaz solo llama al driver y nunca al m
 
 view.for_seat(state, seat)   --> PlayerView     (en core/engine/view.lua)
 ---@class Profile                  -- todos los valores van de 0 a 1
----@field id string                 -- "rock" | "tag" | "lag" | "station" | "maniac"
+---@field id string                 -- uno de profiles.ids(), la única lista de perfiles
 ---@field vpip number               -- fracción de manos que juega
 ---@field pfr number                -- fracción de manos que sube antes del flop
 ---@field three_bet number
@@ -252,10 +257,20 @@ view.for_seat(state, seat)   --> PlayerView     (en core/engine/view.lua)
 ---@field call_down number          -- tendencia a pagar hasta el final con manos medias
 ---@field fold_to_pressure number
 ---@field tilt number               -- cuánto se suelta después de perder un pozo grande
+---@field limp number               -- de las manos con las que subiría en un pozo sin subida, cuántas paga en lugar de subir
+---@field slowplay number           -- de las manos hechas fuertes en flop y turn, cuántas retiene para cobrar en el river
+---@field splash number             -- de las manos flojas, cuántas lanza como apuesta grande sin motivo
+---@field reads number              -- qué tanto estrecha los rangos rivales con ranges.estimate sea cual sea la dificultad
+---@field balance number            -- qué tanto sigue faroles, tamaños y re-subidas equilibrados y ajustados a la mesa
 
 profiles.get(id)             --> Profile        datos puros
 ranges.estimate(view, seat)  --> Range          rango probable de un rival según su perfil y sus acciones en la mano
-profiles.list()              --> Profile[]
+profiles.list()              --> Profile[]          en el orden estable de profiles.ids()
+profiles.ids()               --> string[]
+profiles.fields()            --> string[]           los campos de Profile, que son las claves válidas de `tweaks`
+profiles.apply(profile, tweaks) --> Profile
+profiles.tilted(profile, heat)  --> Profile         el perfil con la calentura puesta
+profiles.unknown()           --> Profile            promedio de la población, para asientos sin perfil
 decide.decide(view, profile, difficulty, rng, clock) --> Decision
 ```
 

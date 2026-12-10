@@ -1,4 +1,5 @@
 local characters = require("poker/ai/data/characters")
+local profiles = require("poker/ai/profiles")
 local venues = require("poker/career/data/venues")
 
 local MIN_COUNT = 100
@@ -20,15 +21,14 @@ local MIX_TOLERANCE = 2
 local DIFFICULTY_CHECKPOINTS = { "home_game", "central_club", "fremont_room", "riviera_club", "atlantic_room",
     "mayfair_private" }
 
--- ai/profiles.lua does not expose its ids yet, so the ten base profiles and their target mix are listed here.
 local PROFILE_TARGETS = {
     rock = 10, nit = 10, tag = 14, lag = 10, station = 12, whale = 10, maniac = 8, trapper = 8, tilter = 8,
     pro = 10,
 }
-local TWEAK_KEYS = {
-    vpip = true, pfr = true, three_bet = true, aggression = true, bluff = true,
-    cbet = true, call_down = true, fold_to_pressure = true, tilt = true,
-}
+local TWEAK_KEYS = {}
+for _, field in ipairs(profiles.fields()) do
+    TWEAK_KEYS[field] = true
+end
 local DIFFICULTY_SCORE = { easy = 1, normal = 2, hard = 3 }
 local EM_DASH = "\226\128\148"
 
@@ -127,7 +127,8 @@ describe("characters", function()
     end)
 
     it("uses only the ten base profiles, close to the planned mix, and known difficulties", function()
-        for profile, expected in pairs(PROFILE_TARGETS) do
+        for _, profile in ipairs(profiles.ids()) do
+            local expected = PROFILE_TARGETS[profile]
             local actual = count_profile(characters, profile)
             assert.is_true(math.abs(actual - expected) <= MIX_TOLERANCE, profile .. " count " .. actual)
         end

@@ -1,3 +1,4 @@
+local balance = require("poker/ai/balance")
 local dice = require("poker/ai/dice")
 local intent = require("poker/ai/intent")
 
@@ -8,11 +9,10 @@ local STRENGTH_STEPS = { { 0.8, 1 }, { 0.6, 2 / 3 }, { 0.4, 1 / 2 } }
 local THIN_FRACTION = 1 / 3
 local BLUFF_FRACTION = 1 / 2
 local SHOVE_POT_FRACTION = 0.6
+local POT_FRACTION = 1
+local BIG_RIVER_SLOWPLAY, BIG_RIVER_EDGE = 0.5, 0.6
 
-function sizing.value_fraction(ctx, edge)
-    if ctx.setting.sizing == "flat" then
-        return dice.pick(ctx.roll, FLAT_FRACTIONS)
-    end
+local function strength_fraction(edge)
     for _, step in ipairs(STRENGTH_STEPS) do
         if edge >= step[1] then
             return step[2]
@@ -21,11 +21,27 @@ function sizing.value_fraction(ctx, edge)
     return THIN_FRACTION
 end
 
+-- A slowplayer that reaches the river with a strong hand bets the pot, since that is where it collects.
+local function river_fraction(ctx, edge, fraction)
+    local collecting = ctx.view.street == "river" and ctx.profile.slowplay >= BIG_RIVER_SLOWPLAY
+    if collecting and edge >= BIG_RIVER_EDGE then
+        return math.max(fraction, POT_FRACTION)
+    end
+    return fraction
+end
+
+function sizing.value_fraction(ctx, edge)
+    if ctx.setting.sizing == "flat" then
+        return dice.pick(ctx.roll, FLAT_FRACTIONS)
+    end
+    return balance.mix_size(ctx, river_fraction(ctx, edge, strength_fraction(edge)))
+end
+
 function sizing.bluff_fraction(ctx)
     if ctx.setting.sizing == "flat" then
         return dice.pick(ctx.roll, FLAT_FRACTIONS)
     end
-    return BLUFF_FRACTION
+    return balance.mix_size(ctx, BLUFF_FRACTION)
 end
 
 -- Street total for a bet or raise of `fraction` of the pot once the call is counted.
