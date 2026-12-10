@@ -91,7 +91,7 @@ function career.refund(current)
     return state.raise_peak(release(current, amount))
 end
 
--- Cash chips go back to the bankroll. A tournament pays through record_hand when it ends, so leaving
+-- Cash chips go back to the bankroll. A tournament pays through record.apply when it ends, so leaving
 -- one early gives nothing back and spends the stake that paid for it.
 function career.leave(current, venue_id, chips, hands)
     local seated = current.seated
@@ -160,17 +160,16 @@ end
 -- a backer gets a stake offer before the end.
 function career.check_over(current)
     if current.over then
-        return current, true, {}
+        return current, true
     end
     if current.seated or current.stake or current.bankroll >= career.cheapest_buy_in(current) then
-        return current, false, {}
+        return current, false
     end
     local offer = staking.offer(current)
     if offer then
-        return util.merge(current, { stake = offer }), false, { { type = "stake_offered", stake = offer } }
+        return util.merge(current, { stake = offer }), false
     end
-    local ended = util.merge(current, { over = true })
-    return ended, true, { { type = "career_over", summary = career.summary(ended) } }
+    return util.merge(current, { over = true }), true
 end
 
 function career.decline_stake(current)

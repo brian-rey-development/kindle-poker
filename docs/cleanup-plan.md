@@ -54,13 +54,13 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Layout, screens and presenter (lane C, after B1 to B6)
 
-- [x] C1 `layout.frame`, `layout.card_row`, `layout.overlaps`, `layout.even`
+- [x] C1 `layout.frame` and `layout.even`, `card_row` in `ui/table_layout.lua`, `boxes.overlaps` in `spec/support/boxes.lua`
 - [x] C2 Presenter: one base seat model, one clamp, one HERO_SEAT, position labels in step
 - [x] C3 Base mixin for page and table screens
 - [x] C4 Split functions over 20 lines
 - [x] C5 Navigator push and replace share one setter
 
-- Done after lane C: `draw/blocks/tabs.lua` and `draw/blocks/input.lua` already use `layout.even`. `home_redesign`, `history_redesign`, `session_end_redesign`, `models` and `stats_training_redesign` already use `spec/support/pages.lua`. Open: `venue_illustrations_spec` keeps its own `page_of`, and `data/venues_spec` only reads data, so it needs no page helper.
+- Done after lane C: `draw/blocks/tabs.lua` and `draw/blocks/input.lua` already use `layout.even`. `home_redesign`, `history_redesign`, `session_end_redesign`, `models`, `stats_training_redesign` and `venue_illustrations` already use `spec/support/pages.lua`. `data/venues_spec` only reads data, so it needs no page helper.
 
 ### Core, AI, coach, stats (lane K)
 
@@ -69,7 +69,7 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] K3 Combo percentile ranking shared by ai/strength and coach/pressure
 - [x] K4 One opponents-in-hand helper
 - [x] K5 `ai/budget` for think time, seed space and range share
-- [x] K6 `platform/clock.stepping()` and `.frozen()` replace fake clocks
+- [x] K6 `core/clock.stepping()` and `.frozen()` replace fake clocks
 - [x] K7 Dead code: session.rebuy, unused rng stream, overwritten tournament structure, spec-only exports
 - [x] K8 Same name with different meaning renamed, one unknown-profile fallback, shared AGGRESSIVE table
 - [x] K9 Reducer errors as `{code}`, named magic numbers, long functions split
@@ -97,7 +97,7 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] P7 Coach equity stops at stderr 0.01, preflop uses the table (C1)
 - [x] P8 Inline the evaluator inner calls (Q2)
 - [x] P9 No thinking paint when pause is off (E3). Bot moves are now saved on sleep, the career doc still uses fsync
-- Later: faster RNG for sampling (Q1, changes fixtures), one append-only history log (H3), measure only visible rows (P1 audit), keep width cache across screens (C2), LRU image cache (I1)
+- Later: faster RNG for sampling (Q1, changes fixtures), one append-only history log (H3)
 
 ### Property tests (lane T)
 
@@ -118,7 +118,7 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 - [x] X6 Chips of 1e14 and above print in exponent form (`i18n/locale.lua`, seed 1)
 - [x] X7 `rng.next_int` loops forever above 2^32 (`core/rng.lua`)
 
-- Open from lane L: `i18n/locale.lua` keeps its own half-up rounding, because i18n may not require core. `coach/ev.lua` and `play/driver.lua` keep their own unknown-profile fallbacks, because `profiles.for_seat` returns the population average and the fallbacks are 0.5 and `tag`. `ui/page_layout.lua:186` still has a clamp copy.
+- Open from lane L: `coach/raise_value.lua` and `play/driver.lua` keep their own unknown-profile fallbacks, because `profiles.for_seat` returns the population average and the fallbacks are 0.5 and `tag`.
 
 ## Round 2
 ### Device review results (host, `luajit -joff`, main vs branch)
@@ -161,25 +161,25 @@ A second review of the whole branch after round 1, then fixes. Each reviewer get
 
 ### Round 2 cleanup (lane L2)
 
-- [x] 1 `tables.default_buy_in(venue)` is the one 100-big-blind cash stack. Open for ui: `ui/models/common.lua:44` still has a copy.
+- [x] 1 `tables.default_buy_in(venue)` is the one 100-big-blind cash stack.
 - [x] 2 Errors use `util.fail` in `play/game.lua`, `driver.lua`, `settings.lua`, `table_run.lua` and `store.lua`. `platform/storage.lua` keeps its own builder because platform may only require i18n.
 - [x] 3 One guarded save in `play/store.lua` (`store.guarded_save`), and one `persist_archiving` helper for "saved and over, then archive".
 - [x] 4 `Game` uses `util.update` and `util.CLEAR`.
 - [x] 5 `util.copy`, `util.merge` and `util.sorted_copy` replace the copy loops in `career/progress.lua`, `career/regulars.lua` and `play/store.lua`.
-- [x] 6 `kinds.is_tournament` is used in career and play. Open: `ladder.is_tournament` stays until `ui/models/venue.lua:78,123,175,183`, `home_rows.lua:11` and `session_end.lua:31,43,77,85` switch to `kinds.is_tournament`. Then delete `career/ladder.lua:16` and its two lines in `spec/career/ladder_spec.lua`.
-- [x] 7 The overlay helper is `core/overlay.lua`, which already existed, and `career/venues.lua` uses it. Open for ai: `ai/library.lua:9,21` still repeats the translation table and the `all` and `get` accessors.
+- [x] 6 `kinds.is_tournament` is used in career, play and ui, and `ladder.is_tournament` is gone.
+- [x] 7 The overlay helper is the existing `core/overlay.lua`, and `career/venues.lua` and `ai/library.lua` use it.
 - [x] 8 `career/payouts.lua` caches through `util.memo(nil, true)`.
-- [x] 9 One `payouts.FIRST_PLACE`. Open: `SPANISH_CODE` stays twice (`_meta.lua:1`, `i18n/init.lua:40`) because `_meta.lua` cannot require plugin modules.
-- [x] 10 The optional-backend guards are gone and `memory_storage` has `exists` and `backup`. The `deps.clock or stepping()` default and the five spec-only exports are gone. Open: `replace_busted` stays in `modes/cash.lua:7,19`, `modes/tournament.lua`, `modes/common.lua:58` and `core/engine/session.lua`, because the specs of core and modes set it. The cash call in `career/tables.lua` no longer passes it.
+- [x] 9 One `payouts.FIRST_PLACE`. The Spanish language rule lives in `i18n/language_code.lua`. `_meta.lua` repeats it on purpose, because other tools load that file without the plugin on `package.path`.
+- [x] 10 The optional-backend guards are gone and `memory_storage` has `exists` and `backup`. The `deps.clock or stepping()` default and the five spec-only exports are gone. The `replace_busted` mode option is gone too.
 - [x] 11 The hero is stored as `"hero"`. A table saved under `"Vos"` still resumes and renders as the hero.
 - [x] 12 `tools/gen_preflop.lua` calls the core clock `clocks`, and `driver_spec` uses `core/clock.stepping`.
 - [x] 13 `spec/architecture_spec.lua` checks the ui sub-layers, `tools/` and `spec/support`, that every `poker/...` require exists, that the layers are acyclic, and lets i18n require `core/util`. All of it passes on today's code.
-- [x] 14 `ladder.tournaments()`, `ladder.cashes()`, `play_env.play_out` and `play_env.cautious` replace the copies. Open: `spec/support/ui_env.lua:98`, `spec/ui/session_end_redesign_spec.lua:122` and `spec/properties/career_spec.lua:178` still have their own loops.
+- [x] 14 `ladder.tournaments()`, `ladder.cashes()`, `play_env.play_out` and `play_env.cautious` replace the copies. Open: `spec/support/ui_env.lua` and `spec/properties/career_spec.lua` still have their own loops.
 - [x] 15 This note and the lane C notes are current.
 - [ ] A The review reuses the advice of the hand. Skipped: advice and review use different random streams and budgets, and the review values the raise size the player chose, so the numbers cannot stay identical. It needs a decision in `coach/analyze.lua` first.
 - [x] B Hero action, deal and bot-move saves skip the fsync, and only the settle save is fsynced. A spec shows the next hand is dealt again from the settled save. Fsynced writes fell from 2.3 to 1.35 per hand in the simulation.
-- [x] C `History:release()`, `Game:release_history()` and `Game:recent_records(limit)` exist. Open for ui: call `release_history()` after the History, Stats and Character pages are built (`ui/gateway.lua:175,194,198`).
-- [x] D The menu entry reads the language setting once and builds one translator per language. Open for ui: `App:apply_language` must call `platform/language.use(preference)` when the setting changes.
+- [x] C `History:release()` and `Game:release_history()` exist, and `ui/gateway.lua` releases the history after it loads the History, Stats and Character data. `Game:session_records(run_id)` reads the hands of one session.
+- [x] D The menu entry reads the language setting once and builds one translator per language. `App:apply_language` calls `platform/language.use(preference)` when the setting changes.
 - [x] U1 With the pause off the rivals move on `tickAfterNext`, so the hero's move paints first.
 - [x] Z1 The hero action is written at once without fsync, so a kill cannot undo it (`Run:human_act`). `schedule_flush` is gone.
 - [x] Z2 A tournament table that was paid but not closed ends the career on recovery.

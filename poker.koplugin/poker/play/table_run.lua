@@ -1,3 +1,4 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local actions = require("poker/core/engine/actions")
 local budgets = require("poker/play/budgets")
 local driver = require("poker/play/driver")
@@ -7,51 +8,30 @@ local kinds = require("poker/core/engine/kinds")
 local reducer = require("poker/core/engine/reducer")
 local session = require("poker/core/engine/session")
 local settle = require("poker/play/settle")
+local statuses = require("poker/core/engine/statuses")
 local store = require("poker/play/store")
-local table_close = require("poker/play/table_close")
 local table_report = require("poker/play/table_report")
+local table_save = require("poker/play/table_save")
 local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local table_run = {}
 
 local HERO = session.HUMAN_SEAT
--- What a saved table keeps of a run, besides the venue and the session snapshot.
-local PERSISTED = { "run_id", "seed", "bought_in", "reputation_at_sit", "hands", "pending", "result", "field" }
+local FOLD = { type = action_kinds.FOLD }
+local MAX_PLAY_OUT_STEPS = 200
 
 local Run = {}
 Run.__index = Run
+Run.entry, Run.flush = table_save.entry, table_save.flush
+Run.advice, Run.describe = table_report.advice, table_report.describe
 
 local function build(game, entry, current)
-    local run = {
+    local run = table_save.restore(entry, {
         game = game, venue = venues.get(entry.venue_id), session = current, hand = session.current_hand(current),
         budgets = budgets.of(game.deps), clock = game.deps.clock,
-    }
-    for _, key in ipairs(PERSISTED) do
-        run[key] = entry[key]
-    end
+    })
     return setmetatable(run, Run)
-end
-
-function Run:entry()
-    local entry = { venue_id = self.venue.id, snapshot = session.snapshot(self.session) }
-    for _, key in ipairs(PERSISTED) do
-        entry[key] = self[key]
-    end
-    return entry
-end
-
-local function save(self, career_state, options)
-    local ok, err = self.game:commit(career_state, self:entry(), options)
-    self.unsaved = not ok
-    return ok, err
-end
-
-function Run:flush(options)
-    if not self.unsaved then
-        return true
-    end
-    return save(self, nil, options)
 end
 
 function Run:is_over()
@@ -70,21 +50,13 @@ function Run:legal()
     return self:hero_turn() and actions.legal(self.hand) or nil
 end
 
-function Run:advice()
-    return table_report.advice(self)
-end
-
-function Run:describe()
-    return table_report.describe(self)
-end
-
 -- Money first: the bankroll and the table are written together, before anything slow runs.
 local function settle_hand(self)
     local outcome = settle.hand(self, self.game:career())
     self.session, self.field = outcome.session, outcome.field
     self.pending, self.hands = outcome.record, self.hands + 1
     self.result = outcome.result or self.result
-    return save(self, outcome.career)
+    return table_save.write(self, outcome.career)
 end
 
 -- A bot move is only marked here and waits for the next hero action or for the Kindle to sleep, because the
@@ -156,13 +128,38 @@ function Run:next_hand()
     if self:hand_finished() then
         settle_hand(self)
     else
-        save(self, nil, store.UNSYNCED)
+        table_save.write(self, nil, store.UNSYNCED)
     end
     return events
 end
 
+local function play_out(run)
+    for _ = 1, MAX_PLAY_OUT_STEPS do
+        if not run.hand or run:hand_finished() then
+            return
+        end
+        if run:hero_turn() then
+            run:human_act(FOLD)
+        else
+            run:advance()
+        end
+    end
+end
+
+-- Leaving with a hand running folds it, so no chip is ever left in limbo.
 function Run:close()
-    return table_close.run(self)
+    play_out(self)
+    self:annotate(false)
+    local entry, result = self.session.seats[HERO], self.result or {}
+    return {
+        chips = entry.status == statuses.ACTIVE and entry.stack or 0,
+        hands = self.hands,
+        placement = result.placement,
+        prize = result.prize or 0,
+        backer_share = result.backer_share,
+        backer = result.backer,
+        players = self.field and self.field.entrants or self.session.mode.seats,
+    }
 end
 
 function table_run.start(game, args)

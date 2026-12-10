@@ -12,18 +12,6 @@ local venues_en = require("poker/career/data/venues_en")
 local FIRST_CHARACTER, FIRST_VENUE = "ch_001", "home_game"
 
 describe("overlay", function()
-    it("returns nothing for a module that does not exist", function()
-        assert.is_nil(overlay.optional("poker/no/such/data"))
-    end)
-
-    it("does not hide a translation file that is broken", function()
-        package.preload["poker.test.broken"] = function() error("boom") end
-        local ok, err = pcall(overlay.optional, "poker.test.broken")
-        package.preload["poker.test.broken"] = nil
-        assert.is_false(ok)
-        assert.is_truthy(tostring(err):find("boom", 1, true))
-    end)
-
     it("copies an item with its patch and leaves the item and the patches alone", function()
         local base = { id = "a", name = "uno", kind = "x" }
         local patched = overlay.apply(base, { a = { name = "one" } })
@@ -41,19 +29,17 @@ describe("overlay", function()
 end)
 
 describe("library in English", function()
-    it("overlays the origin and bio on a copy and keeps the base data in Spanish", function()
-        local base, english = library.get(FIRST_CHARACTER), library.get(FIRST_CHARACTER, "en")
+    it("reads the origin and bio in English and keeps the same character", function()
+        local spanish, english = library.get(FIRST_CHARACTER), library.get(FIRST_CHARACTER, "en")
         assert.are.equal(characters_en[FIRST_CHARACTER].bio, english.bio)
         assert.are.equal(characters_en[FIRST_CHARACTER].origin, english.origin)
-        assert.are_not.equal(base.bio, english.bio)
-        assert.are.equal(base.profile_id, english.profile_id)
-        assert.are.equal(base, library.get(FIRST_CHARACTER))
+        assert.are_not.equal(spanish.bio, english.bio)
+        assert.are.equal(spanish.profile_id, english.profile_id)
     end)
 
-    it("returns the base data for Spanish and for a language with no translation", function()
-        local base = library.get(FIRST_CHARACTER)
-        assert.are.equal(base, library.get(FIRST_CHARACTER, "es"))
-        assert.are.equal(base, library.get(FIRST_CHARACTER, "fr"))
+    it("defaults to Spanish and reads in English when a language has no texts", function()
+        assert.are.equal(library.get(FIRST_CHARACTER, "es"), library.get(FIRST_CHARACTER))
+        assert.are.equal(library.get(FIRST_CHARACTER, "en"), library.get(FIRST_CHARACTER, "fr"))
         assert.are.equal(#library.all(), #library.all("fr"))
     end)
 
@@ -83,6 +69,10 @@ describe("venues in English", function()
         assert.are.equal(base.big_blind, english.big_blind)
         assert.are_not.equal(base.name, english.name)
         assert.are.equal(base, venues.get(FIRST_VENUE, "es"))
+    end)
+
+    it("reads in English when a language has no texts", function()
+        assert.are.equal(venues.get(FIRST_VENUE, "en"), venues.get(FIRST_VENUE, "fr"))
     end)
 
     it("lists every venue in the base order", function()

@@ -2,7 +2,7 @@
 
 A single-player Texas Hold'em career simulator built for the Kindle.
 
-Start with $200 at a kitchen table. Build your bankroll, learn to read opponents, earn invitations to exclusive tournaments, and work your way through 20 poker rooms against 100 different players.
+Start with $200 at a chess club table. Build your bankroll, learn to read opponents, earn invitations to exclusive tournaments, and work your way through 20 poker rooms against 100 different players.
 
 Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
@@ -171,7 +171,7 @@ Game content is separated from its underlying mechanics.
 | Opponents | `poker/ai/data/characters.lua` |
 | Venues and tournaments | `poker/career/data/venues.lua` |
 | Interface text | `poker/i18n/en/`, `poker/i18n/es/` |
-| English opponent and venue text | `poker/ai/data/characters_en.lua`, `poker/career/data/venues_en.lua` |
+| Opponent and venue text | `characters_es.lua`, `characters_en.lua`, `venues_es.lua`, `venues_en.lua`, next to their data |
 
 Content definitions have corresponding validation tests. Run `make check` after making changes.
 

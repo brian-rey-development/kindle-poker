@@ -3,6 +3,8 @@ local library = require("poker/ai/library")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
 local profile_set = require("support/profile_set")
+local action_kinds = require("poker/core/engine/action_kinds")
+local RAISE = action_kinds.RAISE
 
 local CHARACTER_COUNT = 100
 local PLAYERS = 6
@@ -22,7 +24,7 @@ local function opening_share(profile, position)
     local combos_opened = 0
     for class = 1, combos.CLASS_COUNT do
         local choice = preflop.choose(profile, position, PLAYERS, 0, 1, preflop.percentile(class), false)
-        if choice == "raise" then
+        if choice == RAISE then
             combos_opened = combos_opened + #combos.class_combos(class)
         end
     end

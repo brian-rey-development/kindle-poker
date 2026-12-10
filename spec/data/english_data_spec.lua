@@ -1,7 +1,9 @@
 local characters = require("poker/ai/data/characters")
 local characters_en = require("poker/ai/data/characters_en")
+local characters_es = require("poker/ai/data/characters_es")
 local venues = require("poker/career/data/venues")
 local venues_en = require("poker/career/data/venues_en")
+local venues_es = require("poker/career/data/venues_es")
 local scan = require("support/scan")
 
 local MAX_BIO_CHARS = 320
@@ -38,47 +40,65 @@ local function all_texts()
     return texts
 end
 
-describe("english character data", function()
-    it("covers every character id with an origin and a short bio", function()
-        for _, c in ipairs(characters) do
-            local entry = characters_en[c.id]
-            assert.is_table(entry, c.id)
-            assert.is_true(type(entry.origin) == "string" and entry.origin ~= "", c.id .. " origin")
-            assert.is_true(type(entry.bio) == "string" and entry.bio ~= "", c.id .. " bio")
-            assert.is_true(utf8_length(entry.bio) <= MAX_BIO_CHARS, c.id .. " bio too long")
-        end
-    end)
-
-    it("has no extra ids and no extra fields", function()
-        local known = {}
-        for _, c in ipairs(characters) do known[c.id] = true end
-        for id, entry in pairs(characters_en) do
-            assert.is_true(known[id] == true, id .. " is not a character")
-            for field in pairs(entry) do
-                assert.is_true(field == "origin" or field == "bio", id .. " has field " .. field)
+describe("character texts", function()
+    for lang, texts in pairs({ es = characters_es, en = characters_en }) do
+        it("covers every character id with an origin and a short bio in " .. lang, function()
+            for _, c in ipairs(characters) do
+                local entry = texts[c.id]
+                assert.is_table(entry, c.id)
+                assert.is_true(type(entry.origin) == "string" and entry.origin ~= "", c.id .. " origin")
+                assert.is_true(type(entry.bio) == "string" and entry.bio ~= "", c.id .. " bio")
+                assert.is_true(utf8_length(entry.bio) <= MAX_BIO_CHARS, c.id .. " bio too long")
             end
+        end)
+
+        it("has no extra ids and no extra fields in " .. lang, function()
+            local known = {}
+            for _, c in ipairs(characters) do known[c.id] = true end
+            for id, entry in pairs(texts) do
+                assert.is_true(known[id] == true, id .. " is not a character")
+                for field in pairs(entry) do
+                    assert.is_true(field == "origin" or field == "bio", id .. " has field " .. field)
+                end
+            end
+        end)
+    end
+
+    it("keeps text out of the character data", function()
+        for _, c in ipairs(characters) do
+            assert.is_nil(c.origin, c.id)
+            assert.is_nil(c.bio, c.id)
         end
     end)
 end)
 
-describe("english venue data", function()
-    it("covers every venue id with a name and an intro", function()
-        for _, v in ipairs(venues) do
-            local entry = venues_en[v.id]
-            assert.is_table(entry, v.id)
-            assert.is_true(type(entry.name) == "string" and entry.name ~= "", v.id .. " name")
-            assert.is_true(type(entry.intro) == "string" and entry.intro ~= "", v.id .. " intro")
-        end
-    end)
-
-    it("has no extra ids and no extra fields", function()
-        local known = {}
-        for _, v in ipairs(venues) do known[v.id] = true end
-        for id, entry in pairs(venues_en) do
-            assert.is_true(known[id] == true, id .. " is not a venue")
-            for field in pairs(entry) do
-                assert.is_true(field == "name" or field == "intro", id .. " has field " .. field)
+describe("venue texts", function()
+    for lang, texts in pairs({ es = venues_es, en = venues_en }) do
+        it("covers every venue id with a name and an intro in " .. lang, function()
+            for _, v in ipairs(venues) do
+                local entry = texts[v.id]
+                assert.is_table(entry, v.id)
+                assert.is_true(type(entry.name) == "string" and entry.name ~= "", v.id .. " name")
+                assert.is_true(type(entry.intro) == "string" and entry.intro ~= "", v.id .. " intro")
             end
+        end)
+
+        it("has no extra ids and no extra fields in " .. lang, function()
+            local known = {}
+            for _, v in ipairs(venues) do known[v.id] = true end
+            for id, entry in pairs(texts) do
+                assert.is_true(known[id] == true, id .. " is not a venue")
+                for field in pairs(entry) do
+                    assert.is_true(field == "name" or field == "intro", id .. " has field " .. field)
+                end
+            end
+        end)
+    end
+
+    it("keeps text out of the venue numbers", function()
+        for _, v in ipairs(venues) do
+            assert.is_nil(v.name, v.id)
+            assert.is_nil(v.intro, v.id)
         end
     end)
 end)

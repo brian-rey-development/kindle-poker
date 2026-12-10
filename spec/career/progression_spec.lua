@@ -8,6 +8,7 @@ local calendar = require("poker/career/calendar")
 local career = require("poker/career/career")
 local invitations = require("poker/career/invitations")
 local news = require("poker/career/news")
+local opportunity = require("poker/career/opportunity")
 local payouts = require("poker/career/payouts")
 local progress = require("poker/career/progress")
 local reputation = require("poker/career/reputation")
@@ -161,25 +162,23 @@ describe("invitations", function()
         assert.are.same({}, events)
     end)
 
-    it("unlock the venue and tell the player through the news when they come with the bankroll", function()
+    it("unlock the venue and stay in the news when the same change opens venues and a stage", function()
         local rich = util.merge(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
         local after, events = progress.refresh(rich)
         assert.is_true(after.unlocked_venues[PRIVATE.id])
-        local types = {}
-        for _, event in ipairs(events) do types[event.type] = true end
-        assert.is_true(types.invited and types.venue_unlocked and types.stage_up)
-        local recent = news.recent(after)
-        assert.are.equal(2, #recent)
+        assert.are.same({ { type = "invited", venue_id = PRIVATE.id, character_id = HOST } }, events)
+        local _, venue = opportunity.invitation(after, venues.all())
+        assert.are.equal(PRIVATE.id, venue.id)
     end)
 end)
 
 describe("the news", function()
-    it("keeps only what is worth telling, at most eight, and shows two for three days", function()
+    local INVITATION = { type = "invited", venue_id = PRIVATE.id, character_id = HOST }
+
+    it("keeps at most eight invitations and shows two for three days", function()
         local current = state.new(1)
         for day = 1, 12 do
-            current = news.push(util.merge(current, { day = day }), {
-                { type = "stage_up", stage = "professional" }, { type = "acted" },
-            })
+            current = news.push(util.merge(current, { day = day }), { INVITATION })
         end
         assert.are.equal(8, #current.news)
         assert.are.equal(2, #news.recent(current))

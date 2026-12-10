@@ -62,7 +62,7 @@ end
 -- The newest invitation to a venue the player can already enter, with the event that carries the host.
 function opportunity.invitation(career, venues)
     for _, event in ipairs(news.recent(career)) do
-        local venue = event.type == "invited" and find(venues, event.venue_id)
+        local venue = find(venues, event.venue_id)
         if venue and ladder.is_unlocked(career, venue) and career.bankroll >= venue.buy_in.min then
             return event, venue
         end

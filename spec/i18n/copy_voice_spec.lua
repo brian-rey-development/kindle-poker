@@ -13,6 +13,9 @@ local FILES = { en = strings_files("en"), es = strings_files("es") }
 for _, data_file in ipairs({ "ai/data/characters_en", "career/data/venues_en" }) do
     table.insert(FILES.en, data_file)
 end
+for _, data_file in ipairs({ "ai/data/characters_es", "career/data/venues_es" }) do
+    table.insert(FILES.es, data_file)
+end
 local EXCLAMATIONS = { "!", "\194\161" }
 -- A banned entry matches at the start of a word. whole also needs the word to end there.
 local BANNED = {
@@ -25,6 +28,9 @@ local BANNED = {
         { "aventura \195\169pica" }, { "desbloque" }, { "domina", true }, { "domin\195\161", true },
         { "dominar", true }, { "emocionante" }, { "legendari" }, { "ic\195\179nico" }, { "incre\195\173ble" },
         { "experiencia \195\186nica" }, { "s\195\186merge" }, { "sumergite" },
+        -- Regional forms. The game speaks a neutral Spanish.
+        { "vos", true }, { "ac\195\161", true }, { "ten\195\169s", true }, { "pod\195\169s", true },
+        { "necesit\195\161s", true }, { "gan\195\161s", true },
     },
 }
 -- "Not X, but Y" and its Spanish form, which read as a stock line.

@@ -43,10 +43,9 @@ end
 
 describe("a stake", function()
     it("is offered instead of the end only to a player with a name and a friend who knows their game", function()
-        local current, over, events = career.check_over(broke())
+        local current, over = career.check_over(broke())
         assert.is_false(over)
         assert.are.same({ phase = "offered", backer = BACKER, venue_id = CHEAPEST.id, entry = ENTRY }, current.stake)
-        assert.are.equal("stake_offered", events[1].type)
         local unknown = career.check_over(broke({ reputation = MIN_REPUTATION - 1 }))
         assert.is_true(unknown.over)
         local few = { [BACKER] = { hands = MIN_HANDS_TOGETHER - 1, net = 0 } }

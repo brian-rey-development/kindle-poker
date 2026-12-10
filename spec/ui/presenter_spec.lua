@@ -351,7 +351,7 @@ describe("presenter hero name", function()
     end
 
     it("comes from the active language and ignores the name stored in the roster", function()
-        assert.are.equal("Vos", hero_name("es", "Vos"))
+        assert.are.equal("Tú", hero_name("es", "Vos"))
         assert.are.equal("You", hero_name("en", "Vos"))
         assert.are.equal("You", hero_name("en", "Someone else"))
     end)

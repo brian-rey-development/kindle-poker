@@ -10,16 +10,6 @@ local settle = {}
 
 local HERO = session.HUMAN_SEAT
 
-local function roster_of(current)
-    local roster = {}
-    for _, entry in ipairs(current.seats) do
-        if entry.info then
-            roster[#roster + 1] = entry.info
-        end
-    end
-    return roster
-end
-
 -- The session and the events when a hand ends, with the field that the rest of a tournament plays on in
 -- the background.
 local function finish_hand(args)
@@ -57,7 +47,7 @@ function settle.hand(run, current)
         session = run.session, hand = run.hand, venue = run.venue, field = run.field, seed = run.seed,
         career = current,
     }
-    local roster = roster_of(run.session)
+    local roster = session.roster(run.session)
     local finished, events, field = finish_hand(args)
     local record = hand_record.build(current.hands + 1, run.hand, run.venue.kind, roster, {
         venue_id = run.venue.id, day = current.day, run_id = run.run_id, hero_seat = HERO,

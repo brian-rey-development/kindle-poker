@@ -1,5 +1,5 @@
 local actions = require("poker/core/engine/actions")
-local budgets = require("poker/ai/budget")
+local ai_budget = require("poker/ai/budget")
 local decide = require("poker/ai/decide")
 local intent = require("poker/ai/intent")
 local library = require("poker/ai/library")
@@ -14,14 +14,13 @@ local driver = {}
 local HUMAN_SEAT = session.HUMAN_SEAT
 local TOTAL_BUDGET_FACTOR = 3
 local FALLBACK_PROFILE = "tag"
-local FALLBACK_LEVEL = "normal"
 
 local function brain_of(info)
     local character = info.character_id and library.get(info.character_id)
     local profile = character and library.profile_for(character)
         or profiles.get(info.profile_id)
         or profiles.get(FALLBACK_PROFILE)
-    return profile, info.difficulty or character and character.difficulty or FALLBACK_LEVEL
+    return profile, info.difficulty or character and character.difficulty
 end
 
 local function apply_or_fallback(hand, seat, action)
@@ -45,7 +44,7 @@ local function bot_decision(s, hand, seat, generator, clock, budget_ms)
 end
 
 local function settings_of(deps)
-    return deps.clock, deps.budget_ms or budgets.THINK_MS
+    return deps.clock, deps.budget_ms or ai_budget.THINK_MS
 end
 
 -- Plays the seat whose turn it is, whoever it is, and returns the new session and the events it caused.
@@ -66,7 +65,7 @@ end
 
 local function remaining_budget(budget, started, clock)
     local spent = clock.now_ms() - started
-    return util.clamp(budget * TOTAL_BUDGET_FACTOR - spent, budgets.MIN_EQUITY_MS, budget)
+    return util.clamp(budget * TOTAL_BUDGET_FACTOR - spent, ai_budget.MIN_EQUITY_MS, budget)
 end
 
 function driver.advance(s, deps)

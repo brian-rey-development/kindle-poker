@@ -47,7 +47,7 @@ describe("changing the language from the settings", function()
 
     it("starts in the language of KOReader when the preference is auto", function()
         assert.are.equal("es", app.language)
-        assert.are.equal("Vos", app.t("ui.hero.name"))
+        assert.are.equal("Tú", app.t("ui.hero.name"))
     end)
 
     it("cycles auto, es and en and reopens the settings in place of the old one", function()

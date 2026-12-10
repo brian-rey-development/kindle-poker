@@ -187,7 +187,7 @@ Las estadísticas se calculan a partir del historial e incluyen manos jugadas, V
 
 ### Carrera
 
-La carrera es el modo principal. Arrancás con una banca de USD 200 y elegís en qué mesa sentarte. Hay 14 mesas de cash y 6 torneos, desde la cocina de Marta con ciegas de USD 0,10/0,25 hasta salas privadas de miles de dólares. Cada lugar tiene un buy-in mínimo y máximo, y los casinos cobran rake como en la vida real.
+La carrera es el modo principal. Arrancás con una banca de USD 200 y elegís en qué mesa sentarte. Hay 14 mesas de cash y 6 torneos, desde un club de ajedrez con ciegas de USD 0,10/0,25 hasta salas privadas de miles de dólares. Cada lugar tiene un buy-in mínimo y máximo, y los casinos cobran rake como en la vida real.
 
 La banca se guarda siempre. Cuando te levantás de una mesa, tus fichas vuelven a la banca. Si la banca no alcanza para el buy-in más barato, la carrera termina, salvo que alguien te ofrezca un stake. Ves un resumen con la banca máxima, las manos jugadas, el pozo más grande y los rivales que te fundieron, y empezás una carrera nueva. Las carreras terminadas quedan en un salón de la fama.
 
