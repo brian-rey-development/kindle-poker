@@ -1,3 +1,4 @@
+local budget = require("poker/ai/budget")
 local context = require("poker/ai/context")
 local dice = require("poker/ai/dice")
 local equity = require("poker/core/equity")
@@ -8,9 +9,7 @@ local view_of = require("poker/core/engine/view")
 
 local estimate = {}
 
-local SEED_SPACE = 2147483647
 local SAMPLING_LABEL = "equity"
-local RANGE_BUDGET_SHARE = 0.5
 
 -- A profile that reads opponents narrows every range with full attention, at any difficulty.
 local function reading(ctx)
@@ -30,7 +29,7 @@ local function wants_range(ctx, seat)
 end
 
 local function range_limit(ctx)
-    return { clock = ctx.clock, deadline_ms = ctx.started_ms + ctx.budget_ms * RANGE_BUDGET_SHARE }
+    return { clock = ctx.clock, deadline_ms = ctx.started_ms + ctx.budget_ms * budget.RANGE_SHARE }
 end
 
 local function opponents_of(ctx, use_ranges)
@@ -57,7 +56,7 @@ end
 local function raw_equity(ctx)
     local _, attention = reading(ctx)
     local attentive = dice.chance(ctx.roll, attention)
-    local sampler = rng_module.derive(rng_module.next_int(ctx.roll, SEED_SPACE), SAMPLING_LABEL)
+    local sampler = rng_module.derive(rng_module.next_int(ctx.roll, budget.SEED_SPACE), SAMPLING_LABEL)
     local result = run(ctx, sampler, opponents_of(ctx, attentive)) or run(ctx, sampler, opponents_of(ctx, false))
     return result and result.equity or 1 / (ctx.opponents + 1)
 end
