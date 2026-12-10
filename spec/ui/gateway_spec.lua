@@ -118,3 +118,17 @@ describe("the gateway over a real game", function()
         assert.are.equal("unknown_screen", err.code)
     end)
 end)
+
+describe("the buy-in the screens quote", function()
+    -- A new career always has the home game open, so only a made up one tells the two possible rules apart.
+    it("is the one that ends a career, the cheapest among the unlocked venues", function()
+        local without_home = { unlocked_venues = { westbury_arms = true, central_club = true } }
+        local api = ui_env.gateway({
+            career = function() return without_home end,
+            summary = function() return { busted_by = {} } end,
+        })
+        local expected = require("poker/career/venues").get("westbury_arms").buy_in.min
+        assert.are.equal(expected, api.load("welcome").minimum_buy_in)
+        assert.are.equal(expected, api.load("career_over").minimum_buy_in)
+    end)
+end)
