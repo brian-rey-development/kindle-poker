@@ -58,11 +58,22 @@ function game.new(deps)
     self.settings = self.store:load_settings()
     local doc, damaged = self.store:load_career()
     self.doc, self.damaged = doc or fresh_doc(self), damaged
+    self:settle_language()
     self.history = history_store.new(deps.storage)
     self.hall = self.store:load_hall()
     self.bookmarks = set_of(self.store:load_bookmarks())
     self:recover()
     return self
+end
+
+function Game:settle_language()
+    local language = store_module.migrated_language(self.settings, self.doc.career)
+    if not language then
+        return
+    end
+    self.settings.language_unset = nil
+    self.settings.preferences.language = language
+    self.store:save_settings(self.settings)
 end
 
 function Game:recovered_from_damage()
@@ -336,7 +347,7 @@ function Game:preferences()
 end
 
 function Game:set_preference(key, value)
-    if self.settings.preferences[key] == nil or type(value) ~= type(self.settings.preferences[key]) then
+    if not store_module.valid_preference(key, value) then
         return nil, { code = "unknown_preference", detail = key }
     end
     self.settings.preferences[key] = value

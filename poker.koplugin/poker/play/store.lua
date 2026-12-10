@@ -7,8 +7,9 @@ local CAREER, HALL, SETTINGS, BOOKMARKS = "career", "hall", "settings", "bookmar
 local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1, [BOOKMARKS] = 1 }
 local DAMAGED_NAME = "career_bad"
 local STAKE_PHASES = { offered = true, active = true }
-local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false }
-local AMOUNT_MODES = { money = true, chips = true }
+local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
+local CHOICES = { amounts = { money = true, chips = true }, language = { auto = true, es = true, en = true } }
+local LEGACY_LANGUAGE = "es"
 local MAX_HALL = 50
 local MAX_BOOKMARKS = 200
 
@@ -81,14 +82,19 @@ local function clean_hall(doc)
     return { careers = careers }
 end
 
+function store.valid_preference(key, value)
+    local default = DEFAULT_PREFERENCES[key]
+    if default == nil or type(value) ~= type(default) then
+        return false
+    end
+    return CHOICES[key] == nil or CHOICES[key][value] == true
+end
+
 local function clean_preferences(saved)
     local out = {}
     for key, default in pairs(DEFAULT_PREFERENCES) do
         local value = saved and saved[key]
-        out[key] = type(value) == type(default) and value or default
-    end
-    if not AMOUNT_MODES[out.amounts] then
-        out.amounts = DEFAULT_PREFERENCES.amounts
+        out[key] = store.valid_preference(key, value) and value or default
     end
     return out
 end
@@ -105,10 +111,21 @@ local function clean_drills(saved)
 end
 
 local function clean_settings(doc)
+    local saved = type(doc.preferences) == "table" and doc.preferences or {}
     return {
-        preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills),
+        preferences = clean_preferences(saved), drills = clean_drills(doc.drills),
         careers_started = is_count(doc.careers_started) and doc.careers_started or 0,
+        language_unset = not store.valid_preference("language", saved.language),
     }
+end
+
+-- Settings saved before the language existed have no language, and a player who already has hands played
+-- them in Spanish. Everyone else follows KOReader. Returns nil when nothing needs to change.
+function store.migrated_language(settings, career)
+    if not settings.language_unset then
+        return nil
+    end
+    return career.hands > 0 and LEGACY_LANGUAGE or DEFAULT_PREFERENCES.language
 end
 
 local function clean_bookmarks(doc)
