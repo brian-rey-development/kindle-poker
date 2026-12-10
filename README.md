@@ -105,7 +105,7 @@ Close KOReader halfway through a hand and resume exactly where you left off.
 ### Requirements
 
 - A jailbroken Kindle with KOReader installed.
-- The `poker.koplugin` directory from this repository.
+- `poker.koplugin.zip` from the [latest release](https://github.com/brian-rey-development/kindle-poker/releases/latest), unzipped, or the `poker.koplugin` directory from this repository.
 
 Developed for the Kindle Basic with a 600 × 800 display.
 
@@ -137,6 +137,7 @@ Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent 
 | `make check` | Run linting and the full test suite |
 | `make simulate HANDS=3000` | Simulate hands between bots and compare playing styles |
 | `make bench` | Benchmark hand evaluation and equity calculations |
+| `make package` | Build the release zip in `dist/` |
 | `luajit tools/academy/generate.lua` | Rebuild the academy exercises and lessons |
 | `luajit tools/preview.lua --lang en out/` | Render every screen as SVG, in `en` or `es` |
 | `make deploy-usb` | Deploy to a Kindle mounted at `/Volumes/Kindle` |
@@ -184,6 +185,10 @@ Game content is separated from its underlying mechanics.
 | Opponent and venue text | `characters_es.lua`, `characters_en.lua`, `venues_es.lua`, `venues_en.lua`, next to their data |
 
 Content definitions have corresponding validation tests. Run `make check` after making changes.
+
+## License
+
+[AGPL-3.0](LICENSE), the same license as KOReader.
 
 ---
 
