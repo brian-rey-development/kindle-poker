@@ -35,4 +35,13 @@ describe("rng", function()
             assert.is_true(math.abs(counts[v] - draws / n) < draws / n * 0.05)
         end
     end)
+
+    it("refuses a range outside 1 to 2^32 instead of looping forever", function()
+        local r = rng.new(1)
+        for _, n in ipairs({ 0, -1, 2 ^ 32 + 1, 2 ^ 40, math.huge, 0 / 0 }) do
+            assert.has_error(function() r:next_int(n) end)
+        end
+        assert.is_true(r:next_int(2 ^ 32) >= 1)
+        assert.are.equal(1, r:next_int(1))
+    end)
 end)

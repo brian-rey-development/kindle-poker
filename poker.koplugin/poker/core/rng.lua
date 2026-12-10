@@ -71,6 +71,9 @@ function rng.next_u32(r)
 end
 
 function rng.next_int(r, n)
+    if not (n >= 1 and n <= TWO_32) then
+        error("rng.next_int needs a range from 1 to 2^32, got " .. tostring(n), 2)
+    end
     local limit = TWO_32 - TWO_32 % n
     local u = rng.next_u32(r)
     while u >= limit do
