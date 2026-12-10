@@ -58,6 +58,7 @@ end
 describe("a career at the home game", function()
     local backend = memory_storage.new()
     local g = play_env.new_game(backend)
+    assert(g:set_preference("coach", true))
 
     it("starts with the bankroll of a new career and nothing seated", function()
         assert.are.equal(STARTING_BANKROLL, g:career().bankroll)
@@ -94,6 +95,22 @@ describe("a career at the home game", function()
         assert.are.equal(ladder.HOME, last.venue_id)
         assert.are.equal(ladder.HOME_BUY_IN, last.bought_in)
         assert.is_nil(g:resume_info())
+    end)
+end)
+
+describe("the review of a finished hand", function()
+    local function first_record(coach)
+        local g = play_env.new_game(memory_storage.new())
+        assert(g:set_preference("coach", coach))
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
+        play_env.play_hand(run, play_env.policy(11, "mixed"))
+        run:annotate(true)
+        return g:records()[1]
+    end
+
+    it("runs only while the coach is on", function()
+        assert.is_nil(first_record(false).review)
+        assert.is_table(first_record(true).review)
     end)
 end)
 

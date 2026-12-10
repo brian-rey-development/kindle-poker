@@ -232,7 +232,7 @@ function Run:annotate(with_review)
         return
     end
     local review
-    if with_review then
+    if with_review and self.game:preferences().coach then
         local generator = rng.derive(self.seed + record.hand_number, "review")
         local ok, result = pcall(analyze.review, record, HERO, generator, self.clock, self.budgets.review_ms)
         review = ok and result or nil
