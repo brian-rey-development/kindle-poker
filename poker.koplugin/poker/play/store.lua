@@ -1,4 +1,3 @@
-local migrate = require("poker/career/migrate")
 local state = require("poker/career/state")
 local venues = require("poker/career/venues")
 
@@ -6,7 +5,7 @@ local store = {}
 
 local CAREER, HALL, SETTINGS = "career", "hall", "settings"
 local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1 }
-local MIGRATED_FROM = 1
+local DAMAGED_NAME = "career_bad"
 local STAKE_PHASES = { offered = true, active = true }
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money" }
 local AMOUNT_MODES = { money = true, chips = true }
@@ -105,13 +104,15 @@ local function clean_drills(saved)
 end
 
 local function clean_settings(doc)
-    return { preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills) }
+    return {
+        preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills),
+        careers_started = is_count(doc.careers_started) and doc.careers_started or 0,
+    }
 end
 
 local READERS = {
     [CAREER] = function(doc)
-        local current = migrate.career_doc(doc)
-        return valid_career_doc(current) and current or nil
+        return valid_career_doc(doc) and doc or nil
     end,
     [HALL] = function(doc)
         return type(doc.careers) == "table" and clean_hall(doc) or nil
@@ -123,17 +124,17 @@ function store.new(backend)
     return setmetatable({ backend = backend }, Store)
 end
 
-local function readable_version(name, version)
-    return version == VERSIONS[name] or (name == CAREER and version == MIGRATED_FROM)
-end
-
-local function read(self, name)
-    local ok, doc = pcall(self.backend.load, name)
-    if not ok or type(doc) ~= "table" or not readable_version(name, doc.version) then
+local function parse(name, doc)
+    if type(doc) ~= "table" or doc.version ~= VERSIONS[name] then
         return nil
     end
     local valid, clean = pcall(READERS[name], doc)
     return valid and clean or nil
+end
+
+local function read(self, name)
+    local ok, doc = pcall(self.backend.load, name)
+    return ok and parse(name, doc) or nil
 end
 
 local function stamped(name, doc)
@@ -152,8 +153,30 @@ local function write(self, name, doc)
     return saved, err
 end
 
+local function file_exists(backend, name)
+    return backend.exists ~= nil and select(2, pcall(backend.exists, name)) == true
+end
+
+local function keep_copy(backend, doc)
+    if backend.backup then
+        pcall(backend.backup, CAREER, DAMAGED_NAME)
+    elseif type(doc) == "table" then
+        pcall(backend.save, DAMAGED_NAME, doc)
+    end
+end
+
+-- A career that exists but cannot be read is kept as career_bad before the caller starts a new one over it.
 function Store:load_career()
-    return read(self, CAREER)
+    local ok, doc = pcall(self.backend.load, CAREER)
+    local clean = ok and parse(CAREER, doc) or nil
+    if clean then
+        return clean, false
+    end
+    local damaged = not ok or doc ~= nil or file_exists(self.backend, CAREER)
+    if damaged then
+        keep_copy(self.backend, ok and doc or nil)
+    end
+    return nil, damaged
 end
 
 function Store:save_career(doc)
@@ -174,7 +197,8 @@ function Store:load_settings()
 end
 
 function Store:save_settings(doc)
-    return write(self, SETTINGS, { preferences = doc.preferences, drills = doc.drills })
+    return write(self, SETTINGS,
+        { preferences = doc.preferences, drills = doc.drills, careers_started = doc.careers_started })
 end
 
 return store

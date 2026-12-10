@@ -184,14 +184,14 @@ function Run:settle()
     return self:save(updated)
 end
 
--- Only the hero's turn and the end of a hand are written. Bot turns replay from the seed, so a save per
--- bot action would cost an fsync for nothing.
-function Run:step(next_session, events)
+-- A hero action is saved at once, before the bots answer, so a kill cannot let the player redo it. Bot
+-- turns replay from the seed, so only the end of a hand is written for them.
+function Run:step(next_session, events, by_hero)
     self.session = next_session
     self.hand = session.current_hand(next_session)
     if self:hand_finished() then
         self:settle()
-    elseif self:hero_turn() then
+    elseif by_hero then
         self:save()
     end
     return events
@@ -202,7 +202,7 @@ function Run:human_act(action)
     if not next_session then
         return nil, events
     end
-    return self:step(next_session, events)
+    return self:step(next_session, events, true)
 end
 
 function Run:advance()
@@ -241,9 +241,7 @@ function Run:next_hand()
         return nil, hand
     end
     self.session, self.hand = started, hand
-    if self:hero_turn() then
-        self:save()
-    end
+    self:save()
     return events
 end
 

@@ -1,8 +1,9 @@
 local history_store = require("poker/play/history_store")
 local memory_storage = require("support/memory_storage")
 
-local SHARD_SIZE = 10
-local RING_SHARDS = 50
+local SHARD_SIZE = 3
+local LEGACY_SHARD_SIZE = 10
+local RING_HANDS = 500
 
 local function record(id)
     return { id = id, hand_number = id, roster = {}, events = {} }
@@ -36,9 +37,9 @@ describe("the history ring", function()
 
     it("writes only the newest shard when a hand is added", function()
         local backend = memory_storage.new()
-        local store = filled(backend, 25)
+        local store = filled(backend, 7)
         local before = backend.files.history_0
-        store:append(record(26))
+        store:append(record(8))
         assert.are.equal(before, backend.files.history_0)
         assert.is_not_nil(backend.files.history_2)
     end)
@@ -52,12 +53,12 @@ describe("the history ring", function()
 
     it("drops the oldest shard files once the ring is full", function()
         local backend = memory_storage.new()
-        local store = filled(backend, RING_SHARDS * SHARD_SIZE + 25)
-        assert.is_true(shard_files(backend) <= RING_SHARDS + 1)
+        local store = filled(backend, RING_HANDS + 25)
+        assert.is_true(shard_files(backend) <= math.ceil(RING_HANDS / SHARD_SIZE) + 1)
         assert.is_nil(backend.files.history_0)
-        local oldest = store:records()[1].id
-        assert.is_true(oldest > 1 and oldest <= 3 * SHARD_SIZE + 1)
-        assert.are.equal(RING_SHARDS * SHARD_SIZE + 25, store:records()[#store:records()].id)
+        local kept = #store:records()
+        assert.is_true(kept >= RING_HANDS and kept < RING_HANDS + SHARD_SIZE)
+        assert.are.equal(RING_HANDS + 25, store:records()[#store:records()].id)
     end)
 
     it("skips a damaged shard and keeps the rest", function()
@@ -66,7 +67,23 @@ describe("the history ring", function()
         backend.files.history_1 = "garbage {"
         local ids = {}
         for _, saved in ipairs(history_store.new(backend):records()) do ids[#ids + 1] = saved.id end
-        assert.are.equal(20, #ids)
+        assert.are.equal(30 - SHARD_SIZE, #ids)
+    end)
+
+    it("keeps reading and extending a ring that was saved with shards of ten", function()
+        local backend = memory_storage.new()
+        assert(backend.save("history", { version = 1, first = 0, last = 1 }))
+        local function shard(from, to)
+            local records = {}
+            for id = from, to do records[#records + 1] = record(id) end
+            return { version = 1, records = records }
+        end
+        assert(backend.save("history_0", shard(1, LEGACY_SHARD_SIZE)))
+        assert(backend.save("history_1", shard(11, 14)))
+        local store = history_store.new(backend)
+        store:append(record(15))
+        assert.are.equal(15, #history_store.new(backend):records())
+        assert.is_nil(backend.files.history_2)
     end)
 
     it("starts empty after a reset and removes every file", function()

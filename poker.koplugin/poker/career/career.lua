@@ -16,8 +16,8 @@ local function failure(code, detail)
     return nil, { code = code, detail = detail }
 end
 
-function career.new(seed)
-    return state.new(seed)
+function career.new(seed, stamp)
+    return state.new(seed, stamp)
 end
 
 local function valid_amount(venue, amount)
