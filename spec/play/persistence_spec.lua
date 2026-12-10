@@ -101,6 +101,22 @@ describe("resuming a table", function()
         end
     end)
 
+    it("restores the last fsynced career when a power cut leaves the main file empty, missing or broken", function()
+        for _, damage in ipairs({ "", false, "not lua {" }) do
+            local backend = memory_storage.new()
+            local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+            local synced_doc = backend.load("career")
+            run:advance()
+            assert(run:human_act({ type = "all_in" }))
+            assert.are_not.same(synced_doc, backend.load("career"))
+            backend.files.career = damage or nil
+            local reopened = play_env.new_game(backend)
+            assert.are.same(synced_doc, reopened.doc)
+            assert.is_false(reopened:recovered_from_damage())
+            assert.is_not_nil(reopened:resume_info())
+        end
+    end)
+
     it("keeps the hero action when the process dies before anything else is written", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))

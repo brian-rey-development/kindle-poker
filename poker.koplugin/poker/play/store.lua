@@ -9,6 +9,7 @@ local store = {}
 local CAREER, HALL, SETTINGS, BOOKMARKS = "career", "hall", "settings", "bookmarks"
 local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1, [BOOKMARKS] = 1 }
 local DAMAGED_NAME = "career_bad"
+local SYNCED_NAME = "career_synced"
 local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
 local CHOICES = { amounts = { money = true, chips = true }, language = { auto = true, es = true, en = true } }
 local LEGACY_LANGUAGE = "es"
@@ -152,7 +153,13 @@ local function file_exists(backend, name)
     return ok and exists == true
 end
 
--- A career that exists but cannot be read is kept as career_bad before the caller starts a new one over it.
+local function read_synced(self)
+    local ok, doc = pcall(self.backend.load, SYNCED_NAME)
+    return ok and parse(CAREER, doc) or nil
+end
+
+-- A career that exists but cannot be read is kept as career_bad. Then the last fsynced copy takes its place,
+-- so a power cut that tore the main file costs at most the actions written after that copy.
 function Store:load_career()
     local ok, doc = pcall(self.backend.load, CAREER)
     local clean = ok and parse(CAREER, doc) or nil
@@ -163,11 +170,20 @@ function Store:load_career()
     if damaged then
         pcall(self.backend.backup, CAREER, DAMAGED_NAME)
     end
+    local restored = read_synced(self)
+    if restored then
+        return restored, false
+    end
     return nil, damaged
 end
 
+-- Hero actions skip the fsync, so every fsynced save also leaves a copy that a torn main file cannot reach.
 function Store:save_career(doc, options)
-    return write(self, CAREER, doc, options)
+    local saved, err = write(self, CAREER, doc, options)
+    if saved and not (options and options.sync == false) then
+        pcall(self.backend.backup, CAREER, SYNCED_NAME)
+    end
+    return saved, err
 end
 
 function Store:load_hall()

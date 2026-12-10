@@ -160,7 +160,7 @@ describe("persistence properties", function()
             local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_career(doc))
             local damaged_text, always_bad = corrupt_text(r, backend.files.career)
-            backend.files.career = damaged_text
+            backend.files.career, backend.files.career_synced = damaged_text, nil
             ctx.case = function()
                 return "text " .. string.format("%q", damaged_text:sub(1, 80))
             end
@@ -186,7 +186,7 @@ describe("persistence properties", function()
             local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "-1", "0.5", "-0.5", "-1e300" })
             local text, replaced = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
                 '["' .. field .. '"]=' .. bad)
-            backend.files.career = text
+            backend.files.career, backend.files.career_synced = text, nil
             ctx.case = field .. " = " .. bad
             assert.is_true(replaced >= 1)
             local loaded = store.new(backend):load_career()
@@ -202,7 +202,7 @@ describe("persistence properties", function()
             local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "1e999", "-1e999" })
             local text = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
                 '["' .. field .. '"]=' .. bad)
-            backend.files.career = text
+            backend.files.career, backend.files.career_synced = text, nil
             ctx.case = field .. " = " .. bad
             assert.is_nil(store.new(backend):load_career(), field .. " = " .. bad .. " was accepted")
         end)
