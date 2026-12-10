@@ -1,6 +1,6 @@
 local career = require("poker/career/career")
 local history_store = require("poker/play/history_store")
-local metrics = require("poker/stats/metrics")
+local summary = require("poker/stats/summary")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
 local state = require("poker/career/state")
@@ -288,7 +288,7 @@ function Game:record(id)
 end
 
 function Game:observed(character_id)
-    return metrics.observed(self.history:records(), character_id)
+    return summary.observed(self.history:records(), character_id)
 end
 
 function Game:hall_entries()
