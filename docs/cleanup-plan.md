@@ -64,18 +64,18 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Core, AI, coach, stats (lane K)
 
-- [ ] K1 `core/util.lua` (copy, merge, round, clamp, fail, memo) replaces about 14 copies
-- [ ] K2 One `session.HUMAN_SEAT` instead of seven
-- [ ] K3 Combo percentile ranking shared by ai/strength and coach/pressure
-- [ ] K4 One opponents-in-hand helper
-- [ ] K5 `ai/budget` for think time, seed space and range share
-- [ ] K6 `platform/clock.stepping()` and `.frozen()` replace fake clocks
-- [ ] K7 Dead code: session.rebuy, unused rng stream, overwritten tournament structure, spec-only exports
-- [ ] K8 Same name with different meaning renamed, one unknown-profile fallback, shared AGGRESSIVE table
-- [ ] K9 Reducer errors as `{code}`, named magic numbers, long functions split
-- [ ] K10 Architecture spec covers ui, platform and main
+- [x] K1 `core/util.lua` (copy, merge, round, clamp, fail, memo) replaces about 14 copies
+- [x] K2 One `session.HUMAN_SEAT` instead of seven
+- [x] K3 Combo percentile ranking shared by ai/strength and coach/pressure
+- [x] K4 One opponents-in-hand helper
+- [x] K5 `ai/budget` for think time, seed space and range share
+- [x] K6 `platform/clock.stepping()` and `.frozen()` replace fake clocks
+- [x] K7 Dead code: session.rebuy, unused rng stream, overwritten tournament structure, spec-only exports
+- [x] K8 Same name with different meaning renamed, one unknown-profile fallback, shared AGGRESSIVE table
+- [x] K9 Reducer errors as `{code}`, named magic numbers, long functions split
+- [x] K10 Architecture spec covers ui, platform and main
 
-### Career and play (lane L, after lanes 1 and P)
+### Career, play and leftover copies (lane L)
 
 - [x] L1 Save failures propagate from `Run:step`, `settle` and `append`
 - [x] L2 One refund rule in career, `Game:refund` and `leave` share it
