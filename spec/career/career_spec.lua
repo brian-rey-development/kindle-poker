@@ -147,9 +147,8 @@ describe("recording a hand", function()
     it("unlocks venues by the money the player owns, table chips included", function()
         local target = venues.get(SECOND_CASH)
         local chips = target.unlock_bankroll - (STARTING_BANKROLL - HOME_BUY_IN) + 1
-        local after, events = career_record.apply(seated_at_home(), hand_record({ start = 2000, finish = chips }))
+        local after = career_record.apply(seated_at_home(), hand_record({ start = 2000, finish = chips }))
         assert.is_true(after.unlocked_venues[SECOND_CASH])
-        assert.are.same({ type = "venue_unlocked", venue_id = SECOND_CASH }, events[#events])
         assert.are.equal(STARTING_BANKROLL - HOME_BUY_IN + chips, after.peak_bankroll)
     end)
 
@@ -158,22 +157,12 @@ describe("recording a hand", function()
         for _, venue in ipairs(venues.all()) do
             if access.is_open(state.new(1), venue, venue.unlock_bankroll) then top = venue end
         end
-        local after, events = career_record.apply(seated_at_home(),
+        local after = career_record.apply(seated_at_home(),
             hand_record({ start = 2000, finish = top.unlock_bankroll }))
-        local unlocked = {}
-        for _, event in ipairs(events) do
-            if event.type == "venue_unlocked" then
-                unlocked[#unlocked + 1] = event.venue_id
-            end
-        end
-        local expected = {}
         for _, venue in ipairs(venues.all()) do
             local open = access.is_open(state.new(1), venue, top.unlock_bankroll)
-            if venue.unlock_bankroll > STARTING_BANKROLL and open then
-                expected[#expected + 1] = venue.id
-            end
+            assert.are.equal(open, after.unlocked_venues[venue.id], venue.id)
         end
-        assert.are.same(expected, unlocked)
         local broke = career_record.apply(after, hand_record({ start = top.unlock_bankroll, finish = 0, number = 2 }))
         assert.is_true(broke.unlocked_venues[top.id])
     end)

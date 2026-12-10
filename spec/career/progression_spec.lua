@@ -166,9 +166,7 @@ describe("invitations", function()
         local rich = util.merge(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
         local after, events = progress.refresh(rich)
         assert.is_true(after.unlocked_venues[PRIVATE.id])
-        local types = {}
-        for _, event in ipairs(events) do types[event.type] = true end
-        assert.is_true(types.invited and types.venue_unlocked and types.stage_up)
+        assert.are.same({ { type = "invited", venue_id = PRIVATE.id, character_id = HOST } }, events)
         local _, venue = opportunity.invitation(after, venues.all())
         assert.are.equal(PRIVATE.id, venue.id)
     end)
@@ -177,15 +175,12 @@ end)
 describe("the news", function()
     local INVITATION = { type = "invited", venue_id = PRIVATE.id, character_id = HOST }
 
-    it("keeps only invitations, at most eight, and shows two for three days", function()
+    it("keeps at most eight invitations and shows two for three days", function()
         local current = state.new(1)
         for day = 1, 12 do
-            current = news.push(util.merge(current, { day = day }), {
-                INVITATION, { type = "stage_up", stage = "professional" },
-            })
+            current = news.push(util.merge(current, { day = day }), { INVITATION })
         end
         assert.are.equal(8, #current.news)
-        for _, entry in ipairs(current.news) do assert.are.equal("invited", entry.type) end
         assert.are.equal(2, #news.recent(current))
         assert.are.equal(0, #news.recent(util.merge(current, { day = 20 })))
     end)
