@@ -156,7 +156,7 @@ A second review of the whole branch after round 1, then fixes. Each reviewer get
 - [x] R2 Clean-code review against the definition of done (duplicates, dead code, long functions, magic values)
 - [x] R3 Bilingual review: every screen rendered in es and en, read like a native player, no AI-sounding copy
 - [x] R4 Device review: refresh counts, saves per hand and history reads measured again
-- [ ] R5 Docs: README in both languages, `docs/design.md` and `docs/contracts.md` match the code
+- [x] R5 Docs: README in both languages, `docs/design.md` and `docs/contracts.md` match the code
 - [ ] R6 Pull request description with before and after numbers and screenshots in both languages
 
 ### Round 2 cleanup (lane L2)
@@ -166,11 +166,11 @@ A second review of the whole branch after round 1, then fixes. Each reviewer get
 - [x] 3 One guarded save in `play/store.lua` (`store.guarded_save`), and one `persist_archiving` helper for "saved and over, then archive".
 - [x] 4 `Game` uses `util.update` and `util.CLEAR`.
 - [x] 5 `util.copy`, `util.merge` and `util.sorted_copy` replace the copy loops in `career/progress.lua`, `career/regulars.lua` and `play/store.lua`.
-- [ ] 6 `kinds.is_tournament` is used in career and play. Open: `ladder.is_tournament` stays until `ui/models/venue.lua:78,123,175,183`, `home_rows.lua:11` and `session_end.lua:31,43,77,85` switch to `kinds.is_tournament`. Then delete `career/ladder.lua:16` and its two lines in `spec/career/ladder_spec.lua`.
+- [x] 6 `kinds.is_tournament` is used in career and play. Open: `ladder.is_tournament` stays until `ui/models/venue.lua:78,123,175,183`, `home_rows.lua:11` and `session_end.lua:31,43,77,85` switch to `kinds.is_tournament`. Then delete `career/ladder.lua:16` and its two lines in `spec/career/ladder_spec.lua`.
 - [x] 7 The overlay helper is `core/overlay.lua`, which already existed, and `career/venues.lua` uses it. Open for ai: `ai/library.lua:9,21` still repeats the translation table and the `all` and `get` accessors.
 - [x] 8 `career/payouts.lua` caches through `util.memo(nil, true)`.
 - [x] 9 One `payouts.FIRST_PLACE`. Open: `SPANISH_CODE` stays twice (`_meta.lua:1`, `i18n/init.lua:40`) because `_meta.lua` cannot require plugin modules.
-- [ ] 10 The optional-backend guards are gone and `memory_storage` has `exists` and `backup`. The `deps.clock or stepping()` default and the five spec-only exports are gone. Open: `replace_busted` stays in `modes/cash.lua:7,19`, `modes/tournament.lua`, `modes/common.lua:58` and `core/engine/session.lua`, because the specs of core and modes set it. The cash call in `career/tables.lua` no longer passes it.
+- [x] 10 The optional-backend guards are gone and `memory_storage` has `exists` and `backup`. The `deps.clock or stepping()` default and the five spec-only exports are gone. Open: `replace_busted` stays in `modes/cash.lua:7,19`, `modes/tournament.lua`, `modes/common.lua:58` and `core/engine/session.lua`, because the specs of core and modes set it. The cash call in `career/tables.lua` no longer passes it.
 - [x] 11 The hero is stored as `"hero"`. A table saved under `"Vos"` still resumes and renders as the hero.
 - [x] 12 `tools/gen_preflop.lua` calls the core clock `clocks`, and `driver_spec` uses `core/clock.stepping`.
 - [x] 13 `spec/architecture_spec.lua` checks the ui sub-layers, `tools/` and `spec/support`, that every `poker/...` require exists, that the layers are acyclic, and lets i18n require `core/util`. All of it passes on today's code.
