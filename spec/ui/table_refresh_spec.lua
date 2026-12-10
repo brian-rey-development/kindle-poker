@@ -95,3 +95,49 @@ describe("the table refreshes", function()
         assert.is_true(covered / SCREEN_AREA < 0.35, covered / SCREEN_AREA)
     end)
 end)
+
+describe("the rivals move after the hero's move is on the screen", function()
+    local ko, log
+
+    local function open_with(pause)
+        local manager = ko.modules["ui/uimanager"]
+        local set_dirty = manager.setDirty
+        manager.setDirty = function(...) log[#log + 1] = "paint"; return set_dirty(...) end
+        manager.scheduleIn = function(_, delay) log[#log + 1] = "in:" .. delay end
+        manager.tickAfterNext = function() log[#log + 1] = "tick" end
+        local rivals_turn = { session = FACING_BET.session, turn = FACING_BET.turn,
+            state = setmetatable({ to_act = 2 }, { __index = FACING_BET.state }) }
+        local source = {
+            open = function() return rivals_turn end, next_hand = function() return rivals_turn end,
+            is_over = function() return false end, flush = function() return true end,
+        }
+        require("poker/ui/table_app").start({
+            source = source, t = translator.new("es"), on_leave = function() end,
+            game = { preferences = function() return { pause = pause } end },
+        })
+    end
+
+    before_each(function()
+        ko = koreader_stub.install()
+        log = {}
+    end)
+
+    it("waits for the next tick when the pause is off, so the paint comes first", function()
+        open_with(false)
+        local paint, tick
+        for index, entry in ipairs(log) do
+            paint = paint or (entry == "paint" and index or nil)
+            tick = tick or (entry == "tick" and index or nil)
+        end
+        assert.is_truthy(paint)
+        assert.is_truthy(tick)
+        assert.is_true(paint < tick)
+        for _, entry in ipairs(log) do assert.are_not.equal("in:0", entry) end
+    end)
+
+    it("keeps the pause as a timed wait when the pause is on", function()
+        open_with(true)
+        assert.is_truthy(tostring(table.concat(log, ",")):find("in:0.45", 1, true))
+        for _, entry in ipairs(log) do assert.are_not.equal("tick", entry) end
+    end)
+end)

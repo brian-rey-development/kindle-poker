@@ -75,7 +75,11 @@ function TableApp:schedule_rivals(frame)
         self.timer_waiting = true
         return
     end
-    UIManager:scheduleIn(self.preferences.pause and PAUSE_SECONDS or 0, self.timer)
+    if self.preferences.pause then
+        UIManager:scheduleIn(PAUSE_SECONDS, self.timer)
+    else
+        UIManager:tickAfterNext(self.timer)
+    end
 end
 
 -- The review is slow, so it waits until the finished hand is on the screen.
