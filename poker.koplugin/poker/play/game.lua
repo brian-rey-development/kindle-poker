@@ -71,6 +71,7 @@ local function load_doc(self)
 end
 
 function game.new(deps)
+    assert(deps.clock, "game.new needs deps.clock")
     local store = store_module.new(deps.storage)
     local self = setmetatable({ deps = deps, store = store, settings = settings.new(store) }, Game)
     local doc, damaged = load_doc(self)
