@@ -132,6 +132,15 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 | Coach advice per call | 38.8 ms, 6271 samples | 9.6 ms, 1648 samples |
 | fsynced saves per hand | 5.71 | 4.71 |
 
+### Correctness review (assigned to L2, top priority)
+
+- [ ] C1 Hero action could be undone after a kill, the save moved after the repaint. Save at once again, without fsync
+- [ ] C2 Tournament bust plus kill soft-locks the career, `Game:recover` skips `check_over` (pre-existing)
+- [ ] C3 First launch fails when the settings stamp cannot be saved
+- [ ] C4 `new_career` wipes the history before its save can fail
+- [ ] C5 Stale session end after a failed `close_table`
+- Checked clean: money across 90 kill-fuzzed runs, old saves, language migration, 60 random careers on 12 screens in both languages
+
 ### Open for the ui lane (L3)
 
 - [ ] U1 With pause off, `scheduleIn(0)` runs the bots before the repaint, so the hero move shows after the save and the bot compute. Use `tickAfterNext` (`ui/table_app.lua:78`)
