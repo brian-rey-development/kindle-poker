@@ -1,7 +1,7 @@
 local dice = require("poker/ai/dice")
 local profiles = require("poker/ai/profiles")
-local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
+local view_of = require("poker/core/engine/view")
 
 local balance = {}
 
@@ -19,14 +19,13 @@ local function read_table(ctx)
     if ctx.table_read then
         return ctx.table_read
     end
-    local view, fold, sticky, count = ctx.view, 0, 0, 0
-    for _, entry in ipairs(view.seats) do
-        if entry.seat ~= view.seat and state.in_hand(entry) then
-            local profile = profiles.get(entry.profile_id) or profiles.unknown()
-            fold, sticky, count = fold + profile.fold_to_pressure, sticky + profile.call_down, count + 1
-        end
+    local view, fold, sticky = ctx.view, 0, 0
+    local rivals = view_of.opponents(view.seats, view.seat)
+    for _, entry in ipairs(rivals) do
+        local profile = profiles.get(entry.profile_id) or profiles.unknown()
+        fold, sticky = fold + profile.fold_to_pressure, sticky + profile.call_down
     end
-    count = math.max(count, 1)
+    local count = math.max(#rivals, 1)
     ctx.table_read = { fold = fold / count, sticky = sticky / count }
     return ctx.table_read
 end

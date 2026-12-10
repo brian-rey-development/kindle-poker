@@ -94,14 +94,15 @@ local function to_call(st, p)
     return math.max(0, math.min(p.stack, st.current_bet - p.committed))
 end
 
-local function opponents_in_hand(st, seat)
-    local n = 0
-    for _, p in ipairs(st.players) do
-        if p.seat ~= seat and state.in_hand(p) then
-            n = n + 1
+-- The other seats still in the hand, whether the list holds engine players or the seat views of a view.
+function view.opponents(seats, seat)
+    local out = {}
+    for _, entry in ipairs(seats) do
+        if entry.seat ~= seat and state.in_hand(entry) then
+            out[#out + 1] = entry
         end
     end
-    return n
+    return out
 end
 
 function view.for_seat(st, seat, roster)
@@ -117,7 +118,7 @@ function view.for_seat(st, seat, roster)
         to_call = to_call(st, me),
         legal = seat == st.to_act and actions.legal(st) or { fold = false, check = false },
         seats = seat_views(st, roster),
-        active_opponents = opponents_in_hand(st, seat),
+        active_opponents = #view.opponents(st.players, seat),
         history = visible_history(st.log, seat),
     }
 end

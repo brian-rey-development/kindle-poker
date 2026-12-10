@@ -90,3 +90,21 @@ describe("view.for_seat", function()
         assert.are.equal("out", seats[4].status)
     end)
 end)
+
+describe("view.opponents", function()
+    it("lists the other seats still in the hand, in seat order", function()
+        local st = harness.play(table_of(4, 4), { "3 fold" })
+        local seats = {}
+        for _, entry in ipairs(view.opponents(st.players, 1)) do
+            seats[#seats + 1] = entry.seat
+        end
+        assert.are.same({ 2, 4 }, seats)
+    end)
+
+    it("reads the seat views of a view the same way", function()
+        local st = table_of(3, 3)
+        local seen = view.for_seat(st, 1)
+        assert.are.equal(#view.opponents(st.players, 1), #view.opponents(seen.seats, 1))
+        assert.are.equal(seen.active_opponents, #view.opponents(seen.seats, 1))
+    end)
+end)

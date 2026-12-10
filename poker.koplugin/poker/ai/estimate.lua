@@ -3,8 +3,8 @@ local dice = require("poker/ai/dice")
 local equity = require("poker/core/equity")
 local ranges = require("poker/ai/ranges")
 local rng_module = require("poker/core/rng")
-local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
+local view_of = require("poker/core/engine/view")
 
 local estimate = {}
 
@@ -35,11 +35,9 @@ end
 
 local function opponents_of(ctx, use_ranges)
     local view, list, limit = ctx.view, {}, range_limit(ctx)
-    for _, entry in ipairs(view.seats) do
-        if entry.seat ~= view.seat and state.in_hand(entry) then
-            local ranged = use_ranges and wants_range(ctx, entry.seat)
-            list[#list + 1] = ranged and ranges.estimate(view, entry.seat, ctx.scan, limit) or "random"
-        end
+    for _, entry in ipairs(view_of.opponents(view.seats, view.seat)) do
+        local ranged = use_ranges and wants_range(ctx, entry.seat)
+        list[#list + 1] = ranged and ranges.estimate(view, entry.seat, ctx.scan, limit) or "random"
     end
     return list
 end
