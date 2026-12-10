@@ -11,6 +11,7 @@ local reducer = require("poker/core/engine/reducer")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
 local tables = require("poker/career/tables")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 local view = require("poker/core/engine/view")
 
@@ -258,7 +259,7 @@ end
 function Run:next_hand()
     self:annotate(true)
     if self:is_over() then
-        return nil, { code = "session_over" }
+        return util.fail("session_over")
     end
     local started, hand, events = session.start_hand(self.session)
     if not started then

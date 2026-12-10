@@ -90,7 +90,7 @@ end
 function driver.human_act(s, action)
     local hand = session.current_hand(s)
     if not hand then
-        return nil, { code = "no_hand" }
+        return util.fail("no_hand")
     end
     local next_hand, events = reducer.apply(hand, HUMAN_SEAT, action)
     if not next_hand then

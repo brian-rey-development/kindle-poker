@@ -114,15 +114,19 @@ function Game:summary()
     return career.summary(self.doc.career)
 end
 
-local function settle_over(self, current, last_session)
-    local checked, over = career.check_over(current)
-    local saved, err = persist(self, {
-        career = checked, table = CLEAR, last_session = last_session or self.doc.last_session,
-    })
+local function persist_archiving(self, changes, over)
+    local saved, err = persist(self, changes)
     if saved and over then
         archive(self)
     end
     return saved, err
+end
+
+local function settle_over(self, current, last_session)
+    local checked, over = career.check_over(current)
+    return persist_archiving(self, {
+        career = checked, table = CLEAR, last_session = last_session or self.doc.last_session,
+    }, over)
 end
 
 -- Chips that cannot go back to a table go back to the bankroll, so a damaged file never costs money.
@@ -174,10 +178,10 @@ end
 function Game:sit(venue_id, amount)
     local venue = venues.get(venue_id)
     if self.doc.table then
-        return nil, { code = "table_open" }
+        return util.fail("table_open")
     end
     if not venue then
-        return nil, { code = "unknown_venue", detail = venue_id }
+        return util.fail("unknown_venue", venue_id)
     end
     return open_table(self, venue, amount)
 end
@@ -202,16 +206,16 @@ end
 function Game:resume()
     local entry = self.doc.table
     if not entry then
-        return nil, { code = "no_table" }
+        return util.fail("no_table")
     end
     local ok, run = pcall(restored_run, self, entry)
     if not (ok and run) then
         self:refund()
-        return nil, { code = "table_lost" }
+        return util.fail("table_lost")
     end
     if run:is_over() then
         self:close_table(run)
-        return nil, { code = "session_over" }
+        return util.fail("session_over")
     end
     return run
 end
@@ -253,11 +257,7 @@ end
 
 function Game:decline_stake()
     local ended, over = career.decline_stake(self.doc.career)
-    local saved, err = persist(self, { career = ended })
-    if saved and over then
-        archive(self)
-    end
-    return saved, err
+    return persist_archiving(self, { career = ended }, over)
 end
 
 function Game:last_session()

@@ -12,25 +12,12 @@ local MAX_HALL, MAX_BOOKMARKS, RING_HANDS, SHARD_SIZE = 50, 200, 500, 3
 local LOAD_BUDGET = 5000000
 local COUNT_FIELDS = { "bankroll", "peak_bankroll", "hands", "biggest_pot", "reputation", "day" }
 
--- The device backend can tell that a file exists and can copy it, so the stand-in can as well.
-local function device_like(files)
-    local backend = memory_storage.new(files)
-    backend.exists = function(name)
-        return backend.files[name] ~= nil
-    end
-    backend.backup = function(name, copy)
-        backend.files[copy] = backend.files[name]
-        return true
-    end
-    return backend
-end
-
 local function reopened(backend)
     local files = {}
     for name, text in pairs(backend.files) do
         files[name] = text
     end
-    return device_like(files)
+    return memory_storage.new(files)
 end
 
 local function is_count(value)
@@ -82,7 +69,7 @@ describe("persistence properties", function()
                 return gen.inspect({ bankroll = doc.career.bankroll, seated = doc.career.seated,
                     table = doc.table ~= nil })
             end
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_career(doc))
             local loaded, damaged = store.new(reopened(backend)):load_career()
             assert.is_false(damaged)
@@ -92,7 +79,7 @@ describe("persistence properties", function()
 
     it("loads the hall, the settings and the bookmarks that were saved", function()
         gen.property("small documents round trip", { cases = 80 }, function(r, ctx)
-            local backend = device_like()
+            local backend = memory_storage.new()
             local writer = store.new(backend)
             local hall = {}
             for i = 1, gen.int(r, 0, 60) do
@@ -132,7 +119,7 @@ describe("persistence properties", function()
     it("reads back every hand of the history in order, also after a restart in the middle", function()
         gen.property("history round trip", { cases = 60 }, function(r, ctx)
             local records = gen.hand_records(r, gen.int(r, 0, 30))
-            local backend = device_like()
+            local backend = memory_storage.new()
             local ring = history_store.new(backend)
             local restart_at = gen.int(r, 0, #records)
             for index, record in ipairs(records) do
@@ -151,7 +138,7 @@ describe("persistence properties", function()
     it("keeps the newest hands without a gap once the ring is full", function()
         gen.property("history ring window", { cases = 3 }, function(r, ctx)
             local total = RING_HANDS + gen.int(r, 1, 40)
-            local backend = device_like()
+            local backend = memory_storage.new()
             local ring = history_store.new(backend)
             for id = 1, total do
                 local events = { { type = "x", note = gen.string(r) } }
@@ -170,7 +157,7 @@ describe("persistence properties", function()
     it("treats a truncated or damaged career file as damaged, keeps a copy and never throws", function()
         gen.property("damaged career file", { cases = 120 }, function(r, ctx)
             local doc = gen.career_doc(r, ctx.seed)
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_career(doc))
             local damaged_text, always_bad = corrupt_text(r, backend.files.career)
             backend.files.career = damaged_text
@@ -194,7 +181,7 @@ describe("persistence properties", function()
     it("refuses fractions and negatives in a count of the career", function()
         gen.property("negative or fractional counts in the career", { cases = 80 }, function(r, ctx)
             local doc = gen.career_doc(r, ctx.seed)
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_career(doc))
             local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "-1", "0.5", "-0.5", "-1e300" })
             local text, replaced = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
@@ -210,7 +197,7 @@ describe("persistence properties", function()
     it("refuses an infinite count in the career", function()
         gen.property("infinite counts in the career", { cases = 40 }, function(r, ctx)
             local doc = gen.career_doc(r, ctx.seed)
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_career(doc))
             local field, bad = gen.pick(r, COUNT_FIELDS), gen.pick(r, { "1e999", "-1e999" })
             local text = backend.files.career:gsub('%["' .. field .. '"%]=[%-%d%.e%+]+',
@@ -248,7 +235,7 @@ describe("persistence properties", function()
             end
             holder[path[#path]] = replacement
             ctx.case = "path " .. table.concat(path, ".") .. " = " .. gen.inspect(replacement)
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(backend.save("career", stamped(CAREER_VERSION, mutated)))
             local ok, loaded = pcall(function()
                 return store.new(backend):load_career()
@@ -278,7 +265,7 @@ describe("persistence properties", function()
 
     it("loads the other files as empty or cleaned data when they are damaged, and never throws", function()
         gen.property("damaged small files", { cases = 120 }, function(r, ctx)
-            local backend = device_like()
+            local backend = memory_storage.new()
             local writer = store.new(backend)
             writer:save_hall({ { peak_bankroll = 5, hands = 2, id = "a" } })
             writer:save_bookmarks({ 3, 1, 2 })
@@ -319,7 +306,7 @@ describe("persistence properties", function()
 
     it("reads a history with an absurd range in its index without spinning", function()
         gen.property("history index with a wild range", { cases = 40 }, function(r, ctx)
-            local backend = device_like()
+            local backend = memory_storage.new()
             local ring = history_store.new(backend)
             for _, record in ipairs(gen.hand_records(r, 5)) do
                 ring:append(record)
@@ -341,7 +328,7 @@ describe("persistence properties", function()
                 amounts = gen.pick(r, { "money", "chips" }), welcomed = gen.chance(r, 50),
                 language = gen.pick(r, { "auto", "es", "en" }) }
             ctx.case = gen.inspect(preferences)
-            local backend = device_like()
+            local backend = memory_storage.new()
             assert.is_true(store.new(backend):save_settings({ preferences = preferences, drills = {},
                 careers_started = 0 }))
             assert.are.same(preferences, store.new(reopened(backend)):load_settings().preferences)
@@ -351,7 +338,7 @@ describe("persistence properties", function()
     it("reports a failed save with a code and leaves the saved file as it was", function()
         gen.property("failed save", {}, function(r, ctx)
             local doc = gen.career_doc(r, ctx.seed)
-            local backend = device_like()
+            local backend = memory_storage.new()
             local writer = store.new(backend)
             assert.is_true(writer:save_career(doc))
             local before = backend.files.career

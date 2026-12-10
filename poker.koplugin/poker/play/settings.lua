@@ -43,7 +43,7 @@ end
 
 function Settings:set_preference(key, value)
     if not store_module.valid_preference(key, value) then
-        return nil, { code = "unknown_preference", detail = key }
+        return util.fail("unknown_preference", key)
     end
     return self:change(function(changed) changed.preferences[key] = value end)
 end

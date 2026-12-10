@@ -1,3 +1,4 @@
+local store = require("poker/play/store")
 local util = require("poker/core/util")
 
 local history_store = {}
@@ -25,14 +26,6 @@ local function guarded_load(backend, name)
     if ok and type(doc) == "table" and doc.version == VERSION then
         return doc
     end
-end
-
-local function guarded_save(backend, name, doc, options)
-    local ok, saved, err = pcall(backend.save, name, doc, options)
-    if not ok then
-        return nil, { code = "save_failed", detail = saved }
-    end
-    return saved, err
 end
 
 -- A span wider than the ring can only come from a damaged index, and walking it could take forever.
@@ -68,13 +61,11 @@ function history_store.new(backend)
 end
 
 function History:remove_shard(index)
-    if self.backend.remove then
-        pcall(self.backend.remove, SHARD_PREFIX .. index)
-    end
+    pcall(self.backend.remove, SHARD_PREFIX .. index)
 end
 
 function History:save_meta(first, last)
-    return guarded_save(self.backend, META_NAME, { version = VERSION, first = first, last = last })
+    return store.guarded_save(self.backend, META_NAME, { version = VERSION, first = first, last = last })
 end
 
 -- Memory and old files change only after the index is on disk.
@@ -108,7 +99,7 @@ function History:append(record)
     if self.all then
         self.all[#self.all + 1] = record
     end
-    return guarded_save(self.backend, SHARD_PREFIX .. index, { version = VERSION, records = self.tail }, UNSYNCED)
+    return store.guarded_save(self.backend, SHARD_PREFIX .. index, { version = VERSION, records = self.tail }, UNSYNCED)
 end
 
 -- Oldest first. The full ring is read the first time a screen asks for it.
@@ -161,7 +152,7 @@ function History:reset()
         self:remove_shard(index)
     end
     self.first, self.last, self.tail, self.all = nil, nil, {}, nil
-    return guarded_save(self.backend, META_NAME, { version = VERSION, first = 0, last = 0 })
+    return store.guarded_save(self.backend, META_NAME, { version = VERSION, first = 0, last = 0 })
 end
 
 return history_store

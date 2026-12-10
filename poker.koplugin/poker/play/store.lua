@@ -138,24 +138,22 @@ local function stamped(name, doc)
     return out
 end
 
-local function write(self, name, doc)
-    local ok, saved, err = pcall(self.backend.save, name, stamped(name, doc))
+-- A backend that throws counts as a failed save, so one broken disk call never takes the game down.
+function store.guarded_save(backend, name, doc, options)
+    local ok, saved, err = pcall(backend.save, name, doc, options)
     if not ok then
-        return nil, { code = "save_failed", detail = saved }
+        return util.fail("save_failed", saved)
     end
     return saved, err
 end
 
-local function file_exists(backend, name)
-    return backend.exists ~= nil and select(2, pcall(backend.exists, name)) == true
+local function write(self, name, doc)
+    return store.guarded_save(self.backend, name, stamped(name, doc))
 end
 
-local function keep_copy(backend, doc)
-    if backend.backup then
-        pcall(backend.backup, CAREER, DAMAGED_NAME)
-    elseif type(doc) == "table" then
-        pcall(backend.save, DAMAGED_NAME, doc)
-    end
+local function file_exists(backend, name)
+    local ok, exists = pcall(backend.exists, name)
+    return ok and exists == true
 end
 
 -- A career that exists but cannot be read is kept as career_bad before the caller starts a new one over it.
@@ -167,7 +165,7 @@ function Store:load_career()
     end
     local damaged = not ok or doc ~= nil or file_exists(self.backend, CAREER)
     if damaged then
-        keep_copy(self.backend, ok and doc or nil)
+        pcall(self.backend.backup, CAREER, DAMAGED_NAME)
     end
     return nil, damaged
 end

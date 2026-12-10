@@ -41,12 +41,6 @@ local function play_until_decision(run, policy, decisions)
     end
 end
 
-local function with_file_tools(backend)
-    backend.exists = function(name) return backend.files[name] ~= nil end
-    backend.backup = function(name, copy) backend.files[copy] = backend.files[name] return true end
-    return backend
-end
-
 local function edited_career(backend, change)
     local doc = backend.load("career")
     change(doc)
@@ -180,9 +174,9 @@ end)
 
 describe("damaged files", function()
     it("start a fresh career when the career file is garbage and keep playing", function()
-        local backend = with_file_tools(memory_storage.new({
+        local backend = memory_storage.new({
             career = "not lua {", history = "{", hall = "1", settings = "}",
-        }))
+        })
         local g = play_env.new_game(backend)
         assert.are.equal(20000, g:career().bankroll)
         assert.are.same({}, g:records())
@@ -205,7 +199,7 @@ describe("damaged files", function()
     end)
 
     it("do not call a missing career damaged", function()
-        local backend = with_file_tools(memory_storage.new())
+        local backend = memory_storage.new()
         local g = play_env.new_game(backend)
         assert.is_false(g:recovered_from_damage())
         assert.is_nil(backend.files.career_bad)
