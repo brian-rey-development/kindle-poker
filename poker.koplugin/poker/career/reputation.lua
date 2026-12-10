@@ -11,7 +11,6 @@ local SESSION_WIN_PER_PRESTIGE = 1
 local MIN_SESSION_HANDS = 10
 local BIG_POT_BIG_BLINDS = 50
 local BIG_POT_POINTS = 1
-local FIRST_PLACE = 1
 
 local function prestige(venue)
     return stages.index_of(venue.stage)
@@ -21,7 +20,7 @@ function reputation.for_tournament(venue, placement)
     if not placement or placement > payouts.places(venue) then
         return 0
     end
-    if placement == FIRST_PLACE then
+    if placement == payouts.FIRST_PLACE then
         return WIN_PER_PRESTIGE * prestige(venue)
     end
     if placement <= venue.seats then
