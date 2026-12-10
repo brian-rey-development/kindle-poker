@@ -5,7 +5,7 @@ local SERIES = { 0, 1200, 900, 2100, 1800, 3400, 2600, 1500, 800, -600, -1400, -
 
 local function chart()
     return { kind = "chart", series = SERIES, caption = "Ganancia acumulada", last_text = "+USD 63,00",
-        max_text = "+USD 63,00", min_text = "-USD 14,00", empty_text = "Jugá unas manos y acá aparece tu curva." }
+        max_text = "+USD 63,00", min_text = "-USD 14,00", empty_text = "Juega unas manos y aquí aparece tu curva." }
 end
 
 local function ratio_bars()

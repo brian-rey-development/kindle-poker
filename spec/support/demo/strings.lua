@@ -2,21 +2,21 @@
 return {
     es = {
         ["ui.demo"] = "Demo",
-        ["ex.sample.long_ask"] = "El board muestra una escalera posible y un color posible. Mirando tus dos cartas, tocá "
+        ["ex.sample.long_ask"] = "El board muestra una escalera posible y un color posible. Mirando tus dos cartas, toca "
             .. "las cinco que forman tu jugada ya",
         ["ex.sample.long_label"] = "Escalera de color hasta el J",
         ["ex.sample.short_label"] = "Trío de ases",
-        ["ex.sample.long_explain"] = "Tu mejor jugada usa cinco cartas de las siete que ves. Acá se juntan dos pares, reyes y "
+        ["ex.sample.long_explain"] = "Tu mejor jugada usa cinco cartas de las siete que ves. Aquí se juntan dos pares, reyes y "
             .. "sietes, y la quinta carta es la jota porque es la más alta que sobra. El nueve y el dos "
             .. "no cuentan. Si el rival tuviera los mismos dos pares, la jota decidiría quién se queda el "
             .. "pozo, así que conviene mirarla sie",
-        ["ex.sample.made"] = "Armás {made}. Quedan afuera {spare}.",
+        ["ex.sample.made"] = "Formas {made}. Quedan fuera {spare}.",
         ["ex.sample.lesson_title"] = "Las cinco cartas que juegan",
-        ["ex.sample.page"] = "En este póker recibís dos cartas que solo vos ves y la mesa pone cinco que usan todos. "
-            .. "Tu jugada son las cinco mejores entre esas siete. Podés usar tus dos cartas, una sola o "
+        ["ex.sample.page"] = "En este póker recibes dos cartas que solo tú ves y la mesa pone cinco que usan todos. "
+            .. "Tu jugada son las cinco mejores entre esas siete. Puedes usar tus dos cartas, una sola o "
             .. "ninguna. La carta que acompaña a un par o a un trío se llama kicker, y muchas veces "
             .. "decide la mano cuando dos jugadores tienen la misma combinación sobre la mesa. y más y m",
-        ["ui.demo.coach_call"] = "Necesitás ganar el {odds} de las veces para que pagar convenga, y ganás el {equity}.",
+        ["ui.demo.coach_call"] = "Necesitas ganar el {odds} de las veces para que pagar convenga, y ganas el {equity}.",
         ["ui.demo.coach_check"] = "Pasar es gratis. Con tu mano conviene apostar por valor.",
         ["ui.demo.review.call"] = "Pagar la subida te dejaba con el 31% contra una mano que ya te ganaba. Era un pago ajustado.",
         ["ui.demo.review.fold"] = "Necesitabas el 27% para pagar y tenías el 12%. Retirarte fue lo correcto.",

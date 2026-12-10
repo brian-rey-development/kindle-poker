@@ -241,7 +241,7 @@ describe("evaluator", function()
             assert.are.equal("hand.royal_flush", description.key)
         end)
 
-        it("renders in Rioplatense Spanish", function()
+        it("renders in neutral Spanish", function()
             local spanish = i18n.new("es")
             local two_pair = hand_description.describe(hand("As Ah 8d 8c Kd 2h 3c"))
             assert.are.equal("Doble par, ases y ochos", hand_description.render(two_pair, spanish))

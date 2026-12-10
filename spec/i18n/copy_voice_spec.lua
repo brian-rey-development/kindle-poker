@@ -30,7 +30,12 @@ local BANNED = {
         { "experiencia \195\186nica" }, { "s\195\186merge" }, { "sumergite" },
         -- Regional forms. The game speaks a neutral Spanish.
         { "vos", true }, { "ac\195\161", true }, { "ten\195\169s", true }, { "pod\195\169s", true },
-        { "necesit\195\161s", true }, { "gan\195\161s", true },
+        { "necesit\195\161s", true }, { "gan\195\161s", true }, { "sos", true }, { "jug\195\161s", true },
+        { "jug\195\161", true }, { "toc\195\161", true }, { "mir\195\161", true }, { "prob\195\161", true },
+        { "eleg\195\173", true }, { "segu\195\173", true }, { "volv\195\169", true }, { "quer\195\169s", true },
+        { "sab\195\169s", true }, { "hac\195\169s", true }, { "pon\195\169", true }, { "recib\195\173s", true },
+        { "arm\195\161s", true }, { "pag\195\161s", true }, { "perd\195\169s", true }, { "fijate", true },
+        { "retirate", true }, { "guardala", true }, { "tocalo", true }, { "tocala", true },
     },
 }
 -- "Not X, but Y" and its Spanish form, which read as a stock line.
@@ -71,6 +76,39 @@ local function problems_in(text, lang)
     return out
 end
 
+-- Voseo verbs end in a stressed vowel, with or without an "s": juga, tenes, elegi. These are the words with that
+-- ending that neutral Spanish does use. Add a new one here only when it is not a voseo verb.
+local NEUTRAL_ENDINGS = {}
+for word in ([[ahí allí aquí así bogotá café canadá está habrá más demás después detrás estás inglés panamá parís
+    qué sí tendrá tocará través verás]]):gmatch("%S+") do
+    NEUTRAL_ENDINGS[word] = true
+end
+local STRESSED_ENDINGS = { "á", "é", "í", "ás", "és", "ís" }
+
+local function ends_stressed(word)
+    for _, ending in ipairs(STRESSED_ENDINGS) do
+        if word:sub(-#ending) == ending then return true end
+    end
+    return false
+end
+
+local function voseo_in(texts)
+    local found = {}
+    for _, text in ipairs(texts) do
+        local plain = text:lower():gsub("\194[\128-\191]", " "):gsub("\226[\128-\191][\128-\191]", " ")
+        for word in plain:gmatch("[%a\128-\255]+") do
+            if ends_stressed(word) and not NEUTRAL_ENDINGS[word] then found[#found + 1] = word end
+        end
+    end
+    return found
+end
+
+local function spanish_texts()
+    local sources = { require("support/demo/strings").es, require("support/primitives_scene").scene() }
+    for _, file in ipairs(FILES.es) do sources[#sources + 1] = dofile(PLUGIN .. file .. ".lua") end
+    return ui_env.flatten(sources).texts
+end
+
 local function copy_problems(lang)
     local found = {}
     for _, file in ipairs(FILES[lang]) do
@@ -89,6 +127,15 @@ describe("the voice of the copy", function()
             assert.are.same({}, copy_problems(lang))
         end)
     end
+
+    it("has no voseo anywhere in the Spanish, demo screens included", function()
+        assert.are.same({}, voseo_in(spanish_texts()))
+    end)
+
+    it("catches voseo verbs that no list names", function()
+        assert.are.same({ "apostá", "subís", "mostrás" }, voseo_in({ "Apostá ya, subís o mostrás." }))
+        assert.are.same({}, voseo_in({ "¿Qué pasa aquí? Sí, está más claro después." }))
+    end)
 
     it("catches the words and constructions it bans", function()
         local function flagged(text, lang) return #problems_in(text, lang) > 0 end
