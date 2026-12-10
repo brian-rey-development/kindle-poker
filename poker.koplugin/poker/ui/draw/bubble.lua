@@ -1,12 +1,13 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
 local util = require("poker/ui/draw/blocks/util")
+local core_util = require("poker/core/util")
 
 local bubble = {}
 
-local BORDER = 2
-local RADIUS = 8
 local PAD = 12
 local ENTRY_GAP = 10
 local POINTER_H = 12
@@ -44,15 +45,11 @@ local function arranged(canvas, l, entries, title_size, body_size, width)
     return items, height + (#entries - 1) * l.px(ENTRY_GAP)
 end
 
-local function clamp(value, low, high)
-    return math.max(low, math.min(high, value))
-end
-
 local function place(l, width, height, anchor, below)
     local pointer_h = l.px(POINTER_H)
-    local x = clamp(anchor.x - l.px(PAD), l.left, l.left + l.content_width - width)
+    local x = core_util.clamp(anchor.x - l.px(PAD), l.left, l.left + l.content_width - width)
     local y = below and anchor.y + pointer_h or anchor.y - pointer_h - height
-    local pointer_x = clamp(anchor.x, x + l.px(POINTER_INSET), x + width - l.px(POINTER_INSET))
+    local pointer_x = core_util.clamp(anchor.x, x + l.px(POINTER_INSET), x + width - l.px(POINTER_INSET))
     local rect = { x = x, y = y, w = width, h = height }
     local top = below and y - pointer_h or y
     local bounds = { x = x, y = top, w = width, h = height + pointer_h }
@@ -61,7 +58,7 @@ end
 
 local function anchor_of(l, request, model)
     if request.kind == "all" then
-        local center = l.help.x + math.floor(l.help.w / 2)
+        local center = l.help.x + geometry.half(l.help.w)
         return { x = center, y = l.header.h }, true
     end
     local box, badge, label
@@ -72,7 +69,7 @@ local function anchor_of(l, request, model)
         box, badge, label = parts.box, parts.badge, model.seats[request.index].position
     end
     local below = box.y + box.h / 2 < l.height * LOWER_HALF
-    local x = badge.x + math.floor(badge.w / 2)
+    local x = badge.x + geometry.half(badge.w)
     return { x = x, y = below and box.y + box.h or box.y, label = label }, below
 end
 
@@ -97,7 +94,7 @@ local function triangle(canvas, pointer, rows, half_at, shade)
 end
 
 local function draw_pointer(canvas, l, built)
-    local pointer, rows, border = built.pointer, l.px(POINTER_H), l.px(BORDER)
+    local pointer, rows, border = built.pointer, l.px(POINTER_H), l.px(metrics.BORDER)
     local half = l.px(POINTER_HALF)
     local skin = math.floor(border * POINTER_SKIN)
     triangle(canvas, pointer, rows, function(row) return math.floor(half * (row + 1) / rows) end, ink.BLACK)
@@ -125,10 +122,8 @@ local function draw_items(canvas, l, built)
 end
 
 function bubble.draw(canvas, l, built)
-    local rect, border, radius = built.rect, l.px(BORDER), l.px(RADIUS)
-    canvas:round_fill(rect, radius, ink.BLACK)
-    canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
-        math.max(radius - border, 0), ink.WHITE)
+    local rect, border, radius = built.rect, l.px(metrics.BORDER), l.px(metrics.RADIUS)
+    util.bordered(canvas, rect, radius, border, ink.BLACK, ink.WHITE)
     draw_pointer(canvas, l, built)
     draw_items(canvas, l, built)
 end

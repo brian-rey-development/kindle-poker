@@ -1,16 +1,20 @@
 local data = require("poker/career/data/venues")
+local overlay = require("poker/core/overlay")
 
 local venues = {}
 
-function venues.all()
-    return data
+local LOCALIZED = {
+    es = overlay.apply_all(data, require("poker/career/data/venues_es")),
+    en = overlay.apply_all(data, require("poker/career/data/venues_en")),
+}
+
+function venues.all(lang)
+    return overlay.pick(LOCALIZED, lang)
 end
 
-function venues.get(id)
-    for _, venue in ipairs(data) do
-        if venue.id == id then
-            return venue
-        end
+function venues.get(id, lang)
+    for _, venue in ipairs(venues.all(lang)) do
+        if venue.id == id then return venue end
     end
 end
 

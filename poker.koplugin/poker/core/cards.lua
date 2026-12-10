@@ -1,9 +1,19 @@
+local util = require("poker/core/util")
+
 local cards = {}
 
 local RANKS = "23456789TJQKA"
 local SUITS = "cdhs"
-local DECK_SIZE = 52
 local SUIT_COUNT = 4
+local DECK_SIZE = #RANKS * SUIT_COUNT
+
+cards.DECK_SIZE = DECK_SIZE
+cards.HAND_SIZE = 2
+cards.BOARD_SIZE = 5
+cards.RANK_COUNT = #RANKS
+cards.ACE_RANK = cards.RANK_COUNT - 1
+cards.FIVE_RANK = RANKS:find("5", 1, true) - 1
+cards.SUIT_COUNT = SUIT_COUNT
 
 function cards.rank(card)
     return math.floor(card / SUIT_COUNT)
@@ -19,12 +29,12 @@ end
 
 function cards.parse(text)
     if type(text) ~= "string" or #text ~= 2 then
-        return nil, { code = "invalid_card", detail = text }
+        return util.fail("invalid_card", text)
     end
     local rank = RANKS:find(text:sub(1, 1):upper(), 1, true)
     local suit = SUITS:find(text:sub(2, 2):lower(), 1, true)
     if not rank or not suit then
-        return nil, { code = "invalid_card", detail = text }
+        return util.fail("invalid_card", text)
     end
     return cards.make(rank - 1, suit - 1)
 end
@@ -32,6 +42,14 @@ end
 function cards.format(card)
     local rank, suit = cards.rank(card) + 1, cards.suit(card) + 1
     return RANKS:sub(rank, rank) .. SUITS:sub(suit, suit)
+end
+
+function cards.text(list)
+    local parts = {}
+    for i, card in ipairs(list) do
+        parts[i] = cards.format(card)
+    end
+    return table.concat(parts, " ")
 end
 
 function cards.parse_list(text)

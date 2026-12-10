@@ -1,8 +1,8 @@
+local hand_row = require("poker/stats/hand_row")
 local history_store = require("poker/play/history_store")
 local memory_storage = require("support/memory_storage")
 
 local SHARD_SIZE = 3
-local LEGACY_SHARD_SIZE = 10
 local RING_HANDS = 500
 
 local function record(id)
@@ -70,20 +70,78 @@ describe("the history ring", function()
         assert.are.equal(30 - SHARD_SIZE, #ids)
     end)
 
-    it("keeps reading and extending a ring that was saved with shards of ten", function()
+    it("starts clean when the index spans more shards than a ring holds", function()
         local backend = memory_storage.new()
-        assert(backend.save("history", { version = 1, first = 0, last = 1 }))
-        local function shard(from, to)
-            local records = {}
-            for id = from, to do records[#records + 1] = record(id) end
-            return { version = 1, records = records }
+        filled(backend, 30)
+        local meta = backend.load("history")
+        meta.last = meta.first + math.ceil(RING_HANDS / SHARD_SIZE)
+        assert(backend.save("history", meta))
+        assert.are.equal(0, #history_store.new(backend):records())
+        meta.last = 1.5
+        assert(backend.save("history", meta))
+        assert.are.equal(0, #history_store.new(backend):records())
+    end)
+
+    local function counting(backend)
+        local load, reads = backend.load, { count = 0 }
+        backend.load = function(name)
+            if name:find("^history_%d+$") then reads.count = reads.count + 1 end
+            return load(name)
         end
-        assert(backend.save("history_0", shard(1, LEGACY_SHARD_SIZE)))
-        assert(backend.save("history_1", shard(11, 14)))
+        return reads
+    end
+
+    local function runs_of(backend, sizes)
+        local store, id = history_store.new(backend), 0
+        for run_id, size in ipairs(sizes) do
+            for _ = 1, size do
+                id = id + 1
+                local saved = record(id)
+                saved.run_id = run_id
+                store:append(saved)
+            end
+        end
+    end
+
+    it("reads one run from the end and opens only the shards that hold it", function()
+        local backend = memory_storage.new()
+        runs_of(backend, { 30, 5 })
+        local reads = counting(backend)
         local store = history_store.new(backend)
-        store:append(record(15))
-        assert.are.equal(15, #history_store.new(backend):records())
-        assert.is_nil(backend.files.history_2)
+        local expected = {}
+        for _, saved in ipairs(history_store.new(memory_storage.copy_of(backend)):records()) do
+            if saved.run_id == 2 then table.insert(expected, 1, hand_row.row_of(saved)) end
+        end
+        reads.count = 0
+        assert.are.same(expected, store:of_run(2))
+        assert.are.same(expected, store:of_run(nil))
+        assert.is_true(reads.count <= 4, "read " .. reads.count .. " shards")
+        assert.are.same({}, store:of_run(1))
+    end)
+
+    it("finds one hand by reading only its shard", function()
+        local backend = memory_storage.new()
+        filled(backend, 35)
+        local reads = counting(backend)
+        local store = history_store.new(backend)
+        reads.count = 0
+        assert.are.equal(8, store:find(8).id)
+        assert.are.equal(1, reads.count)
+        assert.is_nil(store:find(900))
+    end)
+
+    it("stays as it was when the index of a new shard cannot be written", function()
+        local backend = memory_storage.new()
+        local store = filled(backend, SHARD_SIZE)
+        local save = backend.save
+        backend.save = function(name, ...)
+            if name == "history" then return nil, { code = "write_failed" } end
+            return save(name, ...)
+        end
+        local saved, err = store:append(record(SHARD_SIZE + 1))
+        assert.is_nil(saved)
+        assert.are.equal("write_failed", err.code)
+        assert.are.equal(SHARD_SIZE, #store:records())
     end)
 
     it("starts empty after a reset and removes every file", function()

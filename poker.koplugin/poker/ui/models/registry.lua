@@ -1,8 +1,8 @@
 local registry = {}
 
 local NAMES = {
-    "welcome", "home", "venue", "session_end", "stake", "career_over", "hall", "library", "character", "training",
-    "drill", "stats", "history", "hand", "settings",
+    "welcome", "home", "venue", "session_end", "stake", "career_over", "hall", "library", "character", "academy",
+    "practice", "puzzle", "module", "lesson", "profile", "stats", "history", "hand", "settings",
 }
 
 local function keep_state(state)
@@ -14,6 +14,7 @@ local function with_defaults(model)
         initial = model.initial,
         page = model.page,
         press = model.press or keep_state,
+        refresh_on_return = model.refresh_on_return,
     }
 end
 

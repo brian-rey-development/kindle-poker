@@ -23,7 +23,7 @@ describe("a tournament on KOReader's screens", function()
         rawset(_G, "G_reader_settings", { readSetting = function() return "es_ES" end })
         backend = play_env.rich_backend(RICH, VENUE.weekday)
         local env = play_env.deps(backend)
-        env.language = "es"
+        env.koreader_language = "es"
         app = require("poker/ui/app").open(env)
     end)
 
@@ -61,7 +61,7 @@ describe("a tournament on KOReader's screens", function()
         assert.is_true(ko.driver.tap(window, "menu"))
         ko.driver.select(ko.driver.top(), "Salir de la mesa")
         local menu = ko.driver.top()
-        assert.are.same({ "Si salís ahora perdés la entrada y no cobrás premio.", "Abandonar el torneo",
+        assert.are.same({ "Si sales ahora pierdes la entrada y no cobras premio.", "Abandonar el torneo",
             "Seguir jugando" }, texts_of(menu))
         assert.is_not_nil(app.game:career().seated)
         ko.driver.select(menu, "Seguir jugando")

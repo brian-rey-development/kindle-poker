@@ -1,227 +1,131 @@
-local state = require("poker/career/state")
-local venues = require("poker/career/venues")
+local academy_file = require("poker/play/academy_file")
+local documents = require("poker/play/documents")
+local util = require("poker/core/util")
 
 local store = {}
 
-local CAREER, HALL, SETTINGS, BOOKMARKS = "career", "hall", "settings", "bookmarks"
-local VERSIONS = { [CAREER] = state.VERSION, [HALL] = 1, [SETTINGS] = 1, [BOOKMARKS] = 1 }
 local DAMAGED_NAME = "career_bad"
-local STAKE_PHASES = { offered = true, active = true }
-local DEFAULT_PREFERENCES = { coach = false, pause = true, amounts = "money", welcomed = false }
-local AMOUNT_MODES = { money = true, chips = true }
-local MAX_HALL = 50
+local SYNCED_NAME = "career_synced"
+local DAMAGED_ACADEMY = "academy_bad"
 local MAX_BOOKMARKS = 200
+
+store.UNSYNCED = { sync = false }
+-- For the save the player is waiting on: the copy and its fsync follow once the screen is painted.
+store.COPY_LATER = { copy_later = true }
 
 local Store = {}
 Store.__index = Store
 
-local function is_count(value)
-    return type(value) == "number" and value >= 0 and value == math.floor(value)
-end
-
-local function is_map(value)
-    return type(value) == "table"
-end
-
-local function valid_seated(seated)
-    if seated == nil then
-        return true
+-- A backend that throws counts as a failed save, so one broken disk call never takes the game down.
+function store.guarded_save(backend, name, doc, options)
+    local ok, saved, err = pcall(backend.save, name, doc, options)
+    if not ok then
+        return util.fail("save_failed", saved)
     end
-    return type(seated) == "table" and venues.get(seated.venue_id) ~= nil and is_count(seated.chips)
-        and is_count(seated.buy_in)
+    return saved, err
 end
-
-local function valid_stake(stake)
-    if stake == nil then
-        return true
-    end
-    return type(stake) == "table" and STAKE_PHASES[stake.phase] == true and venues.get(stake.venue_id) ~= nil
-        and type(stake.backer) == "string" and is_count(stake.entry)
-end
-
-local function valid_progress(career)
-    return is_count(career.day) and career.day >= 1 and is_count(career.reputation) and is_map(career.invitations)
-        and is_map(career.news) and is_map(career.results) and valid_stake(career.stake)
-        and (career.last_stake_day == nil or is_count(career.last_stake_day))
-end
-
-local function valid_career(career)
-    return type(career) == "table" and is_count(career.bankroll) and is_count(career.peak_bankroll)
-        and is_count(career.hands) and is_count(career.biggest_pot) and type(career.over) == "boolean"
-        and is_map(career.unlocked_venues) and is_map(career.met) and is_map(career.trophies)
-        and is_map(career.busted_by) and valid_seated(career.seated) and valid_progress(career)
-end
-
-local function valid_field(field)
-    return field == nil or (type(field) == "table" and is_count(field.entrants) and is_count(field.remaining)
-        and is_map(field.out))
-end
-
-local function valid_table(entry)
-    if entry == nil then
-        return true
-    end
-    return type(entry) == "table" and type(entry.snapshot) == "table" and venues.get(entry.venue_id) ~= nil
-        and is_count(entry.run_id) and is_count(entry.hands) and is_count(entry.bought_in)
-        and valid_field(entry.field)
-end
-
-local function valid_career_doc(doc)
-    return valid_career(doc.career) and is_count(doc.runs) and valid_table(doc.table)
-        and (doc.last_session == nil or type(doc.last_session) == "table")
-end
-
-local function clean_hall(doc)
-    local careers = {}
-    for _, entry in ipairs(doc.careers) do
-        if type(entry) == "table" and is_count(entry.peak_bankroll) and is_count(entry.hands) then
-            careers[#careers + 1] = entry
-        end
-    end
-    return { careers = careers }
-end
-
-local function clean_preferences(saved)
-    local out = {}
-    for key, default in pairs(DEFAULT_PREFERENCES) do
-        local value = saved and saved[key]
-        out[key] = type(value) == type(default) and value or default
-    end
-    if not AMOUNT_MODES[out.amounts] then
-        out.amounts = DEFAULT_PREFERENCES.amounts
-    end
-    return out
-end
-
-local function clean_drills(saved)
-    local out = {}
-    for kind, progress in pairs(type(saved) == "table" and saved or {}) do
-        if type(kind) == "string" and type(progress) == "table" and is_count(progress.done)
-            and is_count(progress.correct) then
-            out[kind] = { done = progress.done, correct = progress.correct }
-        end
-    end
-    return out
-end
-
-local function clean_settings(doc)
-    return {
-        preferences = clean_preferences(doc.preferences), drills = clean_drills(doc.drills),
-        careers_started = is_count(doc.careers_started) and doc.careers_started or 0,
-    }
-end
-
-local function clean_bookmarks(doc)
-    local ids = {}
-    for _, id in ipairs(type(doc.ids) == "table" and doc.ids or {}) do
-        if is_count(id) and id > 0 then
-            ids[#ids + 1] = id
-        end
-    end
-    return { ids = ids }
-end
-
-local READERS = {
-    [CAREER] = function(doc)
-        return valid_career_doc(doc) and doc or nil
-    end,
-    [HALL] = function(doc)
-        return type(doc.careers) == "table" and clean_hall(doc) or nil
-    end,
-    [SETTINGS] = clean_settings,
-    [BOOKMARKS] = clean_bookmarks,
-}
 
 function store.new(backend)
     return setmetatable({ backend = backend }, Store)
 end
 
-local function parse(name, doc)
-    if type(doc) ~= "table" or doc.version ~= VERSIONS[name] then
-        return nil
-    end
-    local valid, clean = pcall(READERS[name], doc)
-    return valid and clean or nil
-end
-
-local function read(self, name)
+local function read(self, name, kind)
     local ok, doc = pcall(self.backend.load, name)
-    return ok and parse(name, doc) or nil
+    return ok and documents.parse(kind or name, doc) or nil
 end
 
-local function stamped(name, doc)
-    local out = { version = VERSIONS[name] }
-    for key, value in pairs(doc) do
-        out[key] = value
+local function write(self, name, doc, options)
+    return store.guarded_save(self.backend, name, documents.stamp(name, doc), options)
+end
+
+local function file_exists(backend, name)
+    local ok, exists = pcall(backend.exists, name)
+    return ok and exists == true
+end
+
+-- A career that exists but cannot be read is kept as career_bad. Then the last fsynced copy takes its place,
+-- so a power cut that tore the main file costs at most the actions written after that copy.
+function Store:load_career()
+    local ok, doc = pcall(self.backend.load, documents.CAREER)
+    local clean = ok and documents.parse(documents.CAREER, doc) or nil
+    if clean then
+        -- The app may have been killed before it made the copy.
+        self.owes_copy = true
+        return clean, false
     end
-    return out
+    local damaged = not ok or doc ~= nil or file_exists(self.backend, documents.CAREER)
+    if damaged then
+        pcall(self.backend.backup, documents.CAREER, DAMAGED_NAME)
+    end
+    local restored = read(self, SYNCED_NAME, documents.CAREER)
+    return restored, restored == nil and damaged
 end
 
-local function write(self, name, doc)
-    local ok, saved, err = pcall(self.backend.save, name, stamped(name, doc))
-    if not ok then
-        return nil, { code = "save_failed", detail = saved }
+function Store:pay_copy()
+    if not self.owes_copy then
+        return
+    end
+    local ok, copied = pcall(self.backend.backup, documents.CAREER, SYNCED_NAME)
+    self.owes_copy = not (ok and copied)
+end
+
+-- Hero actions skip the fsync, so every fsynced save also leaves a copy that a torn main file cannot reach.
+-- An owed copy is made before an unsynced save can replace the file it has to copy.
+function Store:save_career(doc, options)
+    local synced = not (options and options.sync == false)
+    if not synced then
+        self:pay_copy()
+    end
+    local saved, err = write(self, documents.CAREER, doc, options)
+    if saved and synced then
+        self.owes_copy = true
+        if not (options and options.copy_later) then
+            self:pay_copy()
+        end
     end
     return saved, err
 end
 
-local function file_exists(backend, name)
-    return backend.exists ~= nil and select(2, pcall(backend.exists, name)) == true
-end
-
-local function keep_copy(backend, doc)
-    if backend.backup then
-        pcall(backend.backup, CAREER, DAMAGED_NAME)
-    elseif type(doc) == "table" then
-        pcall(backend.save, DAMAGED_NAME, doc)
-    end
-end
-
--- A career that exists but cannot be read is kept as career_bad before the caller starts a new one over it.
-function Store:load_career()
-    local ok, doc = pcall(self.backend.load, CAREER)
-    local clean = ok and parse(CAREER, doc) or nil
-    if clean then
-        return clean, false
-    end
-    local damaged = not ok or doc ~= nil or file_exists(self.backend, CAREER)
-    if damaged then
-        keep_copy(self.backend, ok and doc or nil)
-    end
-    return nil, damaged
-end
-
-function Store:save_career(doc)
-    return write(self, CAREER, doc)
-end
-
 function Store:load_hall()
-    return (read(self, HALL) or { careers = {} }).careers
+    return (read(self, documents.HALL) or { careers = {} }).careers
 end
 
 function Store:save_hall(careers)
-    local kept = { unpack(careers, 1, MAX_HALL) }
-    return write(self, HALL, { careers = kept })
+    return write(self, documents.HALL, { careers = careers })
+end
+
+function Store:load_bookmarks()
+    return (read(self, documents.BOOKMARKS) or { ids = {} }).ids
 end
 
 -- Hand ids only grow, so when the list is full the oldest bookmarks go first.
-function Store:load_bookmarks()
-    return (read(self, BOOKMARKS) or { ids = {} }).ids
-end
-
 function Store:save_bookmarks(ids)
     local sorted = { unpack(ids) }
     table.sort(sorted)
     local first = math.max(#sorted - MAX_BOOKMARKS + 1, 1)
-    return write(self, BOOKMARKS, { ids = { unpack(sorted, first) } })
+    return write(self, documents.BOOKMARKS, { ids = { unpack(sorted, first) } })
+end
+
+-- A file that cannot be read, or that a newer version wrote, is kept aside before the next save replaces it.
+function Store:load_academy(drills)
+    local saved = read(self, documents.ACADEMY)
+    if saved then return saved end
+    if file_exists(self.backend, documents.ACADEMY) then
+        pcall(self.backend.backup, documents.ACADEMY, DAMAGED_ACADEMY)
+    end
+    return academy_file.from_drills(drills)
+end
+
+function Store:save_academy(progress)
+    return write(self, documents.ACADEMY, progress)
 end
 
 function Store:load_settings()
-    return read(self, SETTINGS) or clean_settings({})
+    return read(self, documents.SETTINGS) or documents.empty_settings()
 end
 
 function Store:save_settings(doc)
-    return write(self, SETTINGS,
+    return write(self, documents.SETTINGS,
         { preferences = doc.preferences, drills = doc.drills, careers_started = doc.careers_started })
 end
 

@@ -4,8 +4,6 @@ local stages = {}
 
 local IDS = { "recreational", "local_regular", "professional", "international", "high_stakes", "elite" }
 
-stages.ids = IDS
-
 local floors
 
 local function lowest_unlock_by_stage()
@@ -19,7 +17,7 @@ local function lowest_unlock_by_stage()
     return lowest
 end
 
-function stages.floor(stage_id)
+local function floor_of(stage_id)
     floors = floors or lowest_unlock_by_stage()
     return floors[stage_id]
 end
@@ -35,7 +33,7 @@ end
 function stages.of(bankroll)
     local reached = 1
     for index, id in ipairs(IDS) do
-        if bankroll >= stages.floor(id) then
+        if bankroll >= floor_of(id) then
             reached = index
         end
     end
@@ -48,7 +46,7 @@ function stages.next(bankroll)
     if not id then
         return nil
     end
-    return { id = id, floor = stages.floor(id) }
+    return { id = id, floor = floor_of(id) }
 end
 
 return stages

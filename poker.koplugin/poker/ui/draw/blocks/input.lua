@@ -1,17 +1,17 @@
 local buttons = require("poker/ui/draw/buttons")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 local util = require("poker/ui/draw/blocks/util")
 
 local input = {}
 
-local BUTTON_HEIGHT = 72
 local STEP_WIDTH = 96
 local STEP_SUB_GAP = 6
 local STEP_PAD = 12
 
 function input.row_controls(l, specs, rect)
-    local weights = {}
-    for index, spec in ipairs(specs) do weights[index] = spec.weight or 1 end
+    local weights = layout.even(#specs)
+    for index, spec in ipairs(specs) do weights[index] = spec.weight or weights[index] end
     local cells = layout.row(rect, weights, l.gap)
     local out = {}
     for index, spec in ipairs(specs) do
@@ -25,38 +25,24 @@ function input.paint_controls(canvas, l, list)
     for _, control in ipairs(list) do buttons.draw(canvas, l, control) end
 end
 
-local button = {}
-
-function button.measure(_, l)
-    return util.min_height(l, BUTTON_HEIGHT)
-end
-
-function button.controls(l, block, rect)
-    return input.row_controls(l, { block }, rect)
-end
-
-function button.paint(canvas, l, block, rect)
-    input.paint_controls(canvas, l, button.controls(l, block, rect))
-end
-
-local button_row = {}
-
-function button_row.measure(_, l)
-    return util.min_height(l, BUTTON_HEIGHT)
-end
-
-function button_row.controls(l, block, rect)
-    return input.row_controls(l, block.buttons, rect)
-end
-
-function button_row.paint(canvas, l, block, rect)
-    input.paint_controls(canvas, l, button_row.controls(l, block, rect))
+local function row_handler(specs_of)
+    local handler = {}
+    function handler.measure(_, l)
+        return util.min_height(l, metrics.BUTTON_HEIGHT)
+    end
+    function handler.controls(l, block, rect)
+        return input.row_controls(l, specs_of(block), rect)
+    end
+    function handler.paint(canvas, l, block, rect)
+        input.paint_controls(canvas, l, handler.controls(l, block, rect))
+    end
+    return handler
 end
 
 local stepper = {}
 
 local function step_height(l)
-    return util.min_height(l, BUTTON_HEIGHT)
+    return util.min_height(l, metrics.BUTTON_HEIGHT)
 end
 
 function stepper.measure(_, l, block)
@@ -90,8 +76,8 @@ function stepper.paint(canvas, l, block, rect)
         baseline = util.baseline(top, util.line_height(l.text.s), l.text.s) })
 end
 
-input.button = button
-input.button_row = button_row
+input.button = row_handler(function(block) return { block } end)
+input.button_row = row_handler(function(block) return block.buttons end)
 input.stepper = stepper
 
 return input

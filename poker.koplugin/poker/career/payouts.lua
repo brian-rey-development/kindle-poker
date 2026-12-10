@@ -1,3 +1,4 @@
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local payouts = {}
@@ -6,7 +7,9 @@ local MIN_CASH_MULTIPLE = 1.2
 local CURVE_EXPONENT = 1.2
 local FIRST_PLACE = 1
 
-local built = setmetatable({}, { __mode = "k" })
+payouts.FIRST_PLACE = FIRST_PLACE
+
+local built = util.memo(nil, true)
 
 function payouts.places(venue)
     return math.floor(venue.field * venue.paid_fraction)
@@ -37,13 +40,12 @@ local function build(venue)
     return prizes
 end
 
-function payouts.schedule(venue)
-    built[venue] = built[venue] or build(venue)
-    return built[venue]
+local function schedule(venue)
+    return built.fetch(venue, build, venue)
 end
 
 function payouts.prize(venue, placement)
-    return placement and payouts.schedule(venue)[placement] or 0
+    return placement and schedule(venue)[placement] or 0
 end
 
 return payouts

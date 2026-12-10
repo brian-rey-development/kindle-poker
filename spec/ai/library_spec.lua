@@ -2,10 +2,13 @@ local combos = require("poker/core/combos")
 local library = require("poker/ai/library")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
+local profile_set = require("support/profile_set")
+local action_kinds = require("poker/core/engine/action_kinds")
+local RAISE = action_kinds.RAISE
 
 local CHARACTER_COUNT = 100
 local PLAYERS = 6
-local PROFILE_FIELDS = profiles.fields()
+local PROFILE_FIELDS = profile_set.fields()
 
 local function in_unit_range(profile)
     for _, field in ipairs(PROFILE_FIELDS) do
@@ -21,7 +24,7 @@ local function opening_share(profile, position)
     local combos_opened = 0
     for class = 1, combos.CLASS_COUNT do
         local choice = preflop.choose(profile, position, PLAYERS, 0, 1, preflop.percentile(class), false)
-        if choice == "raise" then
+        if choice == RAISE then
             combos_opened = combos_opened + #combos.class_combos(class)
         end
     end
@@ -39,11 +42,8 @@ end
 
 describe("profiles", function()
     it("define every field in 0..1 for every base profile", function()
-        local list = profiles.list()
-        assert.are.equal(#profiles.ids(), #list)
-        for _, profile in ipairs(list) do
+        for _, profile in ipairs(profile_set.list()) do
             assert.is_true(in_unit_range(profile), profile.id)
-            assert.are.equal(profile, profiles.get(profile.id))
         end
     end)
 

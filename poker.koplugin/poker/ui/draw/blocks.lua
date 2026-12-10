@@ -1,17 +1,20 @@
 local dashboard = require("poker/ui/draw/blocks/dashboard")
+local gauge = require("poker/ui/draw/blocks/gauge")
 local input = require("poker/ui/draw/blocks/input")
-local list = require("poker/ui/draw/blocks/list")
 local media = require("poker/ui/draw/blocks/media")
+local rows = require("poker/ui/draw/blocks/rows")
+local scene = require("poker/ui/draw/blocks/scene")
+local tabs = require("poker/ui/draw/blocks/tabs")
 local text = require("poker/ui/draw/blocks/text")
-local widgets = require("poker/ui/draw/blocks/widgets")
+local values = require("poker/ui/draw/blocks/values")
 
 local blocks = {}
 
-local MODULES = { text, list, input, media, widgets, dashboard }
+local MODULES = { text, rows, input, media, gauge, tabs, values, dashboard, { scene = scene } }
 local KINDS = {
-    "heading", "text", "hero", "fact", "stat", "row", "hand_row", "hand_cards", "dock", "gap", "rule",
-    "button", "button_row", "stepper", "cards", "chart", "picture", "bar", "split_bar", "tabs", "chevron_row", "badges",
-    "pair", "amount", "line", "columns", "segments", "session", "tab_bar",
+    "heading", "text", "hero", "fact", "stat", "row",
+    "button", "button_row", "stepper", "cards", "chart", "picture", "bar", "tabs", "chevron_row",
+    "pair", "amount", "line", "columns", "segments", "session", "tab_bar", "scene",
 }
 
 for _, kind in ipairs(KINDS) do

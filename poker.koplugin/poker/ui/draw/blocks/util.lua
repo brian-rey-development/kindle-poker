@@ -1,11 +1,12 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
+local core_util = require("poker/core/util")
 
 local util = {}
 
 local LINE_RATIO = 1.3
-local HAIRLINE = 1
-local PORTRAIT_FRAME = 1
 local INKS = { black = ink.BLACK, dark = ink.DARK, mid = ink.MID, light = ink.LIGHT, white = ink.WHITE }
 
 function util.shade(name)
@@ -13,11 +14,11 @@ function util.shade(name)
 end
 
 function util.line_height(size)
-    return math.floor(size * LINE_RATIO + 0.5)
+    return core_util.round(size * LINE_RATIO)
 end
 
 function util.baseline(top, line_h, size)
-    return top + math.floor((line_h + typeset.cap(size)) / 2)
+    return top + geometry.half(line_h + typeset.cap(size))
 end
 
 function util.put(canvas, text, spec)
@@ -27,17 +28,27 @@ function util.put(canvas, text, spec)
     })
 end
 
+function util.inset(box, amount)
+    return { x = box.x + amount, y = box.y + amount, w = box.w - 2 * amount, h = box.h - 2 * amount }
+end
+
+function util.bordered(canvas, box, radius, border, edge, fill)
+    canvas:round_fill(box, radius, edge)
+    canvas:round_fill(util.inset(box, border), math.max(radius - border, 0), fill)
+end
+
 function util.hairline(canvas, l, x, y, w)
-    canvas:fill({ x = x, y = y, w = w, h = math.max(1, l.px(HAIRLINE)) }, ink.LIGHT)
+    canvas:fill({ x = x, y = y, w = w, h = math.max(metrics.MIN_PX, l.px(metrics.HAIRLINE)) }, ink.LIGHT)
 end
 
 function util.portrait_of(canvas, block)
-    if block.portrait and canvas:has_portrait(block.portrait) then return block.portrait end
+    if block.portrait and canvas:has_image("portrait", block.portrait) then return block.portrait end
     return nil
 end
 
-function util.portrait(canvas, l, id, box)
-    if canvas:portrait(id, box) then canvas:frame(box, math.max(1, l.px(PORTRAIT_FRAME)), 0, ink.LIGHT) end
+function util.framed_image(canvas, l, kind, id, box)
+    if not canvas:image(kind, id, box) then return end
+    canvas:frame(box, math.max(metrics.MIN_PX, l.px(metrics.HAIRLINE)), 0, ink.LIGHT)
 end
 
 function util.min_height(l, units)

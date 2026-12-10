@@ -1,4 +1,5 @@
 local facts = require("poker/stats/facts")
+local hall = require("poker/play/hall")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
@@ -58,6 +59,7 @@ end
 describe("a career at the home game", function()
     local backend = memory_storage.new()
     local g = play_env.new_game(backend)
+    assert(g:set_preference("coach", true))
 
     it("starts with the bankroll of a new career and nothing seated", function()
         assert.are.equal(STARTING_BANKROLL, g:career().bankroll)
@@ -97,6 +99,22 @@ describe("a career at the home game", function()
     end)
 end)
 
+describe("the review of a finished hand", function()
+    local function first_record(coach)
+        local g = play_env.new_game(memory_storage.new())
+        assert(g:set_preference("coach", coach))
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
+        play_env.play_hand(run, play_env.policy(11, "mixed"))
+        run:annotate(true)
+        return g:records()[1]
+    end
+
+    it("runs only while the coach is on", function()
+        assert.is_nil(first_record(false).review)
+        assert.is_table(first_record(true).review)
+    end)
+end)
+
 describe("a casino table with rake", function()
     it("takes the rake from the pots and never creates or loses a chip", function()
         local g = play_env.new_game(play_env.rich_backend(RICH))
@@ -114,6 +132,16 @@ describe("a casino table with rake", function()
 end)
 
 describe("the hall of fame", function()
+    it("keeps the best careers first and drops the worst past twenty", function()
+        local entries
+        for peak = 1, 25 do
+            entries = hall.with(entries, { id = "c" .. peak, peak_bankroll = peak * 1000, hands = peak })
+        end
+        assert.are.equal(20, #entries)
+        assert.are.equal(25000, entries[1].peak_bankroll)
+        assert.are.equal(6000, entries[20].peak_bankroll)
+    end)
+
     it("files two careers that started from the same seed as two entries", function()
         local cheapest = venues.get(ladder.HOME).buy_in.min
         local g = play_env.new_game(play_env.backend(cheapest + 100))
@@ -125,7 +153,8 @@ describe("the hall of fame", function()
             assert.are.equal(round, #g:hall_entries())
             g:new_career()
             assert.is_nil(g:career().seated)
-            g.doc.career.bankroll, g.doc.career.peak_bankroll = cheapest + 100, cheapest + 100
+            local doc = g.ledger.doc
+            doc.career.bankroll, doc.career.peak_bankroll = cheapest + 100, cheapest + 100
         end
         local first, second = g:hall_entries()[1], g:hall_entries()[2]
         assert.are.equal(first.seed, second.seed)

@@ -1,11 +1,12 @@
+local metrics = require("poker/ui/draw/metrics")
 local page_layout = require("poker/ui/page_layout")
+local util = require("poker/core/util")
 
 local navigator = {}
 
 local Navigator = {}
 Navigator.__index = Navigator
 
-local FIRST_PAGE = 1
 
 function navigator.labels(t)
     return {
@@ -30,27 +31,27 @@ end
 
 function Navigator:open_frame(name, args)
     local screen = self.screens[name]
-    if not screen then return nil, { code = "unknown_screen", detail = name } end
+    if not screen then return util.fail("unknown_screen", name) end
     local data, err = self.gateway.load(name, args or {})
     if data == nil then return nil, err end
     return { name = name, args = args or {}, screen = screen, data = data, state = screen.initial(args or {}, data),
-        index = FIRST_PAGE }
+        index = metrics.FIRST_PAGE }
+end
+
+function Navigator:set_frame(depth, name, args)
+    local frame, err = self:open_frame(name, args)
+    if not frame then return nil, err end
+    self.stack[depth] = frame
+    self.cached = nil
+    return true
 end
 
 function Navigator:push(name, args)
-    local frame, err = self:open_frame(name, args)
-    if not frame then return nil, err end
-    self.stack[#self.stack + 1] = frame
-    self.cached = nil
-    return true
+    return self:set_frame(#self.stack + 1, name, args)
 end
 
 function Navigator:replace(name, args)
-    local frame, err = self:open_frame(name, args)
-    if not frame then return nil, err end
-    self.stack[#self.stack] = frame
-    self.cached = nil
-    return true
+    return self:set_frame(#self.stack, name, args)
 end
 
 function Navigator:reset(name, args)
@@ -62,6 +63,7 @@ function Navigator:pop()
     if #self.stack <= 1 then return "exit" end
     self.stack[#self.stack] = nil
     self.cached = nil
+    if self:frame().screen.refresh_on_return then self:reload() end
     return "screen"
 end
 
@@ -93,7 +95,7 @@ end
 
 local function turn_page(self, delta)
     local frame = self:frame()
-    frame.index = math.max(FIRST_PAGE, frame.index + delta)
+    frame.index = math.max(metrics.FIRST_PAGE, frame.index + delta)
     return "page"
 end
 
@@ -104,13 +106,19 @@ function Navigator:effect(outcome)
     return self:apply(result)
 end
 
+-- A screen that cannot open often means the one on show is out of date, so it is read again.
+local function settled(self, opened)
+    if opened then return "screen" end
+    return self:reload()
+end
+
 function Navigator:apply(outcome)
     if outcome.back then return self:pop() end
     if outcome.exit then return "exit", outcome.result end
     if outcome.effect then return self:effect(outcome) end
-    if outcome.replace then return self:replace(outcome.replace, outcome.args) and "screen" or "state" end
-    if outcome.reset then return self:reset(outcome.reset, outcome.args) and "screen" or "state" end
-    return self:push(outcome.to, outcome.args) and "screen" or "state"
+    if outcome.replace then return settled(self, self:replace(outcome.replace, outcome.args)) end
+    if outcome.reset then return settled(self, self:reset(outcome.reset, outcome.args)) end
+    return settled(self, self:push(outcome.to, outcome.args))
 end
 
 function Navigator:press(control)

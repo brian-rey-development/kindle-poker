@@ -1,6 +1,7 @@
 local dice = require("poker/ai/dice")
 local profiles = require("poker/ai/profiles")
-local state = require("poker/core/engine/state")
+local util = require("poker/core/util")
+local view_of = require("poker/core/engine/view")
 
 local balance = {}
 
@@ -18,14 +19,13 @@ local function read_table(ctx)
     if ctx.table_read then
         return ctx.table_read
     end
-    local view, fold, sticky, count = ctx.view, 0, 0, 0
-    for _, entry in ipairs(view.seats) do
-        if entry.seat ~= view.seat and state.in_hand(entry) then
-            local profile = profiles.get(entry.profile_id) or profiles.unknown()
-            fold, sticky, count = fold + profile.fold_to_pressure, sticky + profile.call_down, count + 1
-        end
+    local view, fold, sticky = ctx.view, 0, 0
+    local rivals = view_of.opponents(view.seats, view.seat)
+    for _, entry in ipairs(rivals) do
+        local profile = profiles.for_seat(entry.profile_id)
+        fold, sticky = fold + profile.fold_to_pressure, sticky + profile.call_down
     end
-    count = math.max(count, 1)
+    local count = math.max(#rivals, 1)
     ctx.table_read = { fold = fold / count, sticky = sticky / count }
     return ctx.table_read
 end
@@ -43,7 +43,7 @@ local function neighbour_size(ctx, fraction)
     for i, size in ipairs(SIZES) do
         nearest = math.abs(size - fraction) < math.abs(SIZES[nearest] - fraction) and i or nearest
     end
-    return SIZES[math.min(#SIZES, math.max(1, nearest + dice.pick(ctx.roll, STEPS)))]
+    return SIZES[util.clamp(nearest + dice.pick(ctx.roll, STEPS), 1, #SIZES)]
 end
 
 -- Sizes grow against callers, and now and then a pro steps to the size next to the one it would use.
@@ -59,7 +59,7 @@ function balance.mix_size(ctx, fraction)
 end
 
 local function fold_lean(ctx)
-    return math.min(MAX_LEAN, math.max(MIN_LEAN, read_table(ctx).fold / FOLD_BASELINE))
+    return util.clamp(read_table(ctx).fold / FOLD_BASELINE, MIN_LEAN, MAX_LEAN)
 end
 
 -- Continuation bets without a hand only pay against a field that folds, so a pro scales them to it.

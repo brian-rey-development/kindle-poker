@@ -1,22 +1,8 @@
-local calendar = require("poker/career/calendar")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
-local news = require("poker/career/news")
-local staking = require("poker/career/staking")
 
-local opportunity = {}
-
-local SAFE_BUY_INS = 5
-local TOURNAMENT_SHARE = 5
-
-function opportunity.is_unlocked(career, venue)
-    return career.unlocked_venues[venue.id] == true or staking.covers(career, venue)
-end
-
-local function can_enter(career, venue)
-    if staking.covers(career, venue) then return true end
-    return career.bankroll >= venue.buy_in.min * TOURNAMENT_SHARE
-end
+local home_opportunity = {}
 
 local function card(caption, title, left, right, action, go)
     return { kind = "session", caption = caption, title = title, left = left, right = right, action = action, go = go }
@@ -30,117 +16,54 @@ local function resume_card(t, data)
     local resume = data.resume
     if not resume then return nil end
     return card("current", resume.venue_name, t("ui.home.hand_line", { hand = resume.hand_number }),
-        t("ui.home.chips_line", { chips = common.money(resume.chips) }), t("ui.home.act.continue"),
+        t("ui.home.chips_line", { chips = format.money(resume.chips) }), t("ui.home.act.continue"),
         { effect = "resume" })
 end
 
 local function stake_card(t, data)
-    if not staking.is_offered(data.career) then return nil end
+    if not data.stake_offered then return nil end
     return card("next", t("ui.home.stake_offer"), t("ui.home.stake_offer_detail"), nil, t("ui.home.act.stake"),
         common.go("stake"))
 end
 
 local function invited_card(t, data)
-    local by_venue = common.index_by(data.venues, "id")
-    for _, event in ipairs(news.recent(data.career)) do
-        local venue = event.type == "invited" and by_venue[event.venue_id]
-        if venue and opportunity.is_unlocked(data.career, venue) and data.career.bankroll >= venue.buy_in.min then
-            local name = lines.full_name(data.by_id, event.character_id)
-            return card("next", venue.name, t("ui.home.card.invited_by", { name = name }),
-                t("ui.home.card.stakes", { stakes = common.stakes(venue) }), t("ui.home.act.accept"), venue_go(venue))
-        end
+    local invitation = data.invitation
+    if not invitation then return nil end
+    local venue = invitation.venue
+    local name = lines.full_name(data.by_id, invitation.host)
+    return card("next", venue.name, t("ui.home.card.invited_by", { name = name }),
+        t("ui.home.card.stakes", { stakes = common.stakes(venue) }), t("ui.home.act.accept"), venue_go(venue))
+end
+
+local function entry_amount(t, tournament)
+    if tournament.free_entry then return t("ui.venue.free_entry") end
+    return format.money(tournament.venue.buy_in.min)
+end
+
+local function tournament_card(t, data)
+    local tournament = data.tournament
+    if not tournament then return nil end
+    local venue = tournament.venue
+    return card("next", venue.name, t("ui.home.card.today", { players = format.chips(venue.field) }),
+        t("ui.home.card.entry", { amount = entry_amount(t, tournament) }), t("ui.home.act.enter"),
+        venue_go(venue))
+end
+
+local function table_card(t, data)
+    local venue = data.best_table
+    if not venue then return nil end
+    return card("next", venue.name, t("ui.home.card.stakes", { stakes = common.stakes(venue) }),
+        t("ui.home.card.buy_in", { low = format.money(venue.buy_in.min) }), t("ui.home.act.play"), venue_go(venue))
+end
+
+local PICKERS = { resume_card, stake_card, invited_card, tournament_card, table_card }
+
+function home_opportunity.pick(t, data)
+    for _, build_card in ipairs(PICKERS) do
+        local block = build_card(t, data)
+        if block then return block end
     end
     return nil
 end
 
-local function entry_amount(t, career, venue)
-    if staking.covers(career, venue) then return t("ui.venue.free_entry") end
-    return common.money(venue.buy_in.min)
-end
-
-local function better_tournament(career, candidate, best)
-    if not best then return true end
-    if staking.covers(career, candidate) ~= staking.covers(career, best) then
-        return staking.covers(career, candidate)
-    end
-    return candidate.buy_in.min > best.buy_in.min
-end
-
-function opportunity.todays_tournament(data)
-    local best
-    for _, venue in ipairs(data.venues) do
-        local playable = common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
-            and calendar.is_open(venue, data.career.day) and can_enter(data.career, venue)
-        if playable and better_tournament(data.career, venue, best) then best = venue end
-    end
-    return best
-end
-
-local function tournament_card(t, data)
-    local venue = opportunity.todays_tournament(data)
-    if not venue then return nil end
-    return card("next", venue.name, t("ui.home.card.today", { players = common.players(venue.field) }),
-        t("ui.home.card.entry", { amount = entry_amount(t, data.career, venue) }), t("ui.home.act.enter"),
-        venue_go(venue))
-end
-
-local function better_table(career, candidate, best)
-    if not best then return true end
-    local safe = career.bankroll >= candidate.buy_in.max * SAFE_BUY_INS
-    local best_safe = career.bankroll >= best.buy_in.max * SAFE_BUY_INS
-    if safe ~= best_safe then return safe end
-    return candidate.big_blind > best.big_blind
-end
-
-function opportunity.best_table(data)
-    local best
-    for _, venue in ipairs(data.venues) do
-        local playable = not common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
-            and data.career.bankroll >= venue.buy_in.min
-        if playable and better_table(data.career, venue, best) then best = venue end
-    end
-    return best
-end
-
-local function sooner(career, candidate, best)
-    if not best then return true end
-    local days, best_days = calendar.days_until(candidate, career.day), calendar.days_until(best, career.day)
-    if days ~= best_days then return days < best_days end
-    return candidate.buy_in.min > best.buy_in.min
-end
-
-function opportunity.next_tournament(data)
-    local today = opportunity.todays_tournament(data)
-    if today then return today end
-    local best
-    for _, venue in ipairs(data.venues) do
-        local open = common.is_tournament(venue) and opportunity.is_unlocked(data.career, venue)
-        if open and sooner(data.career, venue, best) then best = venue end
-    end
-    return best
-end
-
-local function table_card(t, data)
-    local venue = opportunity.best_table(data)
-    if not venue then return nil end
-    return card("next", venue.name, t("ui.home.card.stakes", { stakes = common.stakes(venue) }),
-        t("ui.home.card.buy_in", { low = common.money(venue.buy_in.min) }), t("ui.home.act.play"), venue_go(venue))
-end
-
-local PICKERS = {
-    { id = "resume", build = resume_card },
-    { id = "stake", build = stake_card },
-    { id = "invited", build = invited_card },
-    { id = "tournament", build = tournament_card },
-    { id = "table", build = table_card },
-}
-
-function opportunity.pick(t, data)
-    for _, picker in ipairs(PICKERS) do
-        local block = picker.build(t, data)
-        if block then return block, picker.id end
-    end
-    return nil, nil
-end
-
-return opportunity
+return home_opportunity

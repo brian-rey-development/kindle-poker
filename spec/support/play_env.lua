@@ -1,5 +1,5 @@
 -- Builds a whole game on the real modules with a text-file backend, a stepping clock and scripted players.
-local career = require("poker/career/career")
+local clock = require("poker/core/clock")
 local game = require("poker/play/game")
 local memory_storage = require("support/memory_storage")
 local rng = require("poker/core/rng")
@@ -9,23 +9,20 @@ local venues = require("poker/career/venues")
 
 local play_env = {}
 
-local CLOCK_STEP_MS = 1
 local CAREER_SEED = 4242
 local TEST_BUDGETS = { bot_ms = 8, advise_ms = 10, review_ms = 10 }
 local HERO = 1
+local BACKER_REPUTATION, BACKER_HANDS = 20, 30
 local MAX_HANDS_GUARD = 400
 local MIXED_ROLLS = 10
 local BIG_CALL_SHARE = 0.35
 local STUBBORN_ROLL = 9
 
-function play_env.stepping_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + CLOCK_STEP_MS
-            return now
-        end,
-    }
+play_env.stepping_clock = clock.stepping
+
+-- What a bot turn needs: a clock that moves one step per read, so a run ends after the same number of reads.
+function play_env.bot_deps()
+    return { clock = clock.stepping() }
 end
 
 function play_env.deps(backend, overrides)
@@ -46,7 +43,7 @@ end
 -- A saved career with the given bankroll, ready to be loaded by a new game. open_all unlocks every venue
 -- and day picks the day of the career, which decides which tournaments run.
 local function saved_career(bankroll, open_all, day)
-    local saved = career.new(CAREER_SEED)
+    local saved = state.new(CAREER_SEED)
     saved.day = day or saved.day
     saved.bankroll, saved.peak_bankroll = bankroll, math.max(bankroll, saved.peak_bankroll)
     for _, venue in ipairs(venues.all()) do
@@ -68,7 +65,7 @@ end
 -- A career that cannot pay any table but has a name and a friend who offers to pay a tournament entry.
 function play_env.offered_backend(backer)
     local saved = saved_career(0)
-    saved.reputation, saved.met = staking.MIN_REPUTATION, { [backer] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } }
+    saved.reputation, saved.met = BACKER_REPUTATION, { [backer] = { hands = BACKER_HANDS, net = 0 } }
     saved.stake = assert(staking.offer(saved))
     return store(saved)
 end
@@ -122,11 +119,25 @@ function play_env.play_hand(run, policy)
     local guard = MAX_HANDS_GUARD
     while not run:hand_finished() and guard > 0 do
         guard = guard - 1
-        assert(run:human_act(policy.choose(run:legal())))
+        local events, err, moved = run:human_act(policy.choose(run:legal()))
+        assert(events or moved, err and err.code)
         run:advance()
     end
     assert(run:hand_finished(), "the hand did not end")
 end
+
+-- Plays hand after hand until the table is over, so a spec can see how a whole session ends.
+function play_env.play_out(run, policy)
+    while not run:is_over() do
+        play_env.play_hand(run, policy)
+        if not run:is_over() then assert(run:next_hand()) end
+    end
+end
+
+-- Checks when it can and folds otherwise, so it never risks a chip beyond the blinds.
+play_env.cautious = {
+    choose = function(legal) return { type = legal.check and "check" or "fold" } end,
+}
 
 function play_env.hero_stack(run)
     return run.session.seats[HERO].stack

@@ -1,3 +1,5 @@
+local util = require("poker/core/util")
+
 local profiles = {}
 
 -- The first nine are the classic frequency stats. The rest are optional behaviours that default to zero, so a
@@ -68,10 +70,6 @@ local TILT_SHIFT = {
 
 local BASE = {}
 
-local function clamp01(value)
-    return math.min(1, math.max(0, value))
-end
-
 local function complete(id, raw)
     local profile = { id = id }
     for _, field in ipairs(FIELDS) do
@@ -105,30 +103,18 @@ function profiles.get(id)
     return BASE[id]
 end
 
-function profiles.unknown()
-    return UNKNOWN
+function profiles.for_seat(id)
+    return BASE[id] or UNKNOWN
 end
 
 function profiles.ids()
     return { unpack(ORDER) }
 end
 
-function profiles.fields()
-    return { unpack(FIELDS) }
-end
-
-function profiles.list()
-    local out = {}
-    for i, id in ipairs(ORDER) do
-        out[i] = BASE[id]
-    end
-    return out
-end
-
 function profiles.apply(profile, tweaks)
     local out = { id = profile.id }
     for _, field in ipairs(FIELDS) do
-        out[field] = clamp01(profile[field] + (tweaks and tweaks[field] or 0))
+        out[field] = util.clamp(profile[field] + (tweaks and tweaks[field] or 0), 0, 1)
     end
     out.pfr = math.min(out.pfr, out.vpip)
     return out

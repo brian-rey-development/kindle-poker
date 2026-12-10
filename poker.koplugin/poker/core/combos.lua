@@ -1,12 +1,14 @@
 local cards = require("poker/core/cards")
+local util = require("poker/core/util")
 
 local combos = {}
 
-local RANK_COUNT = 13
-local CARD_COUNT = 52
+local RANK_COUNT, CARD_COUNT = cards.RANK_COUNT, cards.DECK_SIZE
+local RANK_KEY_STRIDE = 2048
+local RANKS_IN_CLASS_NAME = 2
 
-combos.COUNT = 1326
-combos.CLASS_COUNT = 169
+combos.COUNT = CARD_COUNT * (CARD_COUNT - 1) / 2
+combos.CLASS_COUNT = RANK_COUNT * RANK_COUNT
 
 local first_card, second_card = {}, {}
 
@@ -17,13 +19,6 @@ local function build_combo_tables()
             first_card[index], second_card[index] = low, high
         end
     end
-end
-
-function combos.index(c1, c2)
-    if c1 > c2 then
-        c1, c2 = c2, c1
-    end
-    return c2 * (c2 - 1) / 2 + c1 + 1
 end
 
 function combos.cards(index)
@@ -94,7 +89,7 @@ function combos.class_combos(class)
 end
 
 local function normalize(name)
-    return name:sub(1, 2):upper() .. name:sub(3):lower()
+    return name:sub(1, RANKS_IN_CLASS_NAME):upper() .. name:sub(RANKS_IN_CLASS_NAME + 1):lower()
 end
 
 local function resolve_class(spec)
@@ -104,10 +99,10 @@ local function resolve_class(spec)
     return type(spec) == "string" and class_by_name[normalize(spec)] or nil
 end
 
-function combos.parse_class(name)
+local function parse_class(name)
     local class = resolve_class(name)
     if not class then
-        return nil, { code = "invalid_class", detail = name }
+        return util.fail("invalid_class", name)
     end
     return class
 end
@@ -115,7 +110,7 @@ end
 function combos.range(specs, weight)
     local range = {}
     for _, spec in ipairs(specs) do
-        local class, err = combos.parse_class(spec)
+        local class, err = parse_class(spec)
         if not class then
             return nil, err
         end
@@ -124,6 +119,40 @@ function combos.range(specs, weight)
         end
     end
     return range
+end
+
+local function ranked_keys(scores)
+    local keys = {}
+    for index = 1, combos.COUNT do
+        local score = scores[index]
+        if score then
+            keys[#keys + 1] = score * RANK_KEY_STRIDE + index
+        end
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function score_of(key)
+    return math.floor(key / RANK_KEY_STRIDE)
+end
+
+-- Ranks the combos that have a score, weakest first, with equal scores ordered by combo index. Combos
+-- of equal score share one mid-rank, the average of the 1-based positions they hold. Returns the combos
+-- in order, the mid-rank of each combo and how many were ranked.
+function combos.rank(scores)
+    local keys = ranked_keys(scores)
+    local total, order, mid, first = #keys, {}, {}, 1
+    for position, key in ipairs(keys) do
+        order[position] = key % RANK_KEY_STRIDE
+        if position == total or score_of(keys[position + 1]) ~= score_of(key) then
+            for tied = first, position do
+                mid[order[tied]] = (first + position) / 2
+            end
+            first = position + 1
+        end
+    end
+    return order, mid, total
 end
 
 build_combo_tables()

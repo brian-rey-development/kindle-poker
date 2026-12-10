@@ -1,32 +1,5 @@
 -- Stand-ins for the AI lane. Each one steps aside as soon as the real module can be loaded.
-local combos = require("poker/core/combos")
-
 local ai_fallbacks = {}
-
-local function blocked_cards(view)
-    local blocked = {}
-    for _, list in ipairs({ view.hole, view.board }) do
-        for _, card in ipairs(list) do
-            blocked[card] = true
-        end
-    end
-    return blocked
-end
-
-local function ranges_stub()
-    return {
-        estimate = function(view)
-            local blocked, range = blocked_cards(view), {}
-            for index = 1, combos.COUNT do
-                local c1, c2 = combos.cards(index)
-                if not blocked[c1] and not blocked[c2] then
-                    range[index] = 1
-                end
-            end
-            return range
-        end,
-    }
-end
 
 local function venues_of(data, venue_id)
     local out = {}
@@ -64,7 +37,6 @@ local function library_stub()
 end
 
 local STUBS = {
-    ["poker/ai/ranges"] = ranges_stub,
     ["poker/ai/library"] = library_stub,
 }
 

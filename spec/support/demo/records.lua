@@ -53,41 +53,4 @@ function demo_records.hand_record()
         review = reviews() }
 end
 
-local function pot_odds_drill()
-    return {
-        kind = "pot_odds",
-        prompt = { key = "ui.demo.drill.pot_odds_prompt", params = { bet = "USD 1,20", pot = "USD 3,40" } },
-        spot = { hole = parse("Ah 9h"), board = parse("Kh 7h 2c"), pot = 340, bet = 120, position = "btn" },
-        options = {
-            { id = "call", label_key = "ui.demo.drill.call" }, { id = "fold", label_key = "ui.demo.drill.fold" },
-        },
-        answer = "call",
-        explain = { key = "ui.demo.drill.pot_odds_explain",
-            params = { call = "USD 1,20", pot = "USD 4,60", needed = "21%", equity = "35%" } },
-    }
-end
-
-local function best_hand_drill()
-    return {
-        kind = "best_hand", prompt = { key = "ui.demo.drill.best_hand_prompt", params = {} },
-        spot = { hands = { parse("Th Jc"), parse("Kh Kc") }, board = parse("9h 8d 7c 2s Kd") },
-        options = {
-            { id = "a", label_key = "ui.demo.drill.hand_a" }, { id = "b", label_key = "ui.demo.drill.hand_b" },
-        },
-        answer = "a", explain = { key = "ui.demo.drill.best_hand_explain", params = {} },
-    }
-end
-
-function demo_records.drill(kind)
-    local drill = kind == "best_hand" and best_hand_drill() or pot_odds_drill()
-    drill.kind = kind
-    return drill
-end
-
-function demo_records.check(drill)
-    return function(option_id)
-        return { correct = option_id == drill.answer, explain = drill.explain }
-    end
-end
-
 return demo_records

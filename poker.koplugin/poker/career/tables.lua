@@ -1,19 +1,18 @@
+local blinds = require("poker/career/blinds")
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
-local tournament = require("poker/modes/tournament")
-local blinds = require("poker/career/blinds")
+local kinds = require("poker/core/engine/kinds")
 local library = require("poker/ai/library")
+local statuses = require("poker/core/engine/statuses")
+local tournament = require("poker/modes/tournament")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local tables = {}
 
-local HUMAN_SEAT = 1
-local HUMAN_NAME = "Vos"
+local HUMAN_SEAT = require("poker/core/engine/session").HUMAN_SEAT
+local HUMAN_MARKER = "hero"
 local DEFAULT_STACK_BIG_BLINDS = 100
-
-local function failure(code, detail)
-    return nil, { code = code, detail = detail }
-end
 
 local AVOIDED_RANK, MET_RANK = 2, 1
 
@@ -63,15 +62,15 @@ local function seat_info(character, seat)
 end
 
 local function roster_of(characters)
-    local roster = { { seat = HUMAN_SEAT, name = HUMAN_NAME } }
+    local roster = { { seat = HUMAN_SEAT, name = HUMAN_MARKER } }
     for i, character in ipairs(characters) do
         roster[#roster + 1] = seat_info(character, HUMAN_SEAT + i)
     end
     return roster
 end
 
-local function clamp(value, low, high)
-    return math.max(low, math.min(high, value))
+function tables.default_buy_in(venue)
+    return util.clamp(DEFAULT_STACK_BIG_BLINDS * venue.big_blind, venue.buy_in.min, venue.buy_in.max)
 end
 
 local function cash_stack(current, venue)
@@ -79,37 +78,27 @@ local function cash_stack(current, venue)
     if seated and seated.venue_id == venue.id then
         return seated.buy_in
     end
-    return clamp(DEFAULT_STACK_BIG_BLINDS * venue.big_blind, venue.buy_in.min, venue.buy_in.max)
+    return tables.default_buy_in(venue)
 end
 
--- Cash tables never rebuy, because every chip must come out of the bankroll through career.sit.
 local function cash_mode(current, venue, seats)
     return cash.config({
         seats = seats,
         small_blind = venue.small_blind,
         big_blind = venue.big_blind,
         starting_stack = cash_stack(current, venue),
-        rebuy = false,
-        replace_busted = true,
         rake = venue.rake,
     })
 end
 
 local function tournament_mode(venue, seats)
-    local mode, err = tournament.config({ seats = seats, starting_stack = venue.starting_stack })
-    if not mode then
-        return nil, err
-    end
-    local out = {}
-    for k, v in pairs(mode) do
-        out[k] = v
-    end
-    out.levels, out.replace_busted = blinds.ladder(venue), true
-    return out
+    return tournament.config({
+        seats = seats, starting_stack = venue.starting_stack, levels = blinds.ladder(venue),
+    })
 end
 
 local function mode_for(current, venue, seats)
-    if venue.kind == "tournament" then
+    if kinds.is_tournament(venue) then
         return tournament_mode(venue, seats)
     end
     return cash_mode(current, venue, seats)
@@ -118,11 +107,11 @@ end
 function tables.build(current, venue_id, rng)
     local venue = venues.get(venue_id)
     if not venue then
-        return failure("unknown_venue", venue_id)
+        return util.fail("unknown_venue", venue_id)
     end
     local characters = pick_characters(current, venue_id, {}, venue.seats - 1, rng)
     if #characters == 0 then
-        return failure("no_characters", venue_id)
+        return util.fail("no_characters", venue_id)
     end
     local mode, err = mode_for(current, venue, #characters + 1)
     if not mode then
@@ -133,7 +122,7 @@ end
 
 local function open_seat(session)
     for _, entry in ipairs(session.seats) do
-        if entry.status == "open" then
+        if entry.status == statuses.OPEN then
             return entry.seat
         end
     end
@@ -153,12 +142,12 @@ end
 function tables.replace_busted(current, session, venue_id, rng, extra)
     local seat = open_seat(session)
     if not seat then
-        return failure("no_open_seat")
+        return util.fail("no_open_seat")
     end
     local options = extra or {}
     local picked = pick_characters(current, venue_id, seated_characters(session), 1, rng, options.avoid)
     if #picked == 0 then
-        return failure("no_characters", venue_id)
+        return util.fail("no_characters", venue_id)
     end
     return seat_info(picked[1], seat), options.stack or session.mode.starting_stack
 end

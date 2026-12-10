@@ -2,9 +2,11 @@ local env = require("support/coach_env")
 local drills = require("poker/coach/drills")
 local i18n = require("poker/i18n/init")
 local rng = require("poker/core/rng")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
 
 local PREFIXES = { "coach" }
-local LANGUAGES = { "es" }
+local LANGUAGES = { "es", "en" }
 local PLUGIN = "poker.koplugin/poker/"
 local SEED = 5
 
@@ -70,10 +72,10 @@ describe("coach texts", function()
     local explain = require("poker/coach/explain")
 
     local function full_params()
-        local view = { blinds = { big = 50 }, to_call = 100, legal = { check = false } }
-        local analysis = { equity = 0.4, pot_odds = 0.25, pot = 300, ev = { call = 20 },
+        local view = { blinds = { big = 50 }, to_call = 100, legal = { [CHECK] = false } }
+        local analysis = { equity = 0.4, pot_odds = 0.25, pot = 300, ev = { [CALL] = 20 },
             raise = { value = 55, total = 400, fold_prob = 0.3 } }
-        local detail = { kind = "fold", best = "call", verdict = "mistake", chosen_ev = 0, best_ev = 20, loss = 20 }
+        local detail = { kind = FOLD, best = CALL, verdict = "mistake", chosen_ev = 0, best_ev = 20, loss = 20 }
         return explain.review(view, analysis, detail).params
     end
 
@@ -83,7 +85,9 @@ describe("coach texts", function()
             local t = i18n.new(lang)
             for key in pairs(strings_of(lang, "coach")) do
                 if key:find("^coach%.advise%.") or key:find("^coach%.review%.") then
-                    assert.is_false(unresolved(t(key, params)), key .. " " .. lang)
+                    local text = t(key, params)
+                    assert.is_false(unresolved(text), key .. " " .. lang)
+                    assert.is_nil(text:find("%%%%"), key .. " " .. lang)
                 end
             end
         end

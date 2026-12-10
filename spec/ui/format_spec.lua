@@ -47,21 +47,68 @@ describe("format.percent", function()
         assert.are.equal("0%", format.percent(0.004))
         assert.are.equal("100%", format.percent(1))
     end)
-
-    it("uses a decimal comma when decimals are asked for", function()
-        assert.are.equal("22,5%", format.percent(0.225, 1))
-    end)
 end)
 
 describe("format cards", function()
-    it("writes ten as 10 and keeps the standard suit letters", function()
-        assert.are.equal("As", format.card_text(cards.parse("As")))
-        assert.are.equal("10d", format.card_text(cards.parse("Td")))
-        assert.are.equal("2c", format.card_text(cards.parse("2c")))
+    it("writes ten as 10", function()
+        assert.are.equal("A", format.rank_label(cards.parse("As")))
+        assert.are.equal("10", format.rank_label(cards.parse("Td")))
+        assert.are.equal("2", format.rank_label(cards.parse("2c")))
     end)
 
-    it("takes the first word of a name", function()
+    it("takes the first word of a name and keeps surname first names whole", function()
         assert.are.equal("Rocío", format.first_name("Rocío Ferrante"))
         assert.are.equal("Vos", format.first_name("Vos"))
+        assert.are.equal("Jung Ha-rin", format.first_name("Jung Ha-rin"))
+    end)
+end)
+
+describe("format.seat_names", function()
+    local roster = {
+        { seat = 1, name = "Vos" }, { seat = 2, name = "Felipe Aranda" }, { seat = 3, name = "Felipe Arriagada" },
+        { seat = 4, name = "Rocío Ferrante" }, { seat = 5, name = "Seo Tae-gyu" },
+    }
+
+    it("tells apart seated players who share a first name", function()
+        local names = format.seat_names(roster, 1, "Vos")
+        assert.are.equal("Felipe Ara.", names[2])
+        assert.are.equal("Felipe Arr.", names[3])
+        assert.are.equal("Rocío", names[4])
+        assert.are.equal("Seo Tae-gyu", names[5])
+    end)
+
+    it("shows the hero under the given name, even when the roster stored another or none", function()
+        assert.are.equal("You", format.seat_names(roster, 1, "You")[1])
+        assert.are.equal("You", format.seat_names({}, 1, "You")[1])
+    end)
+end)
+
+describe("format fragments", function()
+    it("signs a gain and leaves a loss and zero as money", function()
+        assert.are.equal("+USD 12,50", format.signed_money(1250))
+        assert.are.equal("-USD 12,50", format.signed_money(-1250))
+        assert.are.equal("USD 0,00", format.signed_money(0))
+    end)
+
+    it("shows a dash for a missing number", function()
+        assert.are.equal(format.MISSING, format.percent(nil))
+        assert.are.equal(format.MISSING, format.decimal(nil, 1))
+        assert.are.equal(format.MISSING, format.metric("vpip", nil))
+    end)
+
+    it("shows aggression with one decimal and every other metric as a percent", function()
+        assert.are.equal("2,5", format.metric("af", 2.5))
+        assert.are.equal("28%", format.metric("vpip", 0.28))
+        assert.are.equal("61%", format.metric("coach_accuracy", 0.61))
+    end)
+
+    it("joins the parts that exist with a middle dot", function()
+        assert.are.equal("a · c", format.join("a", nil, "c"))
+        assert.are.equal("a", format.join("a", nil, nil))
+        assert.is_nil(format.join(nil, nil))
+    end)
+
+    it("capitalizes the first letter", function()
+        assert.are.equal("Lunes", format.capital("lunes"))
     end)
 end)

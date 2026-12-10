@@ -1,3 +1,4 @@
+local geometry = require("poker/ui/draw/geometry")
 local util = require("poker/ui/draw/blocks/util")
 
 local text = {}
@@ -8,9 +9,6 @@ local HEADING_PAD = 12
 local PORTRAIT_SIZE = 112
 local PORTRAIT_GAP = 16
 local PARAGRAPH_MAX_LINES = 12
-local HERO_GAPS = { label = 4, value = 4, bottom = 20 }
-local FACT_HEIGHT = 44
-local FACT_GAP = 12
 local STAT_HEAD = 44
 local STAT_NOTE_LINES = 2
 local STAT_PAD = 12
@@ -35,8 +33,8 @@ end
 function heading.paint(canvas, l, block, rect, prep)
     local size = l.px(PORTRAIT_SIZE)
     local id = util.portrait_of(canvas, block)
-    if id then util.portrait(canvas, l, id, { x = rect.x, y = rect.y, w = size, h = size }) end
-    local lead = id and math.max(0, math.floor((size - prep.text_h) / 2)) or 0
+    if id then util.framed_image(canvas, l, "portrait", id, { x = rect.x, y = rect.y, w = size, h = size }) end
+    local lead = id and math.max(0, geometry.centered(size, prep.text_h)) or 0
     local body = { x = rect.x + prep.room, y = rect.y + lead, w = rect.w - prep.room }
     util.paint_lines(canvas, prep.lines, body, { line_h = prep.line_h, size = l.text.l, bold = true, ink = "black" })
     if not block.sub then return end
@@ -60,54 +58,6 @@ function paragraph.paint(canvas, _, block, rect, prep)
     })
 end
 
-local hero = {}
-
-local HERO_SUB_LINES = 2
-
-local function hero_size(canvas, l, value, width)
-    local natural = canvas:measure(value, l.text.xl, true)
-    if natural <= width then return l.text.xl end
-    return math.max(l.text.l, math.floor(l.text.xl * width / natural))
-end
-
-function hero.measure(canvas, l, block, width)
-    local sub_h = util.line_height(l.text.m)
-    local lines = block.sub and util.wrap(canvas, block.sub, l.text.m, false, width, HERO_SUB_LINES) or {}
-    local gaps = HERO_GAPS
-    local h = util.line_height(l.text.s) + l.px(gaps.label) + util.line_height(l.text.xl) + l.px(gaps.value)
-    return h + #lines * sub_h + l.px(gaps.bottom),
-        { size = hero_size(canvas, l, block.value, width), lines = lines, sub_h = sub_h }
-end
-
-function hero.paint(canvas, l, block, rect, prep)
-    local label_h, value_h = util.line_height(l.text.s), util.line_height(l.text.xl)
-    local y = rect.y
-    util.put(canvas, block.label, { x = rect.x, w = rect.w, align = "center", size = l.text.s, ink = "dark",
-        baseline = util.baseline(y, label_h, l.text.s) })
-    y = y + label_h + l.px(HERO_GAPS.label)
-    util.put(canvas, block.value, { x = rect.x, w = rect.w, align = "center", size = prep.size, bold = true,
-        baseline = util.baseline(y, value_h, prep.size) })
-    y = y + value_h + l.px(HERO_GAPS.value)
-    util.paint_lines(canvas, prep.lines, { x = rect.x, y = y, w = rect.w },
-        { line_h = prep.sub_h, size = l.text.m, ink = "dark", align = "center" })
-end
-
-local fact = {}
-
-function fact.measure(_, l)
-    return l.px(FACT_HEIGHT)
-end
-
-function fact.paint(canvas, l, block, rect)
-    local size = l.text.m
-    local label_w = canvas:measure(block.label, l.text.s, false)
-    local baseline = util.baseline(rect.y, rect.h, size)
-    util.put(canvas, block.label, { x = rect.x, w = label_w, size = l.text.s, ink = "dark", baseline = baseline })
-    local room = rect.w - label_w - l.px(FACT_GAP)
-    util.put(canvas, block.value, { x = rect.x + rect.w - room, w = room, align = "right", size = size, bold = true,
-        baseline = baseline })
-end
-
 local stat = {}
 
 function stat.measure(canvas, l, block, width)
@@ -129,8 +79,6 @@ end
 
 text.heading = heading
 text.text = paragraph
-text.hero = hero
-text.fact = fact
 text.stat = stat
 
 return text

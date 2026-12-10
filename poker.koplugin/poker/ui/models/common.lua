@@ -3,28 +3,10 @@ local format = require("poker/ui/format")
 local common = {}
 
 local LADDER_STEP_BLINDS = 10
-local DEFAULT_STACK_BLINDS = 100
-local NO_VALUE = "-"
-
-function common.players(value)
-    return format.chips(value)
-end
-
-function common.money(cents)
-    return format.money(cents)
-end
-
-function common.signed_money(cents)
-    if cents > 0 then return "+" .. format.money(cents) end
-    return format.money(cents)
-end
+local REQUIREMENT_FORMAT = { bankroll = format.money, reputation = format.chips }
 
 function common.stakes(venue)
     return format.blinds(venue.small_blind, venue.big_blind, true)
-end
-
-function common.is_tournament(venue)
-    return venue.kind == "tournament"
 end
 
 function common.go(to, args)
@@ -37,36 +19,34 @@ function common.optional_text(t, key, params)
     return text ~= key and text or nil
 end
 
-function common.decimal(value, digits)
-    if value == nil then return NO_VALUE end
-    return (string.format("%." .. digits .. "f", value):gsub("%.", ","))
+function common.net_text(t, net, fmt)
+    if net == 0 then return t("ui.result.even") end
+    return t(net > 0 and "ui.result.won" or "ui.result.lost", { amount = fmt(math.abs(net)) })
 end
 
-function common.percent(ratio)
-    if ratio == nil then return NO_VALUE end
-    return format.percent(ratio)
+function common.net_value(t, net, even_key)
+    if net == 0 then return t(even_key) end
+    return format.signed_money(net)
+end
+
+function common.append(list, ...)
+    for _, extra in ipairs({ ... }) do
+        for _, item in ipairs(extra) do list[#list + 1] = item end
+    end
+    return list
 end
 
 function common.buy_in_step(venue)
     return math.max(venue.big_blind * LADDER_STEP_BLINDS, 1)
 end
 
-function common.default_buy_in(venue, low, high)
-    local wanted = venue.big_blind * DEFAULT_STACK_BLINDS
-    return math.max(low, math.min(high, wanted))
-end
-
-function common.index_by(list, key)
-    local out = {}
-    for _, item in ipairs(list) do out[item[key]] = item end
-    return out
-end
-
-function common.sorted_copy(list, less)
-    local out = {}
-    for index, item in ipairs(list) do out[index] = item end
-    table.sort(out, less)
-    return out
+-- A requirement is { kind, need, have }. Its text lives under prefix .. kind, and a kind without a
+-- number, like an invitation, has no amounts to show.
+function common.requirement(t, prefix, requirement)
+    local show = REQUIREMENT_FORMAT[requirement.kind]
+    if not show then return t(prefix .. requirement.kind) end
+    return t(prefix .. requirement.kind,
+        { need = show(requirement.need), have = requirement.have and show(requirement.have) })
 end
 
 function common.count(t, key, amount)

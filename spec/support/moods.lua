@@ -2,6 +2,7 @@
 local cash = require("poker/modes/cash")
 local harness = require("core/engine/harness")
 local session = require("poker/core/engine/session")
+local sessions = require("support/sessions")
 
 local moods = {}
 
@@ -14,20 +15,11 @@ local FLUSH_BOARD = "Kc Kd 4c 7c 2s"
 local FLUSH_LOSER, FULL_HOUSE_WINNER = "Ac Qc", "Kh 4d"
 local BIG_RAISE = 400
 
-local function roster(profile_id)
-    local list = { { seat = 1, name = "Vos" } }
-    for seat = 2, moods.SEATS do
-        list[seat] = { seat = seat, name = "Bot " .. seat, profile_id = profile_id, difficulty = "normal" }
-    end
-    return list
-end
-
--- opts: replace_busted, profile_id (default tilter), seed.
+-- opts: profile_id (default tilter), seed.
 function moods.new_session(opts)
     opts = opts or {}
-    local mode = assert(cash.config({ seats = moods.SEATS, small_blind = 5, big_blind = 10, rebuy = true }))
-    mode.replace_busted = opts.replace_busted or false
-    return assert(session.new(mode, roster(opts.profile_id or "tilter"), opts.seed or 1))
+    local mode = assert(cash.config({ seats = moods.SEATS, small_blind = 5, big_blind = 10, starting_stack = 1000 }))
+    return assert(session.new(mode, sessions.roster(moods.SEATS, opts.profile_id or "tilter"), opts.seed or 1))
 end
 
 function moods.hand_of(s, holes, board, steps)

@@ -2,15 +2,13 @@ package.path = "poker.koplugin/?.lua;" .. package.path
 
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
+local clocks = require("poker/core/clock")
 local rng = require("poker/core/rng")
+local state = require("poker/core/engine/state")
 
 local SEED = 20261209
 local SAMPLES = tonumber(arg and arg[1]) or 400000
 local OUTPUT = arg and arg[2] or "poker.koplugin/poker/ai/data/preflop_equity.lua"
-local MAX_OPPONENTS = 5
-local MS_PER_SECOND = 1000
-
-local clock = { now_ms = function() return os.clock() * MS_PER_SECOND end }
 
 local function random_opponents(count)
     local out = {}
@@ -25,14 +23,15 @@ local function class_equity(class, opponents, generator)
     local c1, c2 = combos.cards(combos.class_combos(class)[1])
     local result = equity.estimate({
         hero = { c1, c2 }, board = {}, opponents = random_opponents(opponents),
-        budget_ms = math.huge, max_samples = SAMPLES, exact = false, rng = generator, clock = clock,
+        budget_ms = math.huge, max_samples = SAMPLES, exact = false, rng = generator,
+        clock = clocks.frozen(),
     })
     return result.equity
 end
 
 local function class_row(class, generator)
     local values = {}
-    for opponents = 1, MAX_OPPONENTS do
+    for opponents = 1, state.MAX_OPPONENTS do
         values[opponents] = string.format("%.4f", class_equity(class, opponents, generator))
     end
     return string.format("    [%d] = { %s }, -- %s", class, table.concat(values, ", "), combos.class_name(class))

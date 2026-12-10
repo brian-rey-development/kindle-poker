@@ -1,5 +1,7 @@
 local harness = require("core/engine/harness")
 local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CALL = action_kinds.FOLD, action_kinds.CALL
 
 local HOLES = { [1] = "As Ad", [2] = "Kc Kd", [3] = "Qc Qd", [4] = "Jc Jd", [5] = "Tc Td", [6] = "9c 9d" }
 
@@ -18,6 +20,43 @@ local function by_seat(list)
     end
     return out
 end
+
+describe("view.POSITION_LABELS", function()
+    it("labels every position a table can produce", function()
+        for count = 2, 6 do
+            for _, id in pairs(view.positions((table_of(count, count)))) do
+                assert.is_string(view.POSITION_LABELS[id])
+            end
+        end
+        assert.are.equal("HJ", view.POSITION_LABELS.mp)
+    end)
+end)
+
+describe("view.POSITION_ORDER", function()
+    it("lists every labelled position once, from the button round to the cutoff", function()
+        assert.are.same({ "btn", "sb", "bb", "utg", "mp", "co" }, view.POSITION_ORDER)
+        local labelled = 0
+        for _ in pairs(view.POSITION_LABELS) do
+            labelled = labelled + 1
+        end
+        assert.are.equal(labelled, #view.POSITION_ORDER)
+    end)
+end)
+
+describe("view.public_event", function()
+    it("copies an event without the bot reason and leaves the event alone", function()
+        local event = { type = "acted", seat = 2, reason = { line = "value" } }
+        assert.are.same({ type = "acted", seat = 2 }, view.public_event(event))
+        assert.are.equal("value", event.reason.line)
+    end)
+
+    it("copies an event that has no reason", function()
+        local event = { type = "hand_ended" }
+        local copy = view.public_event(event)
+        assert.are.same(event, copy)
+        assert.are_not.equal(event, copy)
+    end)
+end)
 
 describe("view.positions", function()
     local function positions(count)
@@ -54,8 +93,8 @@ describe("view.for_seat", function()
     end)
 
     it("strips the reasons of other seats' decisions but not its own", function()
-        local st = harness.act(table_of(3, 3), 3, { type = "call", reason = { line = "value", equity = 0.9 } })
-        st = harness.act(st, 1, { type = "call", reason = { line = "pot_odds", equity = 0.3 } })
+        local st = harness.act(table_of(3, 3), 3, { type = CALL, reason = { line = "value", equity = 0.9 } })
+        st = harness.act(st, 1, { type = CALL, reason = { line = "pot_odds", equity = 0.3 } })
         local acted = harness.of_type(view.for_seat(st, 1).history, "acted")
         assert.is_nil(acted[1].reason)
         assert.are.equal("pot_odds", acted[2].reason.line)
@@ -77,8 +116,8 @@ describe("view.for_seat", function()
     it("offers legal actions only to the seat on turn", function()
         local st = table_of(3, 3)
         assert.are.equal(3, st.to_act)
-        assert.is_true(view.for_seat(st, 3).legal.fold)
-        assert.is_false(view.for_seat(st, 1).legal.fold)
+        assert.is_true(view.for_seat(st, 3).legal[FOLD])
+        assert.is_false(view.for_seat(st, 1).legal[FOLD])
     end)
 
     it("carries profile ids and positions for every seat", function()
@@ -88,5 +127,23 @@ describe("view.for_seat", function()
         assert.are.equal("rock", seats[2].profile_id)
         assert.are.equal("btn", seats[3].position)
         assert.are.equal("out", seats[4].status)
+    end)
+end)
+
+describe("view.opponents", function()
+    it("lists the other seats still in the hand, in seat order", function()
+        local st = harness.play(table_of(4, 4), { "3 fold" })
+        local seats = {}
+        for _, entry in ipairs(view.opponents(st.players, 1)) do
+            seats[#seats + 1] = entry.seat
+        end
+        assert.are.same({ 2, 4 }, seats)
+    end)
+
+    it("reads the seat views of a view the same way", function()
+        local st = table_of(3, 3)
+        local seen = view.for_seat(st, 1)
+        assert.are.equal(#view.opponents(st.players, 1), #view.opponents(seen.seats, 1))
+        assert.are.equal(seen.active_opponents, #view.opponents(seen.seats, 1))
     end)
 end)

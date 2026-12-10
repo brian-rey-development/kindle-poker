@@ -1,83 +1,28 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local combos = require("poker/core/combos")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
+local range_models = require("poker/ai/range_models")
+local seating = require("poker/core/engine/seats")
+local state = require("poker/core/engine/state")
 local strength = require("poker/ai/strength")
+local util = require("poker/core/util")
 
 local ranges = {}
 
-local BOARD_SIZE = { flop = 3, turn = 4, river = 5 }
-local PREFLOP_KIND = { bet = "raise", raise = "raise", call = "call", check = "check" }
+local BET, RAISE, CALL, CHECK = action_kinds.BET, action_kinds.RAISE, action_kinds.CALL, action_kinds.CHECK
+local BOARD_SIZE = { [state.FLOP] = 3, [state.TURN] = 4, [state.RIVER] = 5 }
+local PREFLOP_KIND = { [BET] = RAISE, [RAISE] = RAISE, [CALL] = CALL, [CHECK] = CHECK }
 
 local WEIGHT_FLOOR = 0.03
-local BET_LOW, BET_SIZE_SHIFT, BET_RAISE_SHIFT, BET_SPAN = 0.42, 0.10, 0.06, 0.25
-local MAX_FRACTION_SHIFT = 1.5
-local CALL_LOW, CALL_SIZE_SHIFT, CALL_DOWN_SHIFT, CALL_SPAN = 0.30, 0.12, 0.15, 0.25
-local MONSTER_START, MONSTER_RAISE_SHARE = 0.90, 0.5
-local DRAW_SCALE, CALL_DRAW_SHARE, AIR_CALL_SHARE = 3.0, 0.9, 0.15
-local BLUFF_SHARE, CBET_BLUFF_SHARE, SPLASH_SHARE = 0.6, 0.5, 1.0
-local TRAP_START, TRAP_END, TRAP_SHARE = 0.70, 0.95, 0.6
 local MEMO_ACTION_SLOTS, MEMO_BOARD_SLOTS = 256, 8
 local UNKNOWN_PROFILE = "unknown"
-
-local function ramp(x, low, high)
-    if x <= low then
-        return 0
-    end
-    return x >= high and 1 or (x - low) / (high - low)
-end
-
-local function bet_params(profile, action, spot)
-    local size = math.min(action.frac, MAX_FRACTION_SHIFT)
-    local low = BET_LOW + BET_SIZE_SHIFT * size + BET_RAISE_SHIFT * action.raises_before
-    local air = math.max(profile.bluff * BLUFF_SHARE, profile.splash * SPLASH_SHARE)
-    if spot.cbet then
-        air = math.max(air, profile.cbet * CBET_BLUFF_SHARE)
-    end
-    return { low = low, high = low + BET_SPAN, aggression = profile.aggression, air = air }
-end
-
-local function bet_weight(params, pct, draw)
-    return math.max(ramp(pct, params.low, params.high), params.aggression * math.min(1, draw * DRAW_SCALE),
-        params.air)
-end
-
-local function call_params(profile, action)
-    local size = math.min(action.frac, MAX_FRACTION_SHIFT)
-    local low = CALL_LOW + CALL_SIZE_SHIFT * size - CALL_DOWN_SHIFT * profile.call_down
-    return {
-        low = low,
-        high = low + CALL_SPAN,
-        air = profile.call_down * AIR_CALL_SHARE,
-        raise_share = MONSTER_RAISE_SHARE * profile.aggression,
-    }
-end
-
-local function call_weight(params, pct, draw)
-    local value = ramp(pct, params.low, params.high) * (1 - params.raise_share * ramp(pct, MONSTER_START, 1))
-    return math.max(value, math.min(1, draw * DRAW_SCALE) * CALL_DRAW_SHARE, params.air)
-end
-
-local function check_params(profile)
-    return { trap = TRAP_SHARE * profile.aggression * (1 - profile.slowplay) }
-end
-
-local function check_weight(params, pct)
-    return 1 - params.trap * ramp(pct, TRAP_START, TRAP_END)
-end
-
-local BET = { params = bet_params, weight = bet_weight }
-local MODELS = {
-    bet = BET,
-    raise = BET,
-    call = { params = call_params, weight = call_weight },
-    check = { params = check_params, weight = check_weight },
-}
 
 local function last_preflop_action(actions)
     local last
     for _, action in ipairs(actions or {}) do
-        if action.street == "preflop" and PREFLOP_KIND[action.kind] then
+        if action.street == state.PREFLOP and PREFLOP_KIND[action.kind] then
             last = action
         end
     end
@@ -89,8 +34,8 @@ local function preflop_prior(view, info, profile, scan)
     local low, high = 0, 1
     if last then
         local price_bb = last.added / view.blinds.big
-        low, high = preflop.band(profile, info.position, facts.seated_count(view), PREFLOP_KIND[last.kind],
-            last.raises_before, price_bb)
+        local players = seating.count(view.seats, seating.is_seated)
+        low, high = preflop.band(profile, info.position, players, PREFLOP_KIND[last.kind], last.raises_before, price_bb)
     end
     return preflop.combo_weights(low, high)
 end
@@ -120,15 +65,15 @@ local function strengths_for(view, size, limit)
 end
 
 local function is_cbet(scan, seat, action)
-    return scan.pf_aggressor == seat and action.street == "flop" and action.raises_before == 0
-        and action.kind == "bet"
+    return scan.pf_aggressor == seat and action.street == state.FLOP and action.raises_before == 0
+        and action.kind == BET
 end
 
 -- Returns the narrowed weights and whether every action was used, since the clock can run out first.
 local function narrow_postflop(weights, view, seat, profile, scan, limit)
     local board_size = #view.board
     for _, action in ipairs(scan.by_seat[seat] or {}) do
-        local size, model = BOARD_SIZE[action.street], MODELS[action.kind]
+        local size, model = BOARD_SIZE[action.street], range_models[action.kind]
         if size and model and board_size >= size then
             local strengths = strengths_for(view, size, limit)
             if not strengths then
@@ -141,19 +86,19 @@ local function narrow_postflop(weights, view, seat, profile, scan, limit)
     return weights, true
 end
 
-local function dead_cards(view)
+-- The cards no rival can hold, as a set: the viewer's own and the board.
+function ranges.dead_cards(view)
     local dead = {}
-    for _, card in ipairs(view.hole) do
-        dead[card] = true
-    end
-    for index = 1, #view.board do
-        dead[view.board[index]] = true
+    for _, list in ipairs({ view.hole, view.board }) do
+        for _, card in ipairs(list) do
+            dead[card] = true
+        end
     end
     return dead
 end
 
 local function without_dead(weights, view)
-    local dead, out = dead_cards(view), {}
+    local dead, out = ranges.dead_cards(view), {}
     for index = 1, combos.COUNT do
         local weight = weights[index]
         if weight then
@@ -166,7 +111,7 @@ local function without_dead(weights, view)
     return out
 end
 
-local hand_memos = setmetatable({}, { __mode = "k" })
+local hand_memos = util.memo(nil, true)
 
 -- A hand is told apart by its first logged event, which every seat's view shares.
 -- Each profile id has its own memo because the weights depend on who the seat is read as.
@@ -175,18 +120,8 @@ local function memo_of(view, seat)
     if not token then
         return nil
     end
-    local by_profile = hand_memos[token]
-    if not by_profile then
-        by_profile = {}
-        hand_memos[token] = by_profile
-    end
-    local profile_id = view.seats[seat].profile_id or UNKNOWN_PROFILE
-    local memo = by_profile[profile_id]
-    if not memo then
-        memo = {}
-        by_profile[profile_id] = memo
-    end
-    return memo
+    local by_profile = hand_memos.fetch(token, util.memo)
+    return by_profile.fetch(view.seats[seat].profile_id or UNKNOWN_PROFILE, util.memo)
 end
 
 local function memo_key(seat, scan, board_size)
@@ -196,7 +131,7 @@ end
 
 local function narrowed(view, seat, scan, limit)
     local info = view.seats[seat]
-    local profile = profiles.get(info.profile_id) or profiles.unknown()
+    local profile = profiles.for_seat(info.profile_id)
     return narrow_postflop(preflop_prior(view, info, profile, scan), view, seat, profile, scan, limit)
 end
 
@@ -207,12 +142,12 @@ function ranges.estimate(view, seat, scan, limit)
     scan = scan or facts.scan(view)
     local memo = memo_of(view, seat)
     local key = memo_key(seat, scan, #view.board)
-    local weights = memo and memo[key]
+    local weights = memo and memo.peek(key)
     if not weights then
         local complete
         weights, complete = narrowed(view, seat, scan, limit)
         if memo and complete then
-            memo[key] = weights
+            memo.put(key, weights)
         end
     end
     return without_dead(weights, view)

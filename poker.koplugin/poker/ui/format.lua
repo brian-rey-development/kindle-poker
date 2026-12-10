@@ -1,75 +1,79 @@
 local cards = require("poker/core/cards")
+local i18n = require("poker/i18n/init")
+local locale = require("poker/i18n/locale")
+local util = require("poker/core/util")
 
 local format = {}
 
-local THOUSANDS_SEPARATOR = "."
-local DECIMAL_SEPARATOR = ","
-local CURRENCY = "USD"
-local CENTS_PER_UNIT = 100
-local PERCENT_SCALE = 100
 local RANK_LABELS = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A" }
-local SUIT_LETTERS = { "c", "d", "h", "s" }
 local MAX_INITIAL_LETTERS = 6
+local SEPARATOR = " · "
+local DECIMAL_METRICS = { af = 1 }
 
-local function group_thousands(digits)
-    local out = digits
-    local count
-    repeat
-        out, count = out:gsub("^(%d+)(%d%d%d)", "%1" .. THOUSANDS_SEPARATOR .. "%2")
-    until count == 0
-    return out
-end
+format.MISSING = "-"
 
-local function round_half_up(value)
-    return math.floor(value + 0.5)
-end
+local language = i18n.GAME_LANGUAGE
 
-local function sign_of(value)
-    return value < 0 and "-" or ""
+function format.set_language(lang)
+    language = lang
 end
 
 function format.chips(amount)
-    local rounded = round_half_up(amount)
-    return sign_of(rounded) .. group_thousands(tostring(math.abs(rounded)))
+    return locale.chips(language, amount)
 end
 
 function format.money(cents)
-    local rounded = round_half_up(cents)
-    local absolute = math.abs(rounded)
-    local units = math.floor(absolute / CENTS_PER_UNIT)
-    local remainder = absolute % CENTS_PER_UNIT
-    return string.format(
-        "%s%s %s%s%02d",
-        sign_of(rounded), CURRENCY, group_thousands(tostring(units)), DECIMAL_SEPARATOR, remainder
-    )
+    return locale.money(language, cents)
 end
 
-function format.percent(ratio, decimals)
-    if not decimals or decimals <= 0 then
-        return string.format("%d%%", round_half_up(ratio * PERCENT_SCALE))
+function format.signed_money(cents)
+    local text = format.money(cents)
+    return cents > 0 and "+" .. text or text
+end
+
+function format.percent(ratio)
+    if ratio == nil then return format.MISSING end
+    return locale.percent(language, ratio)
+end
+
+function format.decimal(value, digits)
+    if value == nil then return format.MISSING end
+    return locale.decimal(language, value, digits)
+end
+
+function format.metric(key, value)
+    local digits = DECIMAL_METRICS[key]
+    if digits then return format.decimal(value, digits) end
+    return format.percent(value)
+end
+
+function format.capital(text)
+    return (text:gsub("^%l", string.upper))
+end
+
+function format.join(...)
+    local parts = {}
+    for index = 1, select("#", ...) do
+        local part = select(index, ...)
+        if part then parts[#parts + 1] = part end
     end
-    local text = string.format("%." .. decimals .. "f", ratio * PERCENT_SCALE)
-    return (text:gsub("%.", DECIMAL_SEPARATOR)) .. "%"
+    return #parts > 0 and table.concat(parts, SEPARATOR) or nil
+end
+
+function format.ordinal(n)
+    return locale.ordinal(language, n)
 end
 
 function format.blinds(small, big, as_money)
     if not as_money then
         return format.chips(small) .. "/" .. format.chips(big)
     end
-    local plain_big = format.money(big):gsub("^%-?" .. CURRENCY .. " ", "")
+    local plain_big = format.money(big):gsub("^%-?" .. locale.currency(language) .. " ", "")
     return format.money(small) .. "/" .. plain_big
 end
 
 function format.rank_label(card)
     return RANK_LABELS[cards.rank(card) + 1]
-end
-
-function format.suit_letter(card)
-    return SUIT_LETTERS[cards.suit(card) + 1]
-end
-
-function format.card_text(card)
-    return format.rank_label(card) .. format.suit_letter(card)
 end
 
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
@@ -122,12 +126,29 @@ local function disambiguate(group, out)
     for index, info in ipairs(group) do out[info.seat] = labels[index] end
 end
 
--- The short name of each seated player, unique at the table. roster is a list of { seat, name }.
-function format.table_names(roster)
+-- The roster with the hero's stored name replaced, because the name saved in a roster is in the language of
+-- the day it was written.
+local function with_hero(roster, hero_seat, hero_name)
+    local out = {}
+    for index, info in ipairs(roster) do
+        out[index] = info.seat == hero_seat and util.merge(info, { name = hero_name }) or info
+    end
+    return out
+end
+
+local function table_names(roster)
     local out = {}
     for short, group in pairs(group_by_short(roster)) do
         if #group == 1 then out[group[1].seat] = short else disambiguate(group, out) end
     end
+    return out
+end
+
+-- The short name of each seated player, unique at the table, with the hero always shown as hero_name.
+-- roster is a list of { seat, name }.
+function format.seat_names(roster, hero_seat, hero_name)
+    local out = table_names(with_hero(roster, hero_seat, hero_name))
+    out[hero_seat] = hero_name
     return out
 end
 

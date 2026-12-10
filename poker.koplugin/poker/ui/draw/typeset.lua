@@ -1,3 +1,6 @@
+local geometry = require("poker/ui/draw/geometry")
+local util = require("poker/core/util")
+
 local typeset = {}
 
 local CAP_HEIGHT_RATIO = 0.714
@@ -5,11 +8,11 @@ local ELLIPSIS = "..."
 local ROUNDING_SLACK_PX = 2
 
 function typeset.cap(size)
-    return math.floor(size * CAP_HEIGHT_RATIO + 0.5)
+    return util.round(size * CAP_HEIGHT_RATIO)
 end
 
 function typeset.baseline_in(box, size)
-    return box.y + math.floor((box.h + typeset.cap(size)) / 2)
+    return box.y + geometry.half(box.h + typeset.cap(size))
 end
 
 local function words_of(text)

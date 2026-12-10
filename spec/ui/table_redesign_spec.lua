@@ -1,32 +1,17 @@
+local boxes = require("support/boxes")
 local controls = require("poker/ui/controls")
 local demo = require("support/demo/frames")
 local interaction = require("poker/ui/interaction")
-local layout = require("poker/ui/layout")
-local presenter = require("poker/ui/presenter")
+local render = require("support/render")
 local svg_canvas = require("support/svg_canvas")
 local table_view = require("poker/ui/draw/table")
-local translator = require("support/demo/translator")
+local tables = require("support/tables")
 
-local SETTINGS = { t = translator.new("es"), coach = true }
-local SCREENS = {
-    { width = 600, height = 800, dpi = 167 },
-    { width = 1072, height = 1448, dpi = 300 },
-}
+local SETTINGS, SCREENS = tables.SETTINGS, tables.SCREENS
 local FRAMES = demo.frames()
 local SLOT_COUNT = 3
 
-local function model_of(frame, settings)
-    return presenter.table_model(frame.session, frame.state, settings or SETTINGS, frame.turn)
-end
-
-local function layout_of(screen, opponents)
-    return layout.compute({ width = screen.width, height = screen.height, dpi = screen.dpi, opponents = opponents })
-end
-
-local function inside(box, outer)
-    return box.x >= outer.x and box.y >= outer.y and box.x + box.w <= outer.x + outer.w
-        and box.y + box.h <= outer.y + outer.h
-end
+local model_of, layout_of = tables.model_of, tables.layout_of
 
 local function action_rects(screen, frame)
     local model = model_of(frame)
@@ -98,8 +83,8 @@ describe("the table seats", function()
                 assert.are.equal(opponents, #l.seat_parts)
                 for index, parts in ipairs(l.seat_parts) do
                     assert.are.same(l.seats[index], parts.slot)
-                    assert.is_true(inside(parts.box, parts.slot))
-                    assert.is_true(inside(parts.bet, parts.slot))
+                    assert.is_true(boxes.inside(parts.box, parts.slot))
+                    assert.is_true(boxes.inside(parts.bet, parts.slot))
                     assert.is_true(parts.box.h >= l.px(60))
                 end
             end)
@@ -107,8 +92,8 @@ describe("the table seats", function()
 
         it("keep the hero plate and bet chip inside the hero zone at " .. screen.width, function()
             local l = layout_of(screen, 3)
-            assert.is_true(inside(l.hero.info, l.hero.rect))
-            assert.is_true(inside(l.hero.bet, l.hero.rect))
+            assert.is_true(boxes.inside(l.hero.info, l.hero.rect))
+            assert.is_true(boxes.inside(l.hero.bet, l.hero.rect))
             assert.is_true(l.hero.bet.y > l.hero.rect.y)
         end)
     end
@@ -160,13 +145,7 @@ describe("table drawing in every seat state", function()
             it("fits every text of " .. name .. " at " .. screen.width, function()
                 local model = model_of(variant(FRAMES[1], mutate))
                 local l = layout_of(screen, #model.seats)
-                local canvas = svg_canvas.new(screen.width, screen.height)
-                local state = interaction.new()
-                table_view.paint(canvas, l, model, state, controls.build(l, model, state))
-                for _, text in ipairs(canvas.texts) do
-                    assert.is_false(text.overflow, text.text)
-                    assert.is_true(text.x >= 0 and text.x + text.width <= screen.width, text.text)
-                end
+                render.assert_table_fits(model, l, screen)
             end)
         end
     end
@@ -223,7 +202,7 @@ describe("the position bubbles", function()
             for index = 1, #model.seats do requests[#requests + 1] = { kind = "seat", index = index } end
             for _, request in ipairs(requests) do
                 local built, l = bubble_for(request, screen)
-                assert.is_true(inside(built.bounds, { x = 0, y = 0, w = l.width, h = l.height }))
+                assert.is_true(boxes.inside(built.bounds, boxes.screen(l.width, l.height)))
             end
         end)
     end
@@ -245,7 +224,7 @@ describe("the position bubbles", function()
         local built = bubble_for({ kind = "all" })
         local titles = {}
         for index, item in ipairs(built.items) do titles[index] = item.title end
-        assert.are.same({ "BTN · Botón", "SB · Ciega chica", "BB · Ciega grande", "UTG · Bajo el arma",
+        assert.are.same({ "BTN · Botón", "SB · Ciega pequeña", "BB · Ciega grande", "UTG · Primero en hablar",
             "HJ · Hijack", "CO · Cutoff" }, titles)
     end)
 

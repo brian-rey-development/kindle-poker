@@ -1,11 +1,15 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local combos = require("poker/core/combos")
 local equity_table = require("poker/ai/data/preflop_equity")
+local seating = require("poker/core/engine/seats")
+local state = require("poker/core/engine/state")
+local util = require("poker/core/util")
 
 local preflop = {}
 
 local HEADS_UP_COLUMN = 1
-local MAX_OPPONENTS = 5
-local HEADS_UP = 2
+local HEADS_UP = seating.HEADS_UP
+local FOLD, CHECK, CALL, RAISE = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL, action_kinds.RAISE
 local MAX_FRACTION = 0.95
 
 local POSITION_SCALE = { utg = 0.70, mp = 0.85, co = 1.05, btn = 1.35, sb = 1.0, bb = 1.0 }
@@ -26,22 +30,11 @@ local KEY_STRIDE = 1000
 local MAX_CACHED_BANDS = 64
 
 local percentile = {}
-local band_cache, cached_bands = {}, 0
+local band_cache = util.memo(MAX_CACHED_BANDS)
 
 local function build_percentiles()
-    local order = {}
-    for class = 1, combos.CLASS_COUNT do
-        order[class] = class
-    end
-    table.sort(order, function(a, b)
-        local ea, eb = equity_table[a][HEADS_UP_COLUMN], equity_table[b][HEADS_UP_COLUMN]
-        if ea ~= eb then
-            return ea > eb
-        end
-        return a < b
-    end)
     local before = 0
-    for _, class in ipairs(order) do
+    for _, class in ipairs(preflop.ranked_classes(HEADS_UP_COLUMN)) do
         local size = #combos.class_combos(class)
         percentile[class] = (before + size / 2) / combos.COUNT
         before = before + size
@@ -57,8 +50,23 @@ function preflop.percentile(class)
 end
 
 function preflop.equity(class, opponents)
-    local column = math.min(math.max(opponents, 1), MAX_OPPONENTS)
+    local column = util.clamp(opponents, 1, state.MAX_OPPONENTS)
     return equity_table[class][column]
+end
+
+-- Every starting class, strongest first by equity against `behind` random hands, ties by class index.
+function preflop.ranked_classes(behind)
+    local order = {}
+    for class = 1, combos.CLASS_COUNT do
+        order[class] = class
+    end
+    return util.sorted_copy(order, function(a, b)
+        local equity_a, equity_b = preflop.equity(a, behind), preflop.equity(b, behind)
+        if equity_a ~= equity_b then
+            return equity_a > equity_b
+        end
+        return a < b
+    end)
 end
 
 -- A reader leans harder on position at a full table, where it is worth the most.
@@ -98,7 +106,7 @@ local function priced(limit, profile, price_bb)
     end
     local shrink = 1 / (1 + (price_bb - FREE_PRICE_BB) / PRICE_SCALE_BB)
     local floor = FLOOR_BASE + FLOOR_SPAN * profile.call_down
-    return math.min(limit, math.max(floor, limit * shrink))
+    return util.clamp(limit * shrink, floor, limit)
 end
 
 local function call_limit(profile, t, position, raises, price_bb)
@@ -118,10 +126,10 @@ end
 function preflop.band(profile, position, players, kind, raises, price_bb)
     local t = thresholds(profile, position, players)
     local raise_hi = raise_limit(t, raises)
-    if kind == "raise" then
+    if kind == RAISE then
         return 0, raise_hi
     end
-    if kind == "check" then
+    if kind == CHECK then
         return raise_hi, 1
     end
     local call_hi = math.max(raise_hi, call_limit(profile, t, position, raises, price_bb))
@@ -132,15 +140,15 @@ function preflop.band(profile, position, players, kind, raises, price_bb)
 end
 
 function preflop.choose(profile, position, players, raises, price_bb, strength, can_check)
-    local _, raise_hi = preflop.band(profile, position, players, "raise", raises, price_bb)
+    local _, raise_hi = preflop.band(profile, position, players, RAISE, raises, price_bb)
     if strength <= raise_hi then
-        return "raise"
+        return RAISE
     end
-    local _, call_hi = preflop.band(profile, position, players, "call", raises, price_bb)
+    local _, call_hi = preflop.band(profile, position, players, CALL, raises, price_bb)
     if strength <= call_hi then
-        return "call"
+        return CALL
     end
-    return can_check and "check" or "fold"
+    return can_check and CHECK or FOLD
 end
 
 local function band_weight(p, lo, hi)
@@ -163,23 +171,13 @@ local function build_band(lo, hi)
 end
 
 local function quantize(fraction)
-    return math.floor(fraction * KEY_STEPS + 0.5)
+    return util.round(fraction * KEY_STEPS)
 end
 
 -- The returned array is shared by every caller, so it must be copied before any change.
 function preflop.combo_weights(lo, hi)
     local qlo, qhi = quantize(lo), quantize(hi)
-    local key = qlo * KEY_STRIDE + qhi
-    local hit = band_cache[key]
-    if hit then
-        return hit
-    end
-    if cached_bands >= MAX_CACHED_BANDS then
-        band_cache, cached_bands = {}, 0
-    end
-    band_cache[key] = build_band(qlo / KEY_STEPS, qhi / KEY_STEPS)
-    cached_bands = cached_bands + 1
-    return band_cache[key]
+    return band_cache.fetch(qlo * KEY_STRIDE + qhi, build_band, qlo / KEY_STEPS, qhi / KEY_STEPS)
 end
 
 build_percentiles()

@@ -1,9 +1,13 @@
 local refresh = {}
 
 local FULL_MODE = "full"
-local DEFAULT_BATCH_MODE = "ui"
+local BATCH_MODE = "ui"
 local DEFAULT_LIMIT = 8
 local SETTLE_SECONDS = 2
+local HANDS_PER_FLASH = 10
+local MAX_REGIONS = 2
+-- Every region costs the panel one update cycle, in pixels of area the update could have covered instead.
+local REGION_COST = 20000
 local FLASH_MODES = { full = true, flashui = true, flashpartial = true }
 
 local Policy = {}
@@ -11,40 +15,67 @@ Policy.__index = Policy
 
 function refresh.new(options)
     options = options or {}
-    return setmetatable({
-        limit = options.limit or DEFAULT_LIMIT,
-        batch_mode = options.batch_mode or DEFAULT_BATCH_MODE,
-        count = 0,
-    }, Policy)
+    return setmetatable({ limit = options.limit or DEFAULT_LIMIT, count = 0, hands = 0 }, Policy)
 end
 
 function Policy:reset()
-    self.count = 0
+    self.count, self.hands = 0, 0
+end
+
+function Policy:flash()
+    self:reset()
+    return FULL_MODE, nil
+end
+
+function Policy:hand_due()
+    self.hands = self.hands + 1
+    return self.hands >= HANDS_PER_FLASH
 end
 
 function Policy:plan(kind, rects)
-    if kind == "full" or kind == "hand_end" then
-        self.count = 0
-        return FULL_MODE, nil
-    end
+    if kind == "full" or (kind == "hand_start" and self:hand_due()) then return self:flash() end
     if #rects == 0 then return nil, nil end
     self.count = self.count + 1
-    if self.count > self.limit then
-        self.count = 0
-        return FULL_MODE, nil
-    end
-    return self.batch_mode, refresh.union(rects)
+    if self.count > self.limit then return self:flash() end
+    return BATCH_MODE, refresh.regions(rects)
 end
 
-function refresh.union(rects)
-    local first = rects[1]
-    local left, top, right, bottom = first.x, first.y, first.x + first.w, first.y + first.h
-    for index = 2, #rects do
-        local box = rects[index]
-        left, top = math.min(left, box.x), math.min(top, box.y)
-        right, bottom = math.max(right, box.x + box.w), math.max(bottom, box.y + box.h)
-    end
+local function area(box)
+    return box.w * box.h
+end
+
+local function union(first, second)
+    local left, top = math.min(first.x, second.x), math.min(first.y, second.y)
+    local right = math.max(first.x + first.w, second.x + second.w)
+    local bottom = math.max(first.y + first.h, second.y + second.h)
     return { x = left, y = top, w = right - left, h = bottom - top }
+end
+
+local function merge_gain(first, second)
+    return area(first) + area(second) + REGION_COST - area(union(first, second))
+end
+
+local function best_pair(regions)
+    local best, best_gain = nil, -math.huge
+    for first = 1, #regions - 1 do
+        for second = first + 1, #regions do
+            local gain = merge_gain(regions[first], regions[second])
+            if gain > best_gain then best, best_gain = { first, second }, gain end
+        end
+    end
+    return best, best_gain
+end
+
+-- Merges the pair that wastes the least until merging no longer pays and at most MAX_REGIONS are left.
+function refresh.regions(rects)
+    local regions = { unpack(rects) }
+    while #regions > 1 do
+        local pair, gain = best_pair(regions)
+        if gain < 0 and #regions <= MAX_REGIONS then break end
+        regions[pair[1]] = union(regions[pair[1]], regions[pair[2]])
+        table.remove(regions, pair[2])
+    end
+    return regions
 end
 
 local function signature(value)
@@ -87,10 +118,6 @@ function refresh.diff(before, after)
     end
     table.sort(changed)
     return changed
-end
-
-function refresh.changed_zones(old, new)
-    return refresh.diff(refresh.zone_signatures(old), refresh.zone_signatures(new))
 end
 
 local flashed_at

@@ -1,6 +1,7 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
+local geometry = require("poker/ui/draw/geometry")
 local TextWidget = require("ui/widget/textwidget")
 
 local illustrations = require("poker/ui/draw/illustrations")
@@ -12,6 +13,7 @@ local ko_canvas = {}
 
 local BOLD_FONT = "noto/NotoSans-Bold.ttf"
 local REGULAR_FONT = "noto/NotoSans-Regular.ttf"
+local IMAGES = { portrait = portraits, illustration = illustrations }
 local SUIT_FALLBACK_LETTERS = { [0] = "C", [1] = "D", [2] = "H", [3] = "S" }
 local SIZE_PROBE = 1000
 local MAX_CACHED_WIDGETS = 400
@@ -42,10 +44,17 @@ local function free_widgets()
     widgets, widget_count = {}, 0
 end
 
-function ko_canvas.clear_cache()
+-- Gives the paint widgets and the decoded images back. The measured widths stay, they are small numbers.
+function ko_canvas.release()
     free_widgets()
     portraits.clear()
     illustrations.clear()
+    suits.clear()
+end
+
+-- The widths belong to a language, so they are dropped only when it changes.
+function ko_canvas.clear_cache()
+    ko_canvas.release()
     widths, width_count = { [true] = {}, [false] = {} }, 0
 end
 
@@ -103,7 +112,7 @@ function Canvas:frame(box, thickness, radius, ink)
 end
 
 local function aligned_x(spec, width)
-    if spec.align == "center" then return spec.x + math.floor((spec.w - width) / 2) end
+    if spec.align == "center" then return spec.x + geometry.centered(spec.w, width) end
     if spec.align == "right" then return spec.x + spec.w - width end
     return spec.x
 end
@@ -117,26 +126,18 @@ function Canvas:text(text, spec)
 end
 
 function Canvas:suit(suit, x, y, size)
-    if suits.blit(self.bb, suit, x, y, size) then return end
     local box = { x = x, y = y, w = size, h = size }
+    if suits.blit(self.bb, suit, box) then return end
     self:text(SUIT_FALLBACK_LETTERS[suit], { x = x, w = size, align = "center",
         baseline = typeset.baseline_in(box, size), size = size, bold = true, ink = 0 })
 end
 
-function Canvas.has_portrait(_, id)
-    return portraits.exists(id)
+function Canvas.has_image(_, kind, id)
+    return IMAGES[kind].exists(id)
 end
 
-function Canvas:portrait(id, box)
-    return portraits.blit(self.bb, id, box.x, box.y, math.min(box.w, box.h))
-end
-
-function Canvas.has_illustration(_, id)
-    return illustrations.exists(id)
-end
-
-function Canvas:illustration(id, box)
-    return illustrations.blit(self.bb, id, box)
+function Canvas:image(kind, id, box)
+    return IMAGES[kind].blit(self.bb, id, box)
 end
 
 function ko_canvas.new(bb)

@@ -1,8 +1,9 @@
 require("support/ai_fallbacks").install()
 
 local cards = require("poker/core/cards")
-local combos = require("poker/core/combos")
+local combo_index = require("support/combo_index")
 local pressure = require("poker/coach/pressure")
+local ranges = require("poker/ai/ranges")
 
 local EPSILON = 1e-9
 local BOARD = assert(cards.parse_list("Ks Kd 8c 8h 3s"))
@@ -10,17 +11,11 @@ local HERO = assert(cards.parse_list("7d 2d"))
 
 local function combo(text)
     local c1, c2 = unpack(assert(cards.parse_list(text)))
-    return combos.index(c1, c2)
+    return combo_index.of(c1, c2)
 end
 
 local function model()
-    local blocked = {}
-    for _, list in ipairs({ HERO, BOARD }) do
-        for _, card in ipairs(list) do
-            blocked[card] = true
-        end
-    end
-    return pressure.model(blocked, BOARD)
+    return pressure.model(ranges.dead_cards({ hole = HERO, board = BOARD }), BOARD)
 end
 
 describe("pressure.fold_probability", function()

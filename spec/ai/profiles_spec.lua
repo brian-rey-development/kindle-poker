@@ -1,26 +1,25 @@
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
+local profile_set = require("support/profile_set")
 
 local FULL_HEAT = 1
 local UNIT = 1e-9
 
 local function bounds_of(field)
     local low, high = math.huge, -math.huge
-    for _, profile in ipairs(profiles.list()) do
+    for _, profile in ipairs(profile_set.list()) do
         low, high = math.min(low, profile[field]), math.max(high, profile[field])
     end
     return low, high
 end
 
 describe("profile registry", function()
-    it("lists every profile once, in the order of ids, and nothing else", function()
-        local ids, list, seen = profiles.ids(), profiles.list(), {}
-        assert.are.equal(#ids, #list)
-        for i, id in ipairs(ids) do
+    it("lists every id once and gives each one the profile that carries it", function()
+        local seen = {}
+        for _, id in ipairs(profiles.ids()) do
             assert.is_nil(seen[id], id .. " is listed twice")
             seen[id] = true
-            assert.are.equal(id, list[i].id)
-            assert.are.equal(list[i], profiles.get(id))
+            assert.are.equal(id, profiles.get(id).id)
         end
         assert.is_nil(profiles.get("unknown"))
     end)
@@ -31,9 +30,11 @@ describe("profile registry", function()
         assert.are_not.equal("changed", profiles.ids()[1])
     end)
 
-    it("keeps the unknown seat inside the range of the real profiles", function()
-        local unknown = profiles.unknown()
-        for _, field in ipairs(profiles.fields()) do
+    it("plays a seat without a known profile as the population average inside the range of the real ones", function()
+        local unknown = profiles.for_seat(nil)
+        assert.are.equal(unknown, profiles.for_seat("nobody"))
+        assert.are.equal(profiles.get("tag"), profiles.for_seat("tag"))
+        for _, field in ipairs(profile_set.fields()) do
             local low, high = bounds_of(field)
             assert.is_true(unknown[field] >= low - UNIT and unknown[field] <= high + UNIT, field)
         end
@@ -44,7 +45,7 @@ describe("profile registry", function()
     it("carries every field of a base profile through a character's profile", function()
         for _, character in ipairs(library.all()) do
             local base, resolved = profiles.get(character.profile_id), library.profile_for(character)
-            for _, field in ipairs(profiles.fields()) do
+            for _, field in ipairs(profile_set.fields()) do
                 local tweak = character.tweaks[field] or 0
                 local expected = math.min(1, math.max(0, base[field] + tweak))
                 if field == "pfr" then
@@ -58,7 +59,7 @@ end)
 
 describe("a hot profile", function()
     it("is the profile itself when the seat is calm", function()
-        for _, profile in ipairs(profiles.list()) do
+        for _, profile in ipairs(profile_set.list()) do
             assert.are.equal(profile, profiles.tilted(profile, 0))
         end
     end)
@@ -83,9 +84,9 @@ describe("a hot profile", function()
     end)
 
     it("stays inside 0 to 1", function()
-        for _, profile in ipairs(profiles.list()) do
+        for _, profile in ipairs(profile_set.list()) do
             local hot = profiles.tilted(profile, FULL_HEAT)
-            for _, field in ipairs(profiles.fields()) do
+            for _, field in ipairs(profile_set.fields()) do
                 assert.is_true(hot[field] >= 0 and hot[field] <= 1, profile.id .. " " .. field)
             end
         end

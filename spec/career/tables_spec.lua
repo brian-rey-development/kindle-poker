@@ -1,5 +1,8 @@
 local ai_fallbacks = require("support/ai_fallbacks")
 local harness = require("core/engine/harness")
+local ladder = require("support/ladder")
+local state = require("poker/career/state")
+local tables = require("poker/career/tables")
 
 ai_fallbacks.install()
 
@@ -17,7 +20,7 @@ local ALL_IN_STACK = 100000
 local HERO, VILLAIN = 1, 2
 
 local function build(venue_id, current)
-    local mode, roster = career.build_table(current or career.new(1), venue_id, rng.new(SEED))
+    local mode, roster = tables.build(current or state.new(1), venue_id, rng.new(SEED))
     return assert(mode), roster
 end
 
@@ -29,7 +32,7 @@ local function ids_of(list)
     return ids
 end
 
-describe("career.build_table", function()
+describe("tables.build", function()
     it("builds a table a session accepts for every venue", function()
         for _, venue in ipairs(venues.all()) do
             local mode, roster = build(venue.id)
@@ -59,52 +62,67 @@ describe("career.build_table", function()
         end
     end)
 
-    it("plays cash with the venue blinds and rake, a stack inside the buy-in and no free rebuys", function()
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "cash" then
-                local mode = build(venue.id)
-                local level = mode.levels[1]
-                assert.are.equal(venue.small_blind, level.small_blind)
-                assert.are.equal(venue.big_blind, level.big_blind)
-                assert.are.same(venue.rake, mode.rake)
-                assert.is_false(mode.rebuy)
-                assert.is_true(mode.replace_busted)
-                assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
-            end
+    it("plays cash with the venue blinds and rake, and a stack inside the buy-in", function()
+        for _, venue in ipairs(ladder.cashes()) do
+            local mode = build(venue.id)
+            local level = mode.levels[1]
+            assert.are.equal(venue.small_blind, level.small_blind)
+            assert.are.equal(venue.big_blind, level.big_blind)
+            assert.are.same(venue.rake, mode.rake)
+            assert.is_true(mode.starting_stack >= venue.buy_in.min and mode.starting_stack <= venue.buy_in.max)
         end
     end)
 
     it("starts a tournament at the venue blinds with the venue stack and rising blinds", function()
-        for _, venue in ipairs(venues.all()) do
-            if venue.kind == "tournament" then
-                local mode = build(venue.id)
-                assert.are.equal(venue.starting_stack, mode.starting_stack)
-                assert.are.equal(venue.small_blind, mode.levels[1].small_blind)
-                assert.are.equal(venue.big_blind, mode.levels[1].big_blind)
-                assert.is_false(mode.rebuy)
-                for i = 2, #mode.levels do
-                    assert.is_true(mode.levels[i].big_blind > mode.levels[i - 1].big_blind)
-                end
+        for _, venue in ipairs(ladder.tournaments()) do
+            local mode = build(venue.id)
+            assert.are.equal(venue.starting_stack, mode.starting_stack)
+            assert.are.equal(venue.small_blind, mode.levels[1].small_blind)
+            assert.are.equal(venue.big_blind, mode.levels[1].big_blind)
+            for i = 2, #mode.levels do
+                assert.is_true(mode.levels[i].big_blind > mode.levels[i - 1].big_blind)
             end
         end
     end)
 
     it("seats the human with exactly the chips of the buy-in", function()
         local amount = venues.get(HOME).buy_in.min + 500
-        local seated = assert(career.sit(career.new(1), HOME, amount))
+        local seated = assert(career.sit(state.new(1), HOME, amount))
         local mode, roster = build(HOME, seated)
         local created = assert(session.new(mode, roster, SEED))
         assert.are.equal(amount, created.seats[1].stack)
     end)
 
+    it("stores a neutral marker for the human and no display name", function()
+        local _, roster = build(HOME)
+        assert.are.equal(HERO, roster[1].seat)
+        assert.are.equal("hero", roster[1].name)
+    end)
+
     it("reports an unknown venue", function()
-        local mode, err = career.build_table(career.new(1), "nowhere", rng.new(SEED))
+        local mode, err = tables.build(state.new(1), "nowhere", rng.new(SEED))
         assert.is_nil(mode)
         assert.are.equal("unknown_venue", err.code)
     end)
 end)
 
-describe("career.replace_busted", function()
+describe("tables.default_buy_in", function()
+    it("is a hundred big blinds kept inside the buy-in range of every cash venue", function()
+        for _, venue in ipairs(venues.all()) do
+            local wanted = 100 * venue.big_blind
+            local expected = math.min(venue.buy_in.max, math.max(venue.buy_in.min, wanted))
+            assert.are.equal(expected, tables.default_buy_in(venue), venue.id)
+        end
+    end)
+
+    it("is what a fresh cash table starts with", function()
+        local venue = venues.get(HOME)
+        local mode = build(HOME)
+        assert.are.equal(tables.default_buy_in(venue), mode.starting_stack)
+    end)
+end)
+
+describe("tables.replace_busted", function()
     local function table_with_open_seat()
         local mode, roster = build(HOME)
         local created = assert(session.new(mode, roster, SEED))
@@ -125,7 +143,7 @@ describe("career.replace_busted", function()
         local open = table_with_open_seat()
         local allowed = ids_of(library.for_venue(HOME))
         for seed = 1, 30 do
-            local info, stack = career.replace_busted(career.new(1), open, HOME, rng.new(seed))
+            local info, stack = tables.replace_busted(state.new(1), open, HOME, rng.new(seed))
             assert.are.equal(3, info.seat)
             assert.are.equal(open.mode.starting_stack, stack)
             assert.is_true(allowed[info.character_id])
@@ -139,7 +157,7 @@ describe("career.replace_busted", function()
     it("fails when no seat is open", function()
         local mode, roster = build(HOME)
         local full = assert(session.new(mode, roster, SEED))
-        local info, err = career.replace_busted(career.new(1), full, HOME, rng.new(SEED))
+        local info, err = tables.replace_busted(state.new(1), full, HOME, rng.new(SEED))
         assert.is_nil(info)
         assert.are.equal("no_open_seat", err.code)
     end)

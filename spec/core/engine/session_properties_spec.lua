@@ -1,7 +1,8 @@
 local random_play = require("support/random_play")
 local session = require("poker/core/engine/session")
 local cash = require("poker/modes/cash")
-local tournament = require("poker/modes/tournament")
+local sessions = require("support/sessions")
+local structure = require("support/structure")
 local rng = require("poker/core/rng")
 local freeze = require("support/freeze")
 
@@ -12,18 +13,10 @@ local MAX_STEPS = 6000
 local FORK_WINDOW = 120
 local MAX_GAME_STEPS = 300
 
-local function roster(count)
-    local list = {}
-    for seat = 1, count do
-        list[seat] = { seat = seat, name = "Seat " .. seat, profile_id = seat > 1 and "tag" or nil }
-    end
-    return list
-end
-
 local function random_mode(seed)
     local seats = 3 + seed % 4
     if seed % 2 == 0 then
-        return assert(tournament.config({ seats = seats, starting_stack = 1500, hands_per_level = 3 }))
+        return assert(structure.tournament({ seats = seats, starting_stack = 1500, hands_per_level = 3 }))
     end
     return assert(cash.config({
         seats = seats,
@@ -31,34 +24,8 @@ local function random_mode(seed)
         small_blind = 5,
         big_blind = 10,
         ante = seed % 3,
-        rebuy = seed % 4 ~= 1,
-        replace_busted = seed % 3 ~= 0,
         rake = seed % 5 == 0 and { percent = 5, cap = 20 } or nil,
     }))
-end
-
-local function injected(events)
-    local sum = 0
-    for _, event in ipairs(events) do
-        sum = sum + (event.type == "rebought" and event.amount or 0) + (event.type == "seated" and event.stack or 0)
-    end
-    return sum
-end
-
-local function raked(events)
-    local sum = 0
-    for _, event in ipairs(events) do
-        sum = sum + (event.type == "rake_taken" and event.amount or 0)
-    end
-    return sum
-end
-
-local function total_stacks(s)
-    local sum = 0
-    for _, entry in ipairs(s.seats) do
-        sum = sum + entry.stack
-    end
-    return sum
 end
 
 local function run(s, driver, steps)
@@ -78,11 +45,11 @@ local function run(s, driver, steps)
 end
 
 describe("session properties over random games", function()
-    it("conserves chips between hands, counting rebuys, new seats and rake", function()
+    it("conserves chips between hands, counting new seats and rake", function()
         for seed = 1, SESSIONS do
             local mode = random_mode(seed)
-            local s = assert(session.new(mode, roster(mode.seats), seed))
-            local initial, events = total_stacks(s), {}
+            local s = assert(session.new(mode, sessions.roster(mode.seats), seed))
+            local initial, events = sessions.total_stacks(s), {}
             local driver = rng.new(seed * 31)
             for _ = 1, MAX_STEPS do
                 local step_events, done
@@ -91,7 +58,8 @@ describe("session properties over random games", function()
                     events[#events + 1] = event
                 end
                 if not session.current_hand(s) then
-                    assert.are.equal(initial + injected(events) - raked(events), total_stacks(s), "seed " .. seed)
+                    local expected = initial + sessions.injected(events) - sessions.raked(events)
+                    assert.are.equal(expected, sessions.total_stacks(s), "seed " .. seed)
                 end
                 if done then
                     break
@@ -99,8 +67,6 @@ describe("session properties over random games", function()
             end
             if mode.kind == "tournament" then
                 assert.is_true(s.over, "tournament " .. seed .. " did not finish")
-            elseif mode.rebuy and mode.replace_busted then
-                assert.is_false(s.over, "cash game " .. seed .. " ended")
             end
         end
     end)
@@ -109,7 +75,7 @@ describe("session properties over random games", function()
         local mid_hand = 0
         for seed = 1, SESSIONS do
             local mode = random_mode(seed)
-            local fresh = assert(session.new(mode, roster(mode.seats), seed))
+            local fresh = assert(session.new(mode, sessions.roster(mode.seats), seed))
             local _, _, length = run(fresh, rng.new(seed * 17), MAX_GAME_STEPS)
             local driver = rng.new(seed * 17)
             local s = run(fresh, driver, (seed * 37) % length)

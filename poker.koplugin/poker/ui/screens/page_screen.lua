@@ -1,49 +1,34 @@
-local Device = require("device")
-local Geom = require("ui/geometry")
-local GestureRange = require("ui/gesturerange")
-local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 
+local base = require("poker/ui/screens/base")
+local clock = require("poker/platform/clock")
+local controls = require("poker/ui/controls")
 local guard = require("poker/ui/guard")
 local ko_canvas = require("poker/ui/draw/ko_canvas")
 local page = require("poker/ui/draw/page")
 local page_layout = require("poker/ui/page_layout")
-local portrait = require("poker/ui/portrait")
-local refresh = require("poker/ui/refresh")
-local suits = require("poker/ui/draw/suits")
-local table_controls = require("poker/ui/controls")
-
-local Screen = Device.screen
 
 local DIRECTION_NEXT = "west"
 local DIRECTION_PREVIOUS = "east"
+local GESTURES = { Tap = "tap", Swipe = "swipe" }
+-- Long enough to swallow the second half of a double tap, short enough that nobody waits for it.
+local SETTLE_MS = 500
 
-local PageScreen = InputContainer:extend{
+local PageScreen = base.extend{
     name = "poker_page",
     covers_fullscreen = true,
     stop_events_propagation = true,
     nav = nil,
     on_exit = nil,
     on_error = nil,
+    now_ms = clock.now_ms,
 }
 
-function PageScreen:init()
-    portrait.open(self, self.setup)
-end
-
 function PageScreen:setup()
-    self.width, self.height = Screen:getWidth(), Screen:getHeight()
-    self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
-    self.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
-    }
-    if Device:hasKeys() then
-        self.key_events.Back = { { Device.input.group.Back } }
-    end
-    self.refresh = refresh.new()
-    self.layout = page_layout.compute({ width = self.width, height = self.height, dpi = Screen:getDPI() })
-    self.asleep = false
+    self:window_setup(GESTURES)
+    -- What is due depends on the day, so the screen reads its data again after the Kindle sleeps.
+    self.on_resume = function() self:safely(function() self:recover() end) end
+    self.layout = page_layout.compute({ width = self.width, height = self.height, dpi = self.dpi })
     self:rearrange()
 end
 
@@ -58,23 +43,15 @@ function PageScreen:paintTo(bb, x, y)
 end
 
 function PageScreen:request_refresh(kind)
-    if self.asleep then
-        self.repaint_on_wake = true
-        return
-    end
+    if self.asleep then return end
     local mode = self.refresh:plan(kind, { { x = 0, y = 0, w = self.width, h = self.height } })
-    UIManager:setDirty(self, function() return refresh.settle(mode), self.dimen end)
+    self:set_dirty(mode, self.dimen)
 end
 
--- A failing step shows its message and goes back to what the store says, so a half-applied change never stays
--- on the screen.
-function PageScreen:safely(step)
-    if guard.attempt(step, self.on_error) then return end
-    pcall(function()
-        self.nav:reload()
-        self:rearrange()
-        self:request_refresh("full")
-    end)
+function PageScreen:recover()
+    self.nav:reload()
+    self:rearrange()
+    self:request_refresh("full")
 end
 
 function PageScreen:finish(result)
@@ -93,9 +70,19 @@ function PageScreen:apply(kind, payload)
     self:request_refresh(kind == "screen" and "full" or "batch")
 end
 
+-- A page with a stage swaps its buttons when the stage changes, and a second tap aimed at the old ones
+-- would answer for the player. So taps wait a moment after each change.
+function PageScreen:tap(control)
+    local before = self.nav:page().stage
+    self:apply(self.nav:tap(control))
+    local stage = self.nav:page().stage
+    if stage and stage ~= before then self.deaf_until = self.now_ms() + SETTLE_MS end
+end
+
 function PageScreen:onTap(_, ges)
-    local control = table_controls.at(self.tappable, ges.pos.x, ges.pos.y)
-    if control then self:safely(function() self:apply(self.nav:tap(control)) end) end
+    if self.deaf_until and self.now_ms() < self.deaf_until then return true end
+    local control = controls.at(self.tappable, ges.pos.x, ges.pos.y)
+    if control then self:safely(function() self:tap(control) end) end
     return true
 end
 
@@ -112,43 +99,6 @@ end
 function PageScreen:onBack()
     self:safely(function() self:apply(self.nav:apply({ back = true })) end)
     return true
-end
-
-function PageScreen:wake()
-    self.asleep = false
-    self.refresh:reset()
-    self:request_refresh("full")
-end
-
-function PageScreen:onShow()
-    self:request_refresh("full")
-    return true
-end
-
-function PageScreen:onSuspend()
-    self.asleep = true
-end
-
-function PageScreen:onResume()
-    if not Device.screen_saver_mode then self:wake() end
-end
-
-function PageScreen:onOutOfScreenSaver()
-    if self.asleep then self:wake() end
-end
-
-function PageScreen:onClose(arg)
-    if not (arg and arg.keep_screensaver) then
-        UIManager:close(self)
-    end
-end
-
-PageScreen.onSetRotationMode = portrait.ignore_rotation
-
-function PageScreen:onCloseWidget()
-    suits.clear()
-    ko_canvas.clear_cache()
-    portrait.release(self)
 end
 
 return PageScreen

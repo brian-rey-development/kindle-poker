@@ -1,4 +1,5 @@
 local library = require("poker/ai/library")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local invitations = {}
@@ -38,16 +39,8 @@ local function host_for(current, venue)
     return best
 end
 
-local function copy_map(map)
-    local out = {}
-    for key, value in pairs(map) do
-        out[key] = value
-    end
-    return out
-end
-
 function invitations.check(current)
-    local issued, events = copy_map(current.invitations), {}
+    local issued, events = util.copy(current.invitations), {}
     for _, venue in ipairs(venues.all()) do
         local host = venue.invitation and not issued[venue.id] and current.reputation >= (venue.reputation or 0)
             and host_for(current, venue)

@@ -1,9 +1,15 @@
-local state = require("poker/core/engine/state")
 local actions = require("poker/core/engine/actions")
+local event_types = require("poker/core/engine/event_types")
+local seating = require("poker/core/engine/seats")
+local util = require("poker/core/util")
 
 local view = {}
 
-local HEADS_UP = 2
+local HEADS_UP = seating.HEADS_UP
+local BUTTON_AND_BLINDS = 3
+
+view.POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
+view.POSITION_ORDER = { "btn", "sb", "bb", "utg", "mp", "co" }
 
 local function early_position(index, count)
     if index == 1 then
@@ -15,7 +21,7 @@ end
 local function seated_from_button(st)
     local order, seat = {}, st.button
     for _ = 1, #st.players do
-        if state.is_seated(st.players[seat]) then
+        if seating.is_seated(st.players[seat]) then
             order[#order + 1] = seat
         end
         seat = seat % #st.players + 1
@@ -31,9 +37,9 @@ function view.positions(st)
         return result
     end
     result[order[2]], result[order[3]] = "sb", "bb"
-    local early = #order - 3
+    local early = #order - BUTTON_AND_BLINDS
     for i = 1, early do
-        result[order[3 + i]] = early_position(i, early)
+        result[order[BUTTON_AND_BLINDS + i]] = early_position(i, early)
     end
     return result
 end
@@ -69,21 +75,17 @@ local function seat_views(st, roster)
     return out
 end
 
-local function without_reason(event)
-    local copy = {}
-    for k, v in pairs(event) do
-        copy[k] = v
-    end
-    copy.reason = nil
-    return copy
+-- A bot's reason for an action is for the engine log only, so this is the event anyone else may see.
+function view.public_event(event)
+    return util.update(event, { reason = util.CLEAR })
 end
 
 local function visible_history(log, seat)
     local history = {}
     for _, event in ipairs(log) do
-        if event.type == "acted" and event.seat ~= seat and event.reason then
-            history[#history + 1] = without_reason(event)
-        elseif event.type ~= "hole_dealt" or event.seat == seat then
+        if event.type == event_types.ACTED and event.seat ~= seat and event.reason then
+            history[#history + 1] = view.public_event(event)
+        elseif event.type ~= event_types.HOLE_DEALT or event.seat == seat then
             history[#history + 1] = event
         end
     end
@@ -94,14 +96,15 @@ local function to_call(st, p)
     return math.max(0, math.min(p.stack, st.current_bet - p.committed))
 end
 
-local function opponents_in_hand(st, seat)
-    local n = 0
-    for _, p in ipairs(st.players) do
-        if p.seat ~= seat and state.in_hand(p) then
-            n = n + 1
+-- The other seats still in the hand, whether the list holds engine players or the seat views of a view.
+function view.opponents(seats, seat)
+    local out = {}
+    for _, entry in ipairs(seats) do
+        if entry.seat ~= seat and seating.in_hand(entry) then
+            out[#out + 1] = entry
         end
     end
-    return n
+    return out
 end
 
 function view.for_seat(st, seat, roster)
@@ -115,9 +118,9 @@ function view.for_seat(st, seat, roster)
         blinds = { small = config.small_blind, big = config.big_blind, ante = config.ante },
         pot = pot_total(st),
         to_call = to_call(st, me),
-        legal = seat == st.to_act and actions.legal(st) or { fold = false, check = false },
+        legal = seat == st.to_act and actions.legal(st) or actions.none(),
         seats = seat_views(st, roster),
-        active_opponents = opponents_in_hand(st, seat),
+        active_opponents = #view.opponents(st.players, seat),
         history = visible_history(st.log, seat),
     }
 end

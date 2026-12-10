@@ -1,12 +1,14 @@
+local geometry = require("poker/ui/draw/geometry")
 local ink = require("poker/ui/draw/ink")
+local metrics = require("poker/ui/draw/metrics")
 local typeset = require("poker/ui/draw/typeset")
+local util = require("poker/ui/draw/blocks/util")
 
 local buttons = {}
 
 local RADIUS = 10
 local BORDER = 3
 local TEXT_PAD = 8
-local LINE_GAP = 8
 local GLYPH_BAR = 4
 local GLYPH_RATIO = 0.36
 local DISABLED_TEXT = ink.MID
@@ -21,20 +23,21 @@ end
 
 local function paint_body(canvas, l, control)
     local rect, radius, border = control.rect, l.px(RADIUS), l.px(BORDER)
-    canvas:round_fill(rect, radius, edge_ink(control))
-    if is_filled(control) then return end
-    canvas:round_fill({ x = rect.x + border, y = rect.y + border, w = rect.w - 2 * border, h = rect.h - 2 * border },
-        math.max(radius - border, 0), ink.WHITE)
+    if is_filled(control) then
+        canvas:round_fill(rect, radius, edge_ink(control))
+        return
+    end
+    util.bordered(canvas, rect, radius, border, edge_ink(control), ink.WHITE)
 end
 
 local function draw_glyph(canvas, l, control, shade)
     local rect = control.rect
     local arm = math.floor(math.min(rect.w, rect.h) * GLYPH_RATIO)
-    local bar = math.max(l.px(GLYPH_BAR), 2)
-    local cx, cy = rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
-    canvas:fill({ x = cx - arm, y = cy - math.floor(bar / 2), w = 2 * arm, h = bar }, shade)
+    local bar = math.max(l.px(GLYPH_BAR), metrics.MIN_STROKE)
+    local cx, cy = rect.x + geometry.half(rect.w), rect.y + geometry.half(rect.h)
+    canvas:fill({ x = cx - arm, y = cy - geometry.half(bar), w = 2 * arm, h = bar }, shade)
     if control.glyph == "plus" then
-        canvas:fill({ x = cx - math.floor(bar / 2), y = cy - arm, w = bar, h = 2 * arm }, shade)
+        canvas:fill({ x = cx - geometry.half(bar), y = cy - arm, w = bar, h = 2 * arm }, shade)
     end
 end
 
@@ -59,8 +62,8 @@ local function draw_label(canvas, l, control, shade)
             baseline = typeset.baseline_in(rect, label_size), size = label_size, bold = true })
         return
     end
-    local block = typeset.cap(label_size) + l.px(LINE_GAP) + typeset.cap(detail_size)
-    local top = rect.y + math.floor((rect.h - block) / 2)
+    local block = typeset.cap(label_size) + l.px(metrics.LINE_GAP) + typeset.cap(detail_size)
+    local top = rect.y + geometry.centered(rect.h, block)
     canvas:text(control.label, { x = spec.x, w = spec.w, align = "center", ink = shade,
         baseline = top + typeset.cap(label_size), size = label_size, bold = true })
     canvas:text(control.detail, { x = spec.x, w = spec.w, align = "center", ink = shade,

@@ -1,5 +1,6 @@
 local driver = require("poker/play/driver")
 local moods = require("support/moods")
+local play_env = require("support/play_env")
 local session = require("poker/core/engine/session")
 
 local TRIALS = 250
@@ -19,7 +20,7 @@ local function first_action(s)
     while session.current_hand(s).to_act do
         local acting = session.current_hand(s).to_act
         local events
-        s, events = driver.bot_turn(s)
+        s, events = driver.bot_turn(s, play_env.bot_deps())
         if acting == VICTIM then
             return events[1].action
         end

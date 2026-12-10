@@ -1,5 +1,7 @@
 local cards = require("poker/core/cards")
+local combo_index = require("support/combo_index")
 local evaluator = require("poker/core/evaluator")
+local hand_description = require("poker/core/hand_description")
 local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
 local rng = require("poker/core/rng")
@@ -10,9 +12,7 @@ local SHARED_BOARD_PAIRS = 1500
 local ALLOCATION_RUNS = 100000
 local ALLOCATION_TOLERANCE_KB = 8
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand = combo_index.hand
 
 local function value(text)
     return evaluator.evaluate(hand(text))
@@ -24,14 +24,6 @@ end
 
 local function category_of(text)
     return evaluator.category(value(text))
-end
-
-local function names(list)
-    local out = {}
-    for i, card in ipairs(list) do
-        out[i] = cards.format(card)
-    end
-    return table.concat(out, " ")
 end
 
 describe("evaluator", function()
@@ -164,7 +156,7 @@ describe("evaluator", function()
         local function same_ordering(a, b)
             local fast = sign(evaluator.evaluate(a) - evaluator.evaluate(b))
             local slow = sign(reference.evaluate(a) - reference.evaluate(b))
-            assert.are.equal(slow, fast, names(a) .. " vs " .. names(b))
+            assert.are.equal(slow, fast, cards.text(a) .. " vs " .. cards.text(b))
         end
 
         local function deal(generator, count)
@@ -194,7 +186,7 @@ describe("evaluator", function()
             for _ = 1, RANDOM_PAIRS do
                 local h = deal(generator, 7)
                 assert.are.equal(reference.category(reference.evaluate(h)), evaluator.category(evaluator.evaluate(h)),
-                    names(h))
+                    cards.text(h))
             end
         end)
     end)
@@ -223,40 +215,40 @@ describe("evaluator", function()
 
     describe("describe", function()
         it("names the pairs of a two pair hand and lists the five cards that play", function()
-            local description = evaluator.describe(hand("As Ah 8d 8c Kd 2h 3c"))
+            local description = hand_description.describe(hand("As Ah 8d 8c Kd 2h 3c"))
             assert.are.equal("two_pair", description.category)
             assert.are.equal("hand.two_pair", description.key)
             assert.are.same({ high = "A", low = "8" }, description.params)
-            assert.are.equal("As Ah 8d 8c Kd", names(description.best))
+            assert.are.equal("As Ah 8d 8c Kd", cards.text(description.best))
         end)
 
         it("lists the wheel with the ace last", function()
-            local description = evaluator.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
+            local description = hand_description.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
             assert.are.equal("hand.straight", description.key)
             assert.are.same({ high = "5" }, description.params)
-            assert.are.equal("5c 4s 3h 2d Ac", names(description.best))
+            assert.are.equal("5c 4s 3h 2d Ac", cards.text(description.best))
         end)
 
         it("names the trips and the pair of a full house, even with two trips", function()
-            local description = evaluator.describe(hand("Ac Ad Ah Kc Kd Kh 2s"))
+            local description = hand_description.describe(hand("Ac Ad Ah Kc Kd Kh 2s"))
             assert.are.same({ trips = "A", pair = "K" }, description.params)
             assert.are.equal(5, #description.best)
         end)
 
         it("gives the royal flush its own key", function()
-            local description = evaluator.describe(hand("Ts Js Qs Ks As 2d 3h"))
+            local description = hand_description.describe(hand("Ts Js Qs Ks As 2d 3h"))
             assert.are.equal("straight_flush", description.category)
             assert.are.equal("hand.royal_flush", description.key)
         end)
 
         it("renders in Rioplatense Spanish", function()
             local spanish = i18n.new("es")
-            local two_pair = evaluator.describe(hand("As Ah 8d 8c Kd 2h 3c"))
-            assert.are.equal("Doble par, ases y ochos", evaluator.render(two_pair, spanish))
-            local wheel = evaluator.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
-            assert.are.equal("Escalera hasta el cinco", evaluator.render(wheel, spanish))
-            local quads = evaluator.describe(hand("Qc Qd Qh Qs 2c 3d 4h"))
-            assert.are.equal("Póker de reinas", evaluator.render(quads, spanish))
+            local two_pair = hand_description.describe(hand("As Ah 8d 8c Kd 2h 3c"))
+            assert.are.equal("Doble par, ases y ochos", hand_description.render(two_pair, spanish))
+            local wheel = hand_description.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
+            assert.are.equal("Escalera hasta el cinco", hand_description.render(wheel, spanish))
+            local quads = hand_description.describe(hand("Qc Qd Qh Qs 2c 3d 4h"))
+            assert.are.equal("Póker de damas", hand_description.render(quads, spanish))
         end)
     end)
 end)

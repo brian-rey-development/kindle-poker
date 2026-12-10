@@ -1,4 +1,5 @@
 local access = require("poker/career/access")
+local util = require("poker/core/util")
 local ai_fallbacks = require("support/ai_fallbacks")
 
 ai_fallbacks.install()
@@ -7,6 +8,7 @@ local calendar = require("poker/career/calendar")
 local career = require("poker/career/career")
 local invitations = require("poker/career/invitations")
 local news = require("poker/career/news")
+local opportunity = require("poker/career/opportunity")
 local payouts = require("poker/career/payouts")
 local progress = require("poker/career/progress")
 local reputation = require("poker/career/reputation")
@@ -17,26 +19,32 @@ local venues = require("poker/career/venues")
 local PRIVATE = venues.get("westbourne_private")
 local HOST, OTHER_HOST = "ch_046", "ch_044"
 local ENOUGH_HANDS = 150
+local STAGE_IDS = { "recreational", "local_regular", "professional", "international", "high_stakes", "elite" }
+local WEEK = 7
 
 local function career_with(changes)
-    return state.with(state.new(1), changes)
+    return util.merge(state.new(1), changes)
 end
 
 describe("stages", function()
     it("follow the highest bankroll and each one starts where the first venue of that stage opens", function()
         assert.are.equal("recreational", (stages.of(0)))
-        for index, id in ipairs(stages.ids) do
-            local floor = stages.floor(id)
-            assert.are.same({ id, index }, { stages.of(floor) })
-            if floor > 0 then assert.are.equal(stages.ids[index - 1], (stages.of(floor - 1))) end
+        local bankroll, index = 0, 1
+        while stages.next(bankroll) do
+            local upcoming = stages.next(bankroll)
+            index = index + 1
+            assert.are.same({ STAGE_IDS[index], index }, { stages.of(upcoming.floor) })
+            assert.are.equal(STAGE_IDS[index - 1], (stages.of(upcoming.floor - 1)))
+            bankroll = upcoming.floor
         end
+        assert.are.equal(#STAGE_IDS, index)
     end)
 
     it("say what the next stage needs, and nothing at the top", function()
         local next_stage = stages.next(0)
         assert.are.equal("local_regular", next_stage.id)
-        assert.are.equal(stages.floor("local_regular"), next_stage.floor)
-        assert.is_nil(stages.next(stages.floor("elite")))
+        assert.are.same({ "local_regular", 2 }, { stages.of(next_stage.floor) })
+        assert.is_nil(stages.next(math.huge))
     end)
 end)
 
@@ -47,17 +55,9 @@ describe("the calendar", function()
         assert.are.equal(7, calendar.weekday(7))
         assert.are.equal(1, calendar.weekday(8))
         assert.is_true(calendar.is_open(sunday, sunday.weekday))
-        assert.is_true(calendar.is_open(sunday, sunday.weekday + calendar.WEEK))
+        assert.is_true(calendar.is_open(sunday, sunday.weekday + WEEK))
         assert.is_false(calendar.is_open(sunday, sunday.weekday + 1))
         assert.is_true(calendar.is_open(venues.get("home_game"), 3))
-    end)
-
-    it("counts the days until a venue opens", function()
-        local sunday = venues.get("sunday_deepstack")
-        assert.are.equal(0, calendar.days_until(sunday, sunday.weekday))
-        assert.are.equal(1, calendar.days_until(sunday, sunday.weekday - 1))
-        assert.are.equal(calendar.WEEK - 1, calendar.days_until(sunday, sunday.weekday + 1))
-        assert.are.equal(0, calendar.days_until(venues.get("home_game"), 4))
     end)
 
     it("advances one day for a rest, and not while seated or while an offer waits", function()
@@ -157,33 +157,31 @@ describe("invitations", function()
         })
         local issued = invitations.check(current)
         assert.are.equal(OTHER_HOST, issued[PRIVATE.id])
-        local again, events = invitations.check(state.with(current, { invitations = issued }))
+        local again, events = invitations.check(util.merge(current, { invitations = issued }))
         assert.are.same(issued, again)
         assert.are.same({}, events)
     end)
 
-    it("unlock the venue and tell the player through the news when they come with the bankroll", function()
-        local rich = state.with(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
+    it("unlock the venue and stay in the news when the same change opens venues and a stage", function()
+        local rich = util.merge(known(ENOUGH_HANDS), { bankroll = PRIVATE.unlock_bankroll })
         local after, events = progress.refresh(rich)
         assert.is_true(after.unlocked_venues[PRIVATE.id])
-        local types = {}
-        for _, event in ipairs(events) do types[event.type] = true end
-        assert.is_true(types.invited and types.venue_unlocked and types.stage_up)
-        local recent = news.recent(after)
-        assert.are.equal(2, #recent)
+        assert.are.same({ { type = "invited", venue_id = PRIVATE.id, character_id = HOST } }, events)
+        local _, venue = opportunity.invitation(after, venues.all())
+        assert.are.equal(PRIVATE.id, venue.id)
     end)
 end)
 
 describe("the news", function()
-    it("keeps only what is worth telling, at most eight, and shows two for three days", function()
+    local INVITATION = { type = "invited", venue_id = PRIVATE.id, character_id = HOST }
+
+    it("keeps at most eight invitations and shows two for three days", function()
         local current = state.new(1)
         for day = 1, 12 do
-            current = news.push(state.with(current, { day = day }), {
-                { type = "stage_up", stage = "professional" }, { type = "acted" },
-            })
+            current = news.push(util.merge(current, { day = day }), { INVITATION })
         end
         assert.are.equal(8, #current.news)
         assert.are.equal(2, #news.recent(current))
-        assert.are.equal(0, #news.recent(state.with(current, { day = 20 })))
+        assert.are.equal(0, #news.recent(util.merge(current, { day = 20 })))
     end)
 end)

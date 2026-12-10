@@ -6,6 +6,8 @@ local PRIMARY_WEIGHT = 1.4
 local SECONDARY_WEIGHT = 1
 local ACTION_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT, SECONDARY_WEIGHT }
 local SIZING_WEIGHTS = { 1.3, 0.8, 2.7, 0.8 }
+local SIZING_CELL = { back = 1, minus = 2, confirm = 3, plus = 4 }
+local CONFIRM_CELL = { back = 1, accept = 2 }
 local HELP_LABEL = "?"
 local CONFIRM_WEIGHTS = { SECONDARY_WEIGHT, PRIMARY_WEIGHT }
 
@@ -24,9 +26,7 @@ local function action_controls(l, model)
 end
 
 local function quick_controls(l, sizing, chosen)
-    local weights = {}
-    for index = 1, #sizing.options do weights[index] = SECONDARY_WEIGHT end
-    local cells = layout.row(l.sizing_quick, weights, l.gap)
+    local cells = layout.row(l.sizing_quick, layout.even(#sizing.options), l.gap)
     local out = {}
     for index, option in ipairs(sizing.options) do
         out[index] = { id = "size", rect = cells[index], label = option.label, detail = option.detail,
@@ -40,19 +40,19 @@ local function sizing_controls(l, model, state)
     local chosen = sizing.describe(state.total)
     local out = quick_controls(l, sizing, chosen)
     local cells = layout.row(l.sizing_controls, SIZING_WEIGHTS, l.gap)
-    out[#out + 1] = { id = "back", rect = cells[1], label = model.labels.back, style = "outline" }
-    out[#out + 1] = { id = "step_down", rect = cells[2], glyph = "minus", style = "outline" }
-    out[#out + 1] = { id = "sizing_confirm", rect = cells[3], label = chosen.label, detail = chosen.detail,
-        style = "filled" }
-    out[#out + 1] = { id = "step_up", rect = cells[4], glyph = "plus", style = "outline" }
+    out[#out + 1] = { id = "back", rect = cells[SIZING_CELL.back], label = model.labels.back, style = "outline" }
+    out[#out + 1] = { id = "step_down", rect = cells[SIZING_CELL.minus], glyph = "minus", style = "outline" }
+    out[#out + 1] = { id = "sizing_confirm", rect = cells[SIZING_CELL.confirm], label = chosen.label,
+        detail = chosen.detail, style = "filled" }
+    out[#out + 1] = { id = "step_up", rect = cells[SIZING_CELL.plus], glyph = "plus", style = "outline" }
     return out
 end
 
 local function confirm_controls(l, model, state)
     local cells = layout.row(l.bar, CONFIRM_WEIGHTS, l.gap)
     return {
-        { id = "back", rect = cells[1], label = model.labels.back, style = "outline" },
-        { id = "accept", rect = cells[2], label = state.confirm.accept, style = "filled" },
+        { id = "back", rect = cells[CONFIRM_CELL.back], label = model.labels.back, style = "outline" },
+        { id = "accept", rect = cells[CONFIRM_CELL.accept], label = state.confirm.accept, style = "filled" },
     }
 end
 

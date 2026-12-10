@@ -1,16 +1,20 @@
-local career = require("poker/career/career")
+local event_types = require("poker/core/engine/event_types")
 local field = require("poker/career/field")
+local refill = require("poker/play/refill")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
+local tables = require("poker/career/tables")
+local util = require("poker/core/util")
 
 local field_table = {}
 
-local HERO = 1
+local HERO = session.HUMAN_SEAT
 
 local function active_stacks(current)
     local count, chips = 0, 0
     for _, entry in ipairs(current.seats) do
-        if entry.status == "active" then
+        if entry.status == statuses.ACTIVE then
             count, chips = count + 1, chips + entry.stack
         end
     end
@@ -20,7 +24,7 @@ end
 local function busted_characters(current, events)
     local ids = {}
     for _, event in ipairs(events) do
-        local entry = event.type == "eliminated" and event.seat ~= HERO and current.seats[event.seat]
+        local entry = event.type == event_types.ELIMINATED and event.seat ~= HERO and current.seats[event.seat]
         local info = entry and entry.info
         if info and info.character_id then
             ids[#ids + 1] = info.character_id
@@ -45,14 +49,6 @@ function field_table.finish(args)
     return finished, events, field.bust(args.field, busted, dropped)
 end
 
-local function set_of(list)
-    local out = {}
-    for _, id in ipairs(list) do
-        out[id] = true
-    end
-    return out
-end
-
 local function seat_from_field(args, current, seat)
     local seated, chips = active_stacks(current)
     local elsewhere = args.field.remaining - seated
@@ -63,8 +59,8 @@ local function seat_from_field(args, current, seat)
     local average = field.average_stack(args.venue, chips, elsewhere)
     local available = field.total_chips(args.venue) - chips - (elsewhere - 1)
     local stack = field.refill_stack(average, available, generator)
-    local info = career.replace_busted(args.career, current, args.venue.id, generator,
-        { avoid = set_of(args.field.out), stack = stack })
+    local info = tables.replace_busted(args.career, current, args.venue.id, generator,
+        { avoid = util.set_of(args.field.out), stack = stack })
     if not info then
         return current
     end
@@ -74,13 +70,9 @@ end
 -- Seats that opened while players are still waiting elsewhere fill up again, so the table keeps six
 -- players until the final table.
 function field_table.refill(args)
-    local current = args.session
-    for _, event in ipairs(args.events) do
-        if event.type == "seat_opened" and not current.over then
-            current = seat_from_field(args, current, event.seat)
-        end
-    end
-    return current
+    return refill.open_seats(args.session, args.events, function(current, seat)
+        return seat_from_field(args, current, seat)
+    end)
 end
 
 return field_table

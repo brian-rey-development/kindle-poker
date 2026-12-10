@@ -1,7 +1,13 @@
+local action_kinds = require("poker/core/engine/action_kinds")
 local replay = require("poker/core/engine/replay")
+local util = require("poker/core/util")
+local verdicts = require("poker/core/verdicts")
 local view_of = require("poker/core/engine/view")
 local ev = require("poker/coach/ev")
 local explain = require("poker/coach/explain")
+
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local analyze = {}
 
@@ -9,14 +15,14 @@ local GOOD_LOSS_BB = 0.5
 local MISTAKE_LOSS_BB = 2
 local NOISE_SIGMAS = 2
 local MIN_RAISE_EDGE_BB = 0.25
-local PREFERENCE = { "call", "raise", "fold" }
-local AGGRESSIVE = { bet = true, raise = true, all_in = true }
+local PREFERENCE = { CALL, RAISE, FOLD }
+local RAISING_TYPES = util.merge(action_kinds.AGGRESSIVE, { [ALL_IN] = true })
 local MIN_FRAME_BUDGET_MS = 10
 
 local function best_key(values, big_blind)
     local best, best_value = nil, -math.huge
     for _, key in ipairs(PREFERENCE) do
-        local edge = key == "raise" and MIN_RAISE_EDGE_BB * big_blind or 0
+        local edge = key == RAISE and MIN_RAISE_EDGE_BB * big_blind or 0
         local value = values[key]
         if value and value > best_value + edge then
             best, best_value = key, value
@@ -26,17 +32,17 @@ local function best_key(values, big_blind)
 end
 
 local function action_for(view, analysis, key)
-    if key == "fold" then
-        return { type = "fold" }
-    end
-    if key == "call" then
-        return { type = view.legal.check and "check" or "call" }
-    end
     local legal = view.legal
-    if legal.bet then
-        return { type = "bet", amount = analysis.raise.total }
+    if key == FOLD then
+        return { type = FOLD }
     end
-    return legal.raise and { type = "raise", amount = analysis.raise.total } or { type = "all_in" }
+    if key == CALL then
+        return { type = legal[CHECK] and CHECK or CALL }
+    end
+    if legal[BET] then
+        return { type = BET, amount = analysis.raise.total }
+    end
+    return legal[RAISE] and { type = RAISE, amount = analysis.raise.total } or { type = ALL_IN }
 end
 
 function analyze.advise(view, rng, clock, budget_ms)
@@ -56,10 +62,10 @@ function analyze.advise(view, rng, clock, budget_ms)
 end
 
 local function key_of(action)
-    if action.type == "fold" then
-        return "fold"
+    if action.type == FOLD then
+        return FOLD
     end
-    return AGGRESSIVE[action.type] and "raise" or "call"
+    return RAISING_TYPES[action.type] and RAISE or CALL
 end
 
 -- The standard error of an equity estimate moves the value of the option it feeds. A loss within
@@ -77,15 +83,15 @@ end
 -- alone. A raise only wins through an estimated fold rate, so losing to one can only be questionable.
 local function verdict_for(total_loss_bb, solid_loss_bb)
     if total_loss_bb <= GOOD_LOSS_BB then
-        return "good"
+        return verdicts.GOOD
     end
-    return solid_loss_bb > MISTAKE_LOSS_BB and "mistake" or "questionable"
+    return solid_loss_bb > MISTAKE_LOSS_BB and verdicts.MISTAKE or verdicts.QUESTIONABLE
 end
 
 local function judge(view, analysis, action)
     local chosen_key = key_of(action)
     local best, best_value = best_key(analysis.ev, view.blinds.big)
-    local solid = analysis.ev.call >= analysis.ev.fold and "call" or "fold"
+    local solid = analysis.ev[CALL] >= analysis.ev[FOLD] and CALL or FOLD
     local verdict = verdict_for(
         loss_in_blinds(analysis, view, chosen_key, best),
         loss_in_blinds(analysis, view, chosen_key, solid)
@@ -112,7 +118,7 @@ local function review_of(view, analysis, action)
 end
 
 local function chosen_action(acted)
-    local sized = acted.action == "bet" or acted.action == "raise"
+    local sized = action_kinds.AGGRESSIVE[acted.action]
     return { type = acted.action, amount = sized and acted.to or nil }
 end
 

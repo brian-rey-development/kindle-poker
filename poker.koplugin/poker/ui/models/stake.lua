@@ -1,81 +1,56 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
 local lines = require("poker/ui/models/lines")
-local staking = require("poker/career/staking")
 
 local stake = {}
 
-local SECTION_BEFORE = 20
-local TITLE_TO_QUOTE = 12
-local FACT_BEFORE = 4
-local RULE_BEFORE = 16
-local RULE_GAP = 8
-local EXAMPLE_MULTIPLE = 10
+local GAP = build.GAP
+local ACCEPT_WEIGHT = 1.3
 local OWN_STAKE = 0
 
 function stake.initial()
     return {}
 end
 
-local function small(text, before)
-    return { kind = "text", size = "s", ink = "dark", text = text, before = before }
-end
-
-local function section(text, before)
-    return { kind = "text", size = "s", bold = true, ink = "dark", text = text, before = before }
-end
-
-local function join(...)
-    local out = {}
-    for _, group in ipairs({ ... }) do
-        for _, block in ipairs(group) do out[#out + 1] = block end
-    end
-    return out
-end
-
 local function header_blocks(t, venue, name)
     return {
-        section(t("ui.stake.kicker"), 0),
+        build.section(t("ui.stake.kicker"), GAP.NONE),
         { kind = "heading", text = t("ui.stake.title", { name = name }) },
-        small(t("ui.stake.quote", { venue = venue.name }), TITLE_TO_QUOTE),
+        build.small(t("ui.stake.quote", { venue = venue.name }), GAP.PARAGRAPH),
     }
 end
 
 local function venue_blocks(t, venue)
     return {
-        { kind = "text", size = "m", bold = true, before = SECTION_BEFORE, text = venue.name },
-        small(t("ui.stake.field", {
-            weekday = lines.weekday(t, venue.weekday), players = common.players(venue.field),
-        }), FACT_BEFORE),
+        build.text(venue.name, GAP.SECTION, { size = "m", bold = true }),
+        build.small(t("ui.stake.field", {
+            weekday = lines.weekday(t, venue.weekday), players = format.chips(venue.field),
+        }), GAP.TIGHT),
     }
 end
 
-local function fact(label, value)
-    return { kind = "fact", label = label, value = value, before = FACT_BEFORE }
-end
-
-local function terms_blocks(t, offer, first_name)
+local function terms_blocks(t, data, first_name)
     return {
-        section(t("ui.stake.terms_title"), SECTION_BEFORE),
-        fact(t("ui.stake.entry", { name = first_name }), common.money(offer.entry)),
-        fact(t("ui.stake.own_stake"), common.money(OWN_STAKE)),
-        fact(t("ui.stake.own_share"), common.percent(1 - staking.BACKER_SHARE)),
+        build.section(t("ui.stake.terms_title"), GAP.SECTION),
+        build.fact(t("ui.stake.entry", { name = first_name }), format.money(data.stake.entry), GAP.TIGHT),
+        build.fact(t("ui.stake.own_stake"), format.money(OWN_STAKE), GAP.TIGHT),
+        build.fact(t("ui.stake.own_share"), format.percent(data.own_share), GAP.TIGHT),
     }
 end
 
-local function example_blocks(t, offer, first_name)
-    local prize = offer.entry * EXAMPLE_MULTIPLE
-    local mine, backer = staking.split(prize)
+local function example_blocks(t, example, first_name)
     local text = t("ui.stake.example", {
-        prize = common.money(prize), mine = common.money(mine), name = first_name, backer = common.money(backer),
+        prize = format.money(example.prize), mine = format.money(example.mine), name = first_name,
+        backer = format.money(example.backer),
     })
-    return { { kind = "text", size = "m", before = SECTION_BEFORE, max_lines = 2, text = text } }
+    return { build.text(text, GAP.SECTION, { size = "m", max_lines = 2 }) }
 end
 
 local function rule_blocks(t)
     return {
-        small(t("ui.stake.no_prize"), RULE_BEFORE),
-        small(t("ui.stake.decline_rule"), RULE_GAP),
+        build.small(t("ui.stake.no_prize"), GAP.BLOCK),
+        build.small(t("ui.stake.decline_rule"), GAP.STEP),
     }
 end
 
@@ -85,16 +60,17 @@ function stake.page(_, data, t)
     local first_name = format.first_name(name)
     return {
         id = "stake",
-        blocks = join(
+        blocks = common.append({},
             header_blocks(t, venue, name),
             venue_blocks(t, venue),
-            terms_blocks(t, offer, first_name),
-            example_blocks(t, offer, first_name),
+            terms_blocks(t, data, first_name),
+            example_blocks(t, data.example, first_name),
             rule_blocks(t)
         ),
         footer = {
             { label = t("ui.stake.decline"), style = "outline", weight = 1, go = { effect = "decline_stake" } },
-            { label = t("ui.stake.accept"), style = "filled", weight = 1.3, go = { effect = "accept_stake" } },
+            { label = t("ui.stake.accept"), style = "filled", weight = ACCEPT_WEIGHT,
+                go = { effect = "accept_stake" } },
         },
     }
 end

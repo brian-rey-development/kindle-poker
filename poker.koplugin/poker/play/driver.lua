@@ -1,49 +1,26 @@
 local actions = require("poker/core/engine/actions")
+local ai_budget = require("poker/ai/budget")
 local decide = require("poker/ai/decide")
 local intent = require("poker/ai/intent")
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
 local reducer = require("poker/core/engine/reducer")
 local session = require("poker/core/engine/session")
+local util = require("poker/core/util")
 local view = require("poker/core/engine/view")
 
 local driver = {}
 
-local HUMAN_SEAT = 1
-local DEFAULT_BUDGET_MS = 25
+local HUMAN_SEAT = session.HUMAN_SEAT
 local TOTAL_BUDGET_FACTOR = 3
-local MIN_BUDGET_MS = 2
 local FALLBACK_PROFILE = "tag"
-local FALLBACK_LEVEL = "normal"
-local STEP_MS = 1
-
--- Used when the caller passes no clock, so equity runs are bounded by their sample cap and stay reproducible.
-local function stepping_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + STEP_MS
-            return now
-        end,
-    }
-end
-
-local function roster_of(s)
-    local roster = {}
-    for _, entry in ipairs(s.seats) do
-        if entry.info then
-            roster[#roster + 1] = entry.info
-        end
-    end
-    return roster
-end
 
 local function brain_of(info)
     local character = info.character_id and library.get(info.character_id)
     local profile = character and library.profile_for(character)
         or profiles.get(info.profile_id)
         or profiles.get(FALLBACK_PROFILE)
-    return profile, info.difficulty or character and character.difficulty or FALLBACK_LEVEL
+    return profile, info.difficulty or character and character.difficulty
 end
 
 local function apply_or_fallback(hand, seat, action)
@@ -62,14 +39,12 @@ end
 local function bot_decision(s, hand, seat, generator, clock, budget_ms)
     local profile, level = brain_of(s.seats[seat].info)
     profile = profiles.tilted(profile, session.mood(s, seat))
-    local seat_view = view.for_seat(hand, seat, roster_of(s))
+    local seat_view = view.for_seat(hand, seat, session.roster(s))
     return decide.decide(seat_view, profile, level, generator, clock, budget_ms)
 end
 
 local function settings_of(deps)
-    deps = deps or {}
-    local budget = deps.budget_ms or DEFAULT_BUDGET_MS
-    return deps.clock or stepping_clock(), budget
+    return deps.clock, deps.budget_ms or ai_budget.THINK_MS
 end
 
 -- Plays the seat whose turn it is, whoever it is, and returns the new session and the events it caused.
@@ -90,7 +65,7 @@ end
 
 local function remaining_budget(budget, started, clock)
     local spent = clock.now_ms() - started
-    return math.max(MIN_BUDGET_MS, math.min(budget, budget * TOTAL_BUDGET_FACTOR - spent))
+    return util.clamp(budget * TOTAL_BUDGET_FACTOR - spent, ai_budget.MIN_EQUITY_MS, budget)
 end
 
 function driver.advance(s, deps)
@@ -110,7 +85,7 @@ end
 function driver.human_act(s, action)
     local hand = session.current_hand(s)
     if not hand then
-        return nil, { code = "no_hand" }
+        return util.fail("no_hand")
     end
     local next_hand, events = reducer.apply(hand, HUMAN_SEAT, action)
     if not next_hand then

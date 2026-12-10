@@ -42,17 +42,27 @@ local function parse(text)
 end
 
 function memory_storage.new(files)
-    local backend = { files = files or {}, saves = 0 }
+    local backend = { files = files or {}, saves = 0, synced = 0 }
     function backend.load(name)
         local text = backend.files[name]
         return text and parse(text) or nil
     end
-    function backend.save(name, data)
+    function backend.save(name, data, options)
         if backend.failing then
             return nil, { code = "write_failed" }
         end
         backend.files[name] = serialize(data, 0)
         backend.saves = backend.saves + 1
+        if not options or options.sync ~= false then
+            backend.synced = backend.synced + 1
+        end
+        return true
+    end
+    function backend.exists(name)
+        return backend.files[name] ~= nil
+    end
+    function backend.backup(name, copy_name)
+        backend.files[copy_name] = backend.files[name]
         return true
     end
     function backend.remove(name)

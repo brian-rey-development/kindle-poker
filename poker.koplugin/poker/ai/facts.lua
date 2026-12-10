@@ -1,10 +1,14 @@
+local action_kinds = require("poker/core/engine/action_kinds")
+local event_types = require("poker/core/engine/event_types")
+local state = require("poker/core/engine/state")
+
 local facts = {}
 
-local AGGRESSIVE = { bet = true, raise = true }
+local AGGRESSIVE = action_kinds.AGGRESSIVE
 
 local function new_scan(view)
     return {
-        street = "preflop",
+        street = state.PREFLOP,
         pot = 0,
         bet = view.blinds.big,
         committed = {},
@@ -19,7 +23,7 @@ end
 
 local function on_blind(scan, event)
     scan.pot = scan.pot + event.amount
-    if event.kind ~= "ante" then
+    if event.kind ~= event_types.BLIND.ANTE then
         scan.committed[event.seat] = (scan.committed[event.seat] or 0) + event.amount
     end
 end
@@ -31,7 +35,7 @@ end
 
 -- A bet is measured against the pot once the bettor's call is counted, a call against the pot before the bet.
 local function size_fraction(scan, event)
-    if event.action == "call" then
+    if event.action == action_kinds.CALL then
         return event.added / math.max(scan.pot - event.added, 1)
     end
     if not AGGRESSIVE[event.action] then
@@ -48,7 +52,6 @@ local function record_of(scan, event)
         kind = event.action,
         to = event.to,
         added = event.added,
-        pot_before = scan.pot,
         raises_before = scan.street_raises,
         frac = size_fraction(scan, event),
         all_in = event.all_in,
@@ -59,7 +62,7 @@ local function note_aggression(scan, event)
     scan.bet = math.max(scan.bet, event.to)
     scan.street_raises = scan.street_raises + 1
     scan.aggressor[scan.street] = event.seat
-    if scan.street == "preflop" then
+    if scan.street == state.PREFLOP then
         scan.preflop_raises = scan.preflop_raises + 1
         scan.pf_aggressor = event.seat
     end
@@ -73,22 +76,18 @@ local function on_acted(scan, event)
     scan.by_seat[event.seat] = seat_actions
     if AGGRESSIVE[event.action] then
         note_aggression(scan, event)
-    elseif event.action == "call" and scan.street == "preflop" and record.raises_before == 0 then
+    elseif event.action == action_kinds.CALL and scan.street == state.PREFLOP and record.raises_before == 0 then
         scan.limpers = scan.limpers + 1
     end
     scan.pot = scan.pot + event.added
     scan.committed[event.seat] = event.to
 end
 
-function facts.seated_count(view)
-    local count = 0
-    for _, entry in ipairs(view.seats) do
-        count = count + (entry.status ~= "out" and 1 or 0)
-    end
-    return count
-end
-
-local HANDLERS ={ blind_posted = on_blind, street_dealt = on_street, acted = on_acted }
+local HANDLERS = {
+    [event_types.BLIND_POSTED] = on_blind,
+    [event_types.STREET_DEALT] = on_street,
+    [event_types.ACTED] = on_acted,
+}
 
 function facts.scan(view)
     local scan = new_scan(view)

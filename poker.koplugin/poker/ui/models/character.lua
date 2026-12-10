@@ -1,18 +1,17 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
 
 local character_model = {}
 
 local BIO_LINES = 6
 local SMALL_SAMPLE = 30
-local SECTION_BEFORE = 20
-local function section(text)
-    return { kind = "text", size = "s", bold = true, ink = "dark", text = text, before = SECTION_BEFORE }
-end
+local GAP = build.GAP
 local OBSERVED = {
-    { key = "vpip", label = "ui.observed.vpip", format = common.percent },
-    { key = "pfr", label = "ui.observed.pfr", format = common.percent },
-    { key = "af", label = "ui.observed.af", format = function(value) return common.decimal(value, 1) end },
-    { key = "wtsd", label = "ui.observed.wtsd", format = common.percent },
+    { key = "vpip", label = "ui.observed.vpip" },
+    { key = "pfr", label = "ui.observed.pfr" },
+    { key = "af", label = "ui.observed.af" },
+    { key = "wtsd", label = "ui.observed.wtsd" },
 }
 
 function character_model.initial()
@@ -20,28 +19,27 @@ function character_model.initial()
 end
 
 local function record_blocks(t, record)
-    local result = record.net == 0 and t("ui.character.even") or common.signed_money(record.net)
+    local result = common.net_value(t, record.net, "ui.character.even")
     return {
-        { kind = "fact", label = t("ui.character.hands"), value = common.count(t, "ui.count.hands", record.hands),
-            before = 4 },
-        { kind = "fact", label = t("ui.character.net"), value = result },
+        build.fact(t("ui.character.hands"), common.count(t, "ui.count.hands", record.hands), GAP.TIGHT),
+        build.fact(t("ui.character.net"), result),
     }
 end
 
 local function observed_blocks(t, observed)
     local blocks = {
-        section(t("ui.character.observed")),
-        { kind = "fact", label = t("ui.observed.hands"), value = tostring(observed.hands), before = 4 },
+        build.section(t("ui.character.observed"), GAP.SECTION),
+        build.fact(t("ui.observed.hands"), format.chips(observed.hands), GAP.TIGHT),
     }
     if observed.hands == 0 then
-        blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.none"), size = "s", before = 4 }
+        blocks[#blocks + 1] = build.text(t("ui.observed.none"), GAP.TIGHT, { size = "s" })
         return blocks
     end
     for _, field in ipairs(OBSERVED) do
-        blocks[#blocks + 1] = { kind = "fact", label = t(field.label), value = field.format(observed[field.key]) }
+        blocks[#blocks + 1] = build.fact(t(field.label), format.metric(field.key, observed[field.key]))
     end
     if observed.hands < SMALL_SAMPLE then
-        blocks[#blocks + 1] = { kind = "text", text = t("ui.observed.small"), size = "s", before = 4, max_lines = 2 }
+        blocks[#blocks + 1] = build.text(t("ui.observed.small"), GAP.TIGHT, { size = "s", max_lines = 2 })
     end
     return blocks
 end
@@ -50,14 +48,13 @@ function character_model.page(_, data, t)
     local character = data.character
     local blocks = {
         { kind = "heading", text = character.name, portrait = character.id },
-        { kind = "fact", label = t("ui.character.age"), value = t("ui.character.years", { n = character.age }),
-            before = 4 },
-        { kind = "fact", label = t("ui.character.origin"), value = character.origin },
-        { kind = "text", text = character.bio, max_lines = BIO_LINES, before = 12 },
-        section(t("ui.character.record")),
+        build.fact(t("ui.character.age"), t("ui.character.years", { n = character.age }), GAP.TIGHT),
+        build.fact(t("ui.character.origin"), character.origin),
+        build.text(character.bio, GAP.PARAGRAPH, { max_lines = BIO_LINES }),
+        build.section(t("ui.character.record"), GAP.SECTION),
     }
-    for _, block in ipairs(record_blocks(t, data.record or { hands = 0, net = 0 })) do blocks[#blocks + 1] = block end
-    for _, block in ipairs(observed_blocks(t, data.observed or { hands = 0 })) do blocks[#blocks + 1] = block end
+    common.append(blocks, record_blocks(t, data.record or { hands = 0, net = 0 }),
+        observed_blocks(t, data.observed or { hands = 0 }))
     return { id = "character", back = true, blocks = blocks }
 end
 

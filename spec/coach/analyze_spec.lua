@@ -2,26 +2,22 @@ local env = require("support/coach_env")
 local fixture = require("fixtures/hand_headsup")
 local freeze = require("support/freeze")
 local harness = require("core/engine/harness")
-local cards = require("poker/core/cards")
-local combos = require("poker/core/combos")
+local combo_index = require("support/combo_index")
 local rng = require("poker/core/rng")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD, CHECK, CALL = action_kinds.FOLD, action_kinds.CHECK, action_kinds.CALL
+local BET, RAISE, ALL_IN = action_kinds.BET, action_kinds.RAISE, action_kinds.ALL_IN
 
 local HERO, VILLAIN = 1, 2
 local BUDGET_MS = 40
 local HERO_STACK = 5000
 local EPSILON = 1e-9
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand, single = combo_index.hand, combo_index.single
 
 local function combo(text)
     local c1, c2 = unpack(hand(text))
-    return combos.index(c1, c2)
-end
-
-local function single(text)
-    return { [combo(text)] = 1 }
+    return combo_index.of(c1, c2)
 end
 
 local function weighted(entries)
@@ -36,8 +32,8 @@ local function facing_bet(spec)
     return {
         seat = HERO, hole = hand(spec.hole), board = hand(spec.board), street = "river", button = 1,
         blinds = { small = 25, big = 50, ante = 0 }, pot = spec.pot, to_call = spec.to_call,
-        legal = { fold = true, check = false, call = spec.to_call,
-            raise = { min = 2 * spec.to_call, max = HERO_STACK }, all_in = HERO_STACK },
+        legal = { [FOLD] = true, [CHECK] = false, [CALL] = spec.to_call,
+            [RAISE] = { min = 2 * spec.to_call, max = HERO_STACK }, [ALL_IN] = HERO_STACK },
         seats = {
             { seat = HERO, stack = HERO_STACK, committed = 0, status = "active", position = "btn" },
             { seat = VILLAIN, stack = HERO_STACK, committed = spec.to_call, status = "active",
@@ -49,7 +45,7 @@ end
 
 local function free_check(spec)
     local view = facing_bet({ hole = spec.hole, board = spec.board, pot = spec.pot, to_call = 0 })
-    view.legal = { fold = true, check = true, bet = { min = 50, max = HERO_STACK }, all_in = HERO_STACK }
+    view.legal = { [FOLD] = true, [CHECK] = true, [BET] = { min = 50, max = HERO_STACK }, [ALL_IN] = HERO_STACK }
     view.seats[VILLAIN].committed = 0
     return view
 end
@@ -82,7 +78,7 @@ describe("coach math on a river spot with a known opponent range", function()
     it("never advises folding the nuts", function()
         local analyze = analyze_against(single("9c 9d"))
         local advice = advise(analyze, facing_bet({ hole = NUTS.hole, board = NUTS.board, pot = 300, to_call = 100 }))
-        assert.are_not.equal("fold", advice.recommended.type)
+        assert.are_not.equal(FOLD, advice.recommended.type)
     end)
 
     it("advises folding to a huge bet with 2% equity and shows the numbers behind it", function()
@@ -92,15 +88,15 @@ describe("coach math on a river spot with a known opponent range", function()
         assert.is_true(math.abs(advice.equity - 0.02) < EPSILON)
         assert.are.equal(1000 / 3000, advice.pot_odds)
         assert.is_true(math.abs(advice.ev.call - (0.02 * 3000 - 1000)) < 1e-6)
-        assert.are.equal("fold", advice.recommended.type)
-        assert.are.equal(2, advice.explain.params.equity)
-        assert.are.equal(33, advice.explain.params.need)
+        assert.are.equal(FOLD, advice.recommended.type)
+        assert.is_true(math.abs(advice.explain.params.equity.pct - 0.02) < EPSILON)
+        assert.are.equal(1000 / 3000, advice.explain.params.need.pct)
     end)
 
     it("never recommends folding when checking is free", function()
         local analyze = analyze_against(BEATS_HOPELESS)
         local advice = advise(analyze, free_check({ hole = HOPELESS.hole, board = HOPELESS.board, pot = 200 }))
-        assert.are.equal("check", advice.recommended.type)
+        assert.are.equal(CHECK, advice.recommended.type)
     end)
 
     it("loses exactly the bet when a raise folds out nothing and always loses", function()
@@ -120,19 +116,19 @@ describe("coach math on a river spot with a known opponent range", function()
         local spot = { hole = HOPELESS.hole, board = HOPELESS.board, pot = 100 }
         local against_strong = advise(analyze_against(single("Ac Qc"), 0.8), free_check(spot))
         local against_weak = advise(analyze_against(single("4c 5c"), 0.8), free_check(spot))
-        assert.is_true(against_strong.explain.params.foldPct < against_weak.explain.params.foldPct)
+        assert.is_true(against_strong.explain.params.foldPct.pct < against_weak.explain.params.foldPct.pct)
     end)
 
     it("does not bluff-raise into a range that beats it, even against a player who folds a lot", function()
         local analyze = analyze_against(BEATS_HOPELESS, 0.75)
         local view = facing_bet({ hole = HOPELESS.hole, board = HOPELESS.board, pot = 1100, to_call = 1000 })
-        assert.are.equal("fold", advise(analyze, view).recommended.type)
+        assert.are.equal(FOLD, advise(analyze, view).recommended.type)
     end)
 
     it("prices a short all-in call against the part of the pot the hero can win", function()
         local view = facing_bet({ hole = NUTS.hole, board = NUTS.board, pot = 1000, to_call = 600 })
         view.to_call = 400
-        view.legal = { fold = true, check = false, call = 400, all_in = 400 }
+        view.legal = { [FOLD] = true, [CHECK] = false, [CALL] = 400, [ALL_IN] = 400 }
         view.seats[HERO].stack = 400
         local advice = advise(analyze_against(single("9c 9d")), view)
         assert.are.equal(400 / (800 + 400), advice.pot_odds)
@@ -214,9 +210,9 @@ describe("coach review of the fixture hand", function()
         end)
         assert.are.equal(2, #reviews)
         assert.are.equal("preflop", reviews[1].street)
-        assert.are.same({ type = "raise", amount = 150 }, reviews[1].chosen)
+        assert.are.same({ type = RAISE, amount = 150 }, reviews[1].chosen)
         assert.are.equal("flop", reviews[2].street)
-        assert.are.same({ type = "bet", amount = 200 }, reviews[2].chosen)
+        assert.are.same({ type = BET, amount = 200 }, reviews[2].chosen)
         for _, review in ipairs(reviews) do
             assert.is_true(review.equity > 0 and review.equity < 1)
             assert.are.equal(0, review.ev.fold)

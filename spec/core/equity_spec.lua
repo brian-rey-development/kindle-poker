@@ -1,4 +1,4 @@
-local cards = require("poker/core/cards")
+local combo_index = require("support/combo_index")
 local combos = require("poker/core/combos")
 local equity = require("poker/core/equity")
 local preflop = require("poker/ai/data/preflop_equity")
@@ -10,9 +10,7 @@ local MONTE_CARLO_SAMPLES = 40000
 local STDERRS = 4
 local MIN_TOLERANCE = 0.006
 
-local function hand(text)
-    return assert(cards.parse_list(text))
-end
+local hand, single = combo_index.hand, combo_index.single
 
 local function fake_clock(step)
     local clock = { time = 0, calls = 0 }
@@ -23,11 +21,6 @@ local function fake_clock(step)
         return now
     end
     return clock
-end
-
-local function single(text)
-    local c1, c2 = unpack(hand(text))
-    return { [combos.index(c1, c2)] = 1 }
 end
 
 local function estimate(spec)
@@ -237,9 +230,9 @@ describe("equity", function()
         local ROWS_PER_OPPONENT_COUNT = 5
 
         it("holds known heads-up equities against a random hand", function()
-            assert.is_true(math.abs(preflop[combos.parse_class("AA")][1] - 0.852) < 0.004)
-            assert.is_true(math.abs(preflop[combos.parse_class("72o")][1] - 0.346) < 0.005)
-            assert.is_true(math.abs(preflop[combos.parse_class("AKs")][1] - 0.670) < 0.005)
+            assert.is_true(math.abs(preflop[combo_index.class("AA")][1] - 0.852) < 0.004)
+            assert.is_true(math.abs(preflop[combo_index.class("72o")][1] - 0.346) < 0.005)
+            assert.is_true(math.abs(preflop[combo_index.class("AKs")][1] - 0.670) < 0.005)
         end)
 
         it("falls as opponents are added", function()

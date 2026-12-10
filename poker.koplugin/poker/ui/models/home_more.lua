@@ -5,7 +5,7 @@ local more = {}
 local TABS = {
     { key = "career", icon = "house", go = { reset = "home" } },
     { key = "players", icon = "person", go = common.go("library") },
-    { key = "train", icon = "book", go = common.go("training") },
+    { key = "train", icon = "book", go = common.go("academy") },
     { key = "more", icon = "dots", go = common.go("home", { view = "more" }) },
 }
 

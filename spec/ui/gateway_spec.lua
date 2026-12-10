@@ -6,7 +6,9 @@ random_play.install_evaluator()
 
 local SCREENS = {
     { "home" }, { "venue", { venue_id = ladder.HOME } }, { "career_over" }, { "hall" }, { "library" },
-    { "training" }, { "drill", { kind = "pot_odds" } }, { "stats" }, { "history" }, { "settings" },
+    { "academy" }, { "practice" }, { "profile" }, { "module", { module = "01" } },
+    { "lesson", { module = "01", number = 1 } }, { "puzzle", { mode = "skill", family = "pot_odds" } },
+    { "stats" }, { "history" }, { "settings" },
 }
 local HANDS = 8
 
@@ -19,6 +21,34 @@ describe("the gateway over a real game", function()
             local page = ui_env.page(api, entry[1], entry[2])
             assert.is_table(page.blocks, entry[1])
         end
+    end)
+
+    it("looks characters up by id and never merges the whole library for a screen", function()
+        local real = require("poker/ai/library")
+        local counting = setmetatable({ all = function() error("the whole library was merged") end },
+            { __index = real })
+        local env = ui_env.for_language("en")
+        local lean = require("poker/ui/gateway").new({
+            game = game, library = counting, venues = env.venues,
+            metrics = require("poker/stats/metrics"), t = env.t, language = "en",
+        })
+        for _, name in ipairs({ "home", "session_end", "hall", "career_over" }) do
+            assert.is_not_nil(lean.load(name))
+        end
+        ui_env.reset()
+        local by_id = lean.load("home").by_id
+        assert.is_string(by_id.ch_001.name)
+        assert.is_nil(by_id.ch_001.nickname)
+        assert.is_nil(by_id.nobody)
+    end)
+
+    it("builds the stats, history, character and session screens without reading the whole history", function()
+        game.records = function() error("the whole history was read") end
+        finally(function() game.records = nil end)
+        for _, name in ipairs({ "stats", "history", "session_end" }) do
+            assert.is_not_nil(api.load(name))
+        end
+        assert.is_not_nil(api.load("character", { character_id = "ch_001" }))
     end)
 
     it("shows the session that just ended, with the bankroll as it is now", function()
@@ -66,8 +96,9 @@ describe("the gateway over a real game", function()
     it("tells what you saw of a character who sat at your table, and nothing about one who did not", function()
         local seen = game:records()[1].roster[2].character_id
         assert.is_true(api.load("character", { character_id = seen }).observed.hands >= 1)
-        local met = api.load("library").met
-        assert.is_not_nil(met[seen])
+        local known = {}
+        for _, entry in ipairs(api.load("library").entries) do known[entry.character.id] = entry.record end
+        assert.is_not_nil(known[seen])
         assert.are.equal(0, api.load("character", { character_id = "ch_100" }).observed.hands)
     end)
 
@@ -85,5 +116,19 @@ describe("the gateway over a real game", function()
         local data, err = api.load("nowhere")
         assert.is_nil(data)
         assert.are.equal("unknown_screen", err.code)
+    end)
+end)
+
+describe("the buy-in the screens quote", function()
+    -- A new career always has the home game open, so only a made up one tells the two possible rules apart.
+    it("is the one that ends a career, the cheapest among the unlocked venues", function()
+        local without_home = { unlocked_venues = { westbury_arms = true, central_club = true } }
+        local api = ui_env.gateway({
+            career = function() return without_home end,
+            summary = function() return { busted_by = {} } end,
+        })
+        local expected = require("poker/career/venues").get("westbury_arms").buy_in.min
+        assert.are.equal(expected, api.load("welcome").minimum_buy_in)
+        assert.are.equal(expected, api.load("career_over").minimum_buy_in)
     end)
 end)

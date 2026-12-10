@@ -1,30 +1,38 @@
 package.path = "poker.koplugin/?.lua;" .. package.path
 
+local action_kinds = require("poker/core/engine/action_kinds")
 local cards = require("poker/core/cards")
 local cash = require("poker/modes/cash")
+local clock = require("poker/core/clock")
 local driver = require("poker/play/driver")
+local event_types = require("poker/core/engine/event_types")
 local library = require("poker/ai/library")
 local profiles = require("poker/ai/profiles")
 local rng = require("poker/core/rng")
 local session = require("poker/core/engine/session")
+local statuses = require("poker/core/engine/statuses")
 
 local DEFAULT_HANDS = 20000
 local SEATS = 6
 local SEED = 20261209
 local BUDGET_MS = 8
-local CLOCK_STEP_MS = 1
 local PERCENT = 100
 local HANDS_PER_REPORT_UNIT = 100
 local TABLE_HANDS = 60
+local STARTING_STACK = 5000
+local SMALL_BLIND, BIG_BLIND = 25, 50
 local TILTED_HEAT = 0.5
 local DEFAULT_LEVEL = "normal"
 local DEFAULT_DUEL = "tag/hard,station/easy"
 local SPLIT_BY_MOOD = { tilter = true }
+local DUEL_SIDES = 2
 
 local USAGE = "usage: luajit tools/simulate.lua [hands] [--base] [--level easy|normal|hard]"
     .. " [--duel [profile/level,profile/level]] [--seed N]"
 
-local mode = assert(cash.config({ seats = SEATS }))
+local mode = assert(cash.config({
+    seats = SEATS, small_blind = SMALL_BLIND, big_blind = BIG_BLIND, starting_stack = STARTING_STACK,
+}))
 local big_blind = mode.levels[1].big_blind
 
 local function parse_duel(spec)
@@ -32,8 +40,17 @@ local function parse_duel(spec)
     for profile, level in spec:gmatch("(%a+)/(%a+)") do
         sides[#sides + 1] = { profile_id = profile, difficulty = level }
     end
-    assert(#sides == 2, USAGE)
+    assert(#sides == DUEL_SIDES, USAGE)
     return sides
+end
+
+local function apply_duel(options, argv, i)
+    options.roster = "duel"
+    if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
+        i = i + 1
+        options.duel = parse_duel(argv[i])
+    end
+    return i
 end
 
 -- Handles the flag at argv[i] and returns the index of the last word it used.
@@ -45,11 +62,7 @@ local function apply_flag(options, argv, i)
         i = i + 1
         options.level = assert(argv[i], USAGE)
     elseif word == "--duel" then
-        options.roster = "duel"
-        if argv[i + 1] and argv[i + 1]:find("/", 1, true) then
-            i = i + 1
-            options.duel = parse_duel(argv[i])
-        end
+        i = apply_duel(options, argv, i)
     elseif word == "--seed" then
         i = i + 1
         options.seed = assert(tonumber(argv[i]), USAGE)
@@ -69,16 +82,6 @@ local function parse_args(argv)
         i = apply_flag(options, argv, i) + 1
     end
     return options
-end
-
-local function step_clock()
-    local now = 0
-    return {
-        now_ms = function()
-            now = now + CLOCK_STEP_MS
-            return now
-        end,
-    }
 end
 
 local function shuffled_indices(count, generator)
@@ -116,7 +119,7 @@ end
 local function duel_roster(_, options)
     local roster = {}
     for seat = 1, SEATS do
-        local side = options.duel[(seat + 1) % 2 + 1]
+        local side = options.duel[(seat + 1) % DUEL_SIDES + 1]
         roster[seat] = {
             seat = seat, name = "Bot " .. seat, profile_id = side.profile_id, difficulty = side.difficulty,
         }
@@ -148,18 +151,18 @@ local function new_flags()
 end
 
 local function note_preflop(flags, kind, raised)
-    local raising = kind == "bet" or kind == "raise"
-    flags.vpip = flags.vpip or raising or kind == "call"
+    local raising = action_kinds.AGGRESSIVE[kind] == true
+    flags.vpip = flags.vpip or raising or kind == action_kinds.CALL
     flags.pfr = flags.pfr or raising
-    flags.limp = flags.limp or (kind == "call" and not raised)
+    flags.limp = flags.limp or (kind == action_kinds.CALL and not raised)
 end
 
 local function note_postflop(flags, kind)
-    if kind == "bet" or kind == "raise" then
+    if action_kinds.AGGRESSIVE[kind] then
         flags.aggressive = flags.aggressive + 1
-    elseif kind == "call" then
+    elseif kind == action_kinds.CALL then
         flags.calls = flags.calls + 1
-    elseif kind == "fold" then
+    elseif kind == action_kinds.FOLD then
         flags.folds = flags.folds + 1
     end
 end
@@ -174,14 +177,14 @@ local function on_street(reader, e)
 end
 
 local function on_acted(reader, e)
-    local flags, raising = reader.flags[e.seat], e.action == "bet" or e.action == "raise"
+    local flags, raising = reader.flags[e.seat], action_kinds.AGGRESSIVE[e.action] == true
     if reader.street == "preflop" then
         note_preflop(flags, e.action, reader.raised)
         reader.raised = reader.raised or raising
     else
         note_postflop(flags, e.action)
     end
-    reader.folded[e.seat] = reader.folded[e.seat] or e.action == "fold"
+    reader.folded[e.seat] = reader.folded[e.seat] or e.action == action_kinds.FOLD
 end
 
 local HANDLERS = {
@@ -242,22 +245,22 @@ local function heats_of(s, roster)
     return heats
 end
 
-local function revive(s, roster)
+local function reseat(s, roster)
     for seat, entry in ipairs(s.seats) do
-        if entry.status == "open" then
+        if entry.status == statuses.OPEN then
             s = assert(session.seat(s, roster[seat], mode.starting_stack))
-        elseif entry.status == "out" then
-            s = assert(session.rebuy(s, seat))
         end
     end
     return s
 end
 
--- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table.
+-- Every hand starts from full stacks so seats stay comparable, while moods carry over within a table. Seat 1
+-- is a bot here, so its bust does not end the table.
 local function restack(s, roster)
-    local snapshot = session.snapshot(revive(s, roster))
+    local snapshot = session.snapshot(reseat(s, roster))
+    snapshot.over = false
     for _, entry in ipairs(snapshot.seats) do
-        entry.stack = mode.starting_stack
+        entry.stack, entry.status = mode.starting_stack, statuses.ACTIVE
     end
     return assert(session.restore(snapshot))
 end
@@ -270,7 +273,7 @@ local function play_out(s, events, deps)
         s, new_events = driver.bot_turn(s, deps)
         for _, event in ipairs(new_events) do
             events[#events + 1] = event
-            fallbacks = fallbacks + (event.type == "acted" and not event.reason and 1 or 0)
+            fallbacks = fallbacks + (event.type == event_types.ACTED and not event.reason and 1 or 0)
         end
     end
     return s, fallbacks
@@ -292,7 +295,7 @@ end
 
 local function simulate(options)
     local generator, lines, problems = rng.new(options.seed), {}, { errors = 0, fallbacks = 0 }
-    local deps, tbl = { clock = step_clock(), budget_ms = BUDGET_MS }, nil
+    local deps, tbl = { clock = clock.stepping(), budget_ms = BUDGET_MS }, nil
     for hand = 1, options.hands do
         if not tbl or tbl.left == 0 then
             tbl = new_table(ROSTERS[options.roster](generator, options), options.seed + hand)

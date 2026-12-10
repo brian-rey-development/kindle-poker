@@ -1,4 +1,6 @@
+local kinds = require("poker/core/engine/kinds")
 local state = require("poker/career/state")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local staking = {}
@@ -10,14 +12,11 @@ local BACKER_SHARE = 0.5
 local OFFERED, ACTIVE = "offered", "active"
 
 staking.BACKER_SHARE = BACKER_SHARE
-staking.MIN_REPUTATION = MIN_REPUTATION
-staking.MIN_HANDS_TOGETHER = MIN_HANDS_TOGETHER
-staking.COOLDOWN_DAYS = COOLDOWN_DAYS
 
 local function cheapest_tournament(current)
     local cheapest
     for _, venue in ipairs(venues.all()) do
-        local playable = venue.kind == "tournament" and current.reputation >= (venue.reputation or 0)
+        local playable = kinds.is_tournament(venue) and current.reputation >= (venue.reputation or 0)
         if playable and (not cheapest or venue.buy_in.min < cheapest.buy_in.min) then
             cheapest = venue
         end
@@ -61,11 +60,11 @@ function staking.accept(current)
     if not staking.is_offered(current) then
         return current
     end
-    return state.with(current, { stake = state.with(current.stake, { phase = ACTIVE }) })
+    return util.merge(current, { stake = util.merge(current.stake, { phase = ACTIVE }) })
 end
 
 function staking.clear(current)
-    return state.with(state.without(current, "stake"), { last_stake_day = current.day })
+    return util.merge(state.without(current, "stake"), { last_stake_day = current.day })
 end
 
 function staking.covers(current, venue)

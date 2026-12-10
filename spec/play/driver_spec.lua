@@ -1,7 +1,9 @@
 local actions = require("poker/core/engine/actions")
 local cash = require("poker/modes/cash")
+local clocks = require("poker/core/clock")
 local driver = require("poker/play/driver")
 local freeze = require("support/freeze")
+local play_env = require("support/play_env")
 local profiles = require("poker/ai/profiles")
 local random_play = require("support/random_play")
 local reducer = require("poker/core/engine/reducer")
@@ -13,6 +15,7 @@ random_play.install_evaluator()
 local HUMAN = 1
 local HANDS_PER_TABLE = 25
 local SMALL_BLIND, BIG_BLIND = 5, 10
+local STACK_BIG_BLINDS = 100
 local PROFILE_IDS = profiles.ids()
 local LEVELS = { "easy", "normal", "hard" }
 
@@ -28,7 +31,9 @@ local function roster(count)
 end
 
 local function new_session(count, seed)
-    local mode = assert(cash.config({ seats = count, small_blind = SMALL_BLIND, big_blind = BIG_BLIND }))
+    local mode = assert(cash.config({
+        seats = count, small_blind = SMALL_BLIND, big_blind = BIG_BLIND, starting_stack = STACK_BIG_BLINDS * BIG_BLIND,
+    }))
     return assert(session.new(mode, roster(count), seed))
 end
 
@@ -38,9 +43,6 @@ local function refill(s)
             local info = { seat = entry.seat, name = "New " .. entry.seat, profile_id = "tag" }
             s = assert(session.seat(s, info, s.mode.starting_stack))
         end
-    end
-    if s.seats[HUMAN].status == "out" then
-        s = assert(session.rebuy(s, HUMAN))
     end
     return s
 end
@@ -64,12 +66,12 @@ local function play_hand(s, generator)
     local started = assert(session.start_hand(refill(s)))
     local chips = random_play.chips_on_table(session.current_hand(started))
     local events
-    s, events = driver.advance(started)
+    s, events = driver.advance(started, play_env.bot_deps())
     assert_bot_events(events)
     while not reducer.is_over(session.current_hand(s)) do
         assert.are.equal(HUMAN, session.current_hand(s).to_act)
         s = human_turn(s, generator)
-        s, events = driver.advance(s)
+        s, events = driver.advance(s, play_env.bot_deps())
         assert_bot_events(events)
     end
     assert.are.equal(chips, random_play.sum_stacks(session.current_hand(s)))
@@ -79,6 +81,9 @@ end
 local function run_table(count, seed)
     local generator, s = rng.new(seed), new_session(count, seed)
     for _ = 1, HANDS_PER_TABLE do
+        if s.over then
+            break
+        end
         s = play_hand(s, generator)
     end
     return s
@@ -86,7 +91,7 @@ end
 
 local function until_human_to_act(s, generator)
     local started = assert(session.start_hand(refill(s)))
-    local advanced = driver.advance(started)
+    local advanced = driver.advance(started, play_env.bot_deps())
     if reducer.is_over(session.current_hand(advanced)) then
         return until_human_to_act(session.finish_hand(advanced, session.current_hand(advanced)), generator)
     end
@@ -102,7 +107,7 @@ describe("driver", function()
 
     it("leaves the session alone when the human is already due to act", function()
         local s = until_human_to_act(new_session(4, 7), rng.new(7))
-        local after, events = driver.advance(s)
+        local after, events = driver.advance(s, play_env.bot_deps())
         assert.are.equal(s, after)
         assert.are.same({}, events)
     end)
@@ -140,17 +145,20 @@ describe("driver", function()
     it("continues a restored snapshot exactly like the original, mid-hand", function()
         local generator, s, compared = rng.new(3), new_session(6, 3), 0
         for _ = 1, HANDS_PER_TABLE do
+            if s.over then
+                break
+            end
             s = until_human_to_act(s, generator)
             s = human_turn(s, generator)
             local restored = assert(session.restore(session.snapshot(s)))
-            local original_after, original_events = driver.advance(s)
-            local restored_after, restored_events = driver.advance(restored)
+            local original_after, original_events = driver.advance(s, play_env.bot_deps())
+            local restored_after, restored_events = driver.advance(restored, play_env.bot_deps())
             assert.is_true(freeze.deep_equal(original_events, restored_events))
             assert.is_true(freeze.deep_equal(session.snapshot(original_after), session.snapshot(restored_after)))
             compared = compared + #original_events
             s = original_after
             while not reducer.is_over(session.current_hand(s)) do
-                s = driver.advance(human_turn(s, generator))
+                s = driver.advance(human_turn(s, generator), play_env.bot_deps())
             end
             s = session.finish_hand(s, session.current_hand(s))
         end
@@ -158,12 +166,11 @@ describe("driver", function()
     end)
 
     it("honours a caller clock and budget", function()
-        local now = 0
-        local clock = { now_ms = function() now = now + 1 return now end }
+        local clock = clocks.stepping()
         local s = until_human_to_act(new_session(6, 21), rng.new(21))
         s = human_turn(s, rng.new(21))
         local _, events = driver.advance(s, { clock = clock, budget_ms = 4 })
         assert_bot_events(events)
-        assert.is_true(now > 0)
+        assert.is_true(clock.now_ms() > 1)
     end)
 end)

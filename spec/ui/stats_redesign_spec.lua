@@ -1,0 +1,89 @@
+local pages = require("support/pages")
+local stats = require("poker/ui/models/stats")
+local translator = require("support/demo/translator")
+
+local t = translator.new("es")
+local blocks_of, load = pages.blocks_of, pages.load
+
+local function index_of_text(page, text)
+    for index, block in ipairs(page.blocks) do
+        if block.kind == "text" and block.text == text then return index end
+    end
+    return nil
+end
+
+local function stat_named(page, label)
+    for _, block in ipairs(blocks_of(page, "stat")) do
+        if block.label == label then return block end
+    end
+    return nil
+end
+
+local function find_text(page, text)
+    local index = index_of_text(page, text)
+    return index and page.blocks[index] or nil
+end
+
+local function stats_data(nets, hands, af)
+    local data = load("stats")
+    data.nets = nets
+    data.metrics = { hands = hands, vpip = 0.26, pfr = 0.19, af = af or 2.4, wtsd = 0.27, coach_accuracy = 0.71 }
+    return data
+end
+
+describe("stats as three questions", function()
+    it("opens the winning section with the chart, whose last value is the net result", function()
+        local page = stats.page({}, load("stats"), t)
+        local start = index_of_text(page, "¿Estoy ganando?")
+        assert.is_truthy(start)
+        assert.are.equal("chart", page.blocks[start + 1].kind)
+        assert.are.equal("+USD 447,56", page.blocks[start + 1].last_text)
+        assert.are.equal("stat", page.blocks[start + 2].kind)
+        assert.are.equal("USD por 100 manos", page.blocks[start + 2].label)
+    end)
+
+    it("turns the session total into USD per 100 hands", function()
+        local page = stats.page({}, stats_data({ 1000, 2240 }, 4), t)
+        assert.are.equal("+USD 810,00", stat_named(page, "USD por 100 manos").value)
+    end)
+
+    it("shows a dash for USD per 100 hands and empty bars when no hand was played", function()
+        local page = stats.page({}, stats_data({}, 0), t)
+        assert.are.equal("-", stat_named(page, "USD por 100 manos").value)
+        for _, bar in ipairs(blocks_of(page, "bar")) do
+            assert.are.equal("-", bar.value_text)
+            assert.are.equal(0, bar.ratio)
+        end
+    end)
+
+    it("draws VPIP, PFR and aggression as bars with the usual range as a note", function()
+        local bars = blocks_of(stats.page({}, load("stats"), t), "bar")
+        assert.are.equal(3, #bars)
+        assert.are.same({ "VPIP", "26%", 0.26, "Lo habitual va de 20 a 28%" },
+            { bars[1].label, bars[1].value_text, bars[1].ratio, bars[1].note })
+        assert.are.same({ "PFR", "19%", 0.19, "Lo habitual va de 15 a 22%" },
+            { bars[2].label, bars[2].value_text, bars[2].ratio, bars[2].note })
+        assert.are.same({ "Agresión", "2,4", 0.6, "Lo habitual va de 2 a 3" },
+            { bars[3].label, bars[3].value_text, bars[3].ratio, bars[3].note })
+    end)
+
+    it("caps the aggression bar at full when the factor is very high", function()
+        local bars = blocks_of(stats.page({}, stats_data({ 100 }, 1, 9), t), "bar")
+        assert.are.equal(1, bars[3].ratio)
+    end)
+
+    it("keeps WTSD and coach accuracy under how the player plays", function()
+        local page = stats.page({}, load("stats"), t)
+        local labels = {}
+        for _, block in ipairs(blocks_of(page, "stat")) do labels[#labels + 1] = block.label end
+        assert.are.same({ "USD por 100 manos", "WTSD", "Precisión" }, labels)
+    end)
+
+    it("leaves out where the player loses, since no venue or street data reaches the page", function()
+        local page = stats.page({}, load("stats"), t)
+        assert.is_nil(find_text(page, "¿Dónde pierdo?"))
+        local headers = {}
+        for _, block in ipairs(blocks_of(page, "text")) do headers[#headers + 1] = block.text end
+        assert.are.same({ "¿Estoy ganando?", "¿Cómo juego?" }, headers)
+    end)
+end)

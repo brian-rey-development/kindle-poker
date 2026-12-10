@@ -1,88 +1,70 @@
+local action_kinds = require("poker/core/engine/action_kinds")
+local build = require("poker/ui/models/blocks")
+local cards = require("poker/core/cards")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
-local replay = require("poker/ui/models/replay")
+local lines = require("poker/ui/models/lines")
+local replay = require("poker/stats/replay")
+local session = require("poker/core/engine/session")
+local state_engine = require("poker/core/engine/state")
+local util = require("poker/core/util")
 
 local hand_model = {}
 
-local HERO_SEAT = 1
+local GAP = build.GAP
+local HERO_SEAT = session.HUMAN_SEAT
 local EXPLAIN_LINES = 4
-local BOARD_SLOTS = 5
 local STREET_PREFIX = "street_"
-local STREET_NAMES = { "preflop", "flop", "turn", "river" }
-local PART_SEPARATOR = " · "
-local ALL_IN_ACTIONS = { bet = true, raise = true }
-local BLIND = "blind"
 local SAVE_ID = "toggle_bookmark"
 
 function hand_model.initial()
     return { street = 1 }
 end
 
-local function clamp(index, run)
-    return math.max(1, math.min(index, #run.streets))
-end
-
 function hand_model.press(state, data, id)
     local run = replay.build(data.record, data.hero_seat or HERO_SEAT)
-    if id == "street_prev" then return { street = clamp(state.street - 1, run) } end
-    if id == "street_next" then return { street = clamp(state.street + 1, run) } end
+    if id == "street_prev" then return { street = util.clamp(state.street - 1, 1, #run.streets) } end
+    if id == "street_next" then return { street = util.clamp(state.street + 1, 1, #run.streets) } end
     local picked = type(id) == "string" and tonumber(id:match("^" .. STREET_PREFIX .. "(%d+)$"))
-    if picked then return { street = clamp(picked, run) } end
+    if picked then return { street = util.clamp(picked, 1, #run.streets) } end
     return state
 end
 
-local function name_of(t, record, seat, hero_seat)
-    if seat == hero_seat then return t("ui.hand.you") end
-    return format.table_names(record.roster or {})[seat] or t("ui.seat.unknown")
+local function kind_of(action)
+    return action.all_in and action_kinds.AGGRESSIVE[action.action] and action_kinds.ALL_IN or action.action
 end
 
-local function action_key(action, you)
-    local kind = action.all_in and ALL_IN_ACTIONS[action.action] and "all_in" or action.action
-    return (you and "ui.replay.you." or "ui.replay.act.") .. kind
+local function name_of(ctx, seat)
+    return ctx.names[seat] or ctx.t("ui.seat.unknown")
 end
 
-local function action_line(t, record, hero_seat, action)
-    local you = action.seat == hero_seat
-    return t(action_key(action, you), {
-        name = name_of(t, record, action.seat, hero_seat), amount = common.money(action.amount),
-    })
+local function action_line(ctx, action)
+    local prefix = action.seat == ctx.hero_seat and "ui.replay.you." or "ui.replay.act."
+    return ctx.t(prefix .. kind_of(action), { name = name_of(ctx, action.seat), amount = format.money(action.amount) })
 end
 
-local function award_lines(t, record, hero_seat, run)
-    local lines = {}
+local function award_lines(ctx, run)
+    local out = {}
     for _, award in ipairs(run.awards) do
-        lines[#lines + 1] = t("ui.hand.award", {
-            name = name_of(t, record, award.winners[1], hero_seat),
-            amount = common.money(award.amount),
+        out[#out + 1] = ctx.t("ui.hand.award", {
+            name = name_of(ctx, award.winners[1]), amount = format.money(award.amount),
         })
     end
-    return lines
-end
-
-local function net_line(t, net)
-    if net == 0 then return t("ui.result.even") end
-    return t(net > 0 and "ui.result.won" or "ui.result.lost", { amount = common.money(math.abs(net)) })
+    return out
 end
 
 local function review_blocks(t, review)
     local explain = common.optional_text(t, review.explain and review.explain.key,
         review.explain and review.explain.params)
-    local out = { { kind = "text", bold = true, before = 4, text = t("ui.hand.decision", {
-        action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) }) } }
+    local decision = t("ui.hand.decision", {
+        action = t("ui.hand.verb." .. review.chosen.type), verdict = t("ui.verdict." .. review.verdict) })
+    local out = { build.text(decision, GAP.TIGHT, { bold = true }) }
     if explain then
-        out[#out + 1] = { kind = "text", ink = "dark", max_lines = EXPLAIN_LINES, before = 4, text = explain }
+        out[#out + 1] = build.text(explain, GAP.TIGHT, { ink = "dark", max_lines = EXPLAIN_LINES })
     end
-    out[#out + 1] = { kind = "text", size = "s", ink = "dark", before = 4, text = t("ui.hand.numbers", {
-        equity = common.percent(review.equity), odds = common.percent(review.pot_odds) }) }
+    out[#out + 1] = build.small(t("ui.hand.numbers", {
+        equity = format.percent(review.equity), odds = format.percent(review.pot_odds) }), GAP.TIGHT)
     return out
-end
-
-local function append(list, extra)
-    for _, item in ipairs(extra) do list[#list + 1] = item end
-end
-
-local function kind_of(action)
-    return action.all_in and ALL_IN_ACTIONS[action.action] and "all_in" or action.action
 end
 
 local function judges(review, action)
@@ -92,14 +74,17 @@ end
 
 -- A review belongs to the hero action of its own kind, scanning forward from the one before it. Without a
 -- match it falls back to the next hero action that has no review yet.
+local function slot_of(review, hero_actions, cursor)
+    for index = cursor, #hero_actions do
+        if judges(review, hero_actions[index]) then return index end
+    end
+    return math.min(cursor, #hero_actions)
+end
+
 local function review_slots(reviews, hero_actions)
     local slots, cursor = {}, 1
     for _, review in ipairs(reviews) do
-        local found
-        for index = cursor, #hero_actions do
-            if judges(review, hero_actions[index]) then found = index break end
-        end
-        found = found or math.min(cursor, #hero_actions)
+        local found = slot_of(review, hero_actions, cursor)
         if found > 0 then
             slots[hero_actions[found]] = slots[hero_actions[found]] or {}
             table.insert(slots[hero_actions[found]], review)
@@ -112,49 +97,50 @@ end
 local function hero_decisions(street, hero_seat)
     local out = {}
     for _, action in ipairs(street.actions) do
-        if action.seat == hero_seat and action.action ~= BLIND then out[#out + 1] = action end
+        if action.seat == hero_seat and action.action ~= replay.BLIND_ACTION then out[#out + 1] = action end
     end
     return out
 end
 
-local function street_blocks(t, data, hero_seat, street)
-    local reviews = replay.reviews_by_street(data.record)[street.street] or {}
-    local slots = review_slots(reviews, hero_decisions(street, hero_seat))
+local function street_blocks(ctx, street)
+    local reviews = replay.reviews_by_street(ctx.record)[street.street] or {}
+    local slots = review_slots(reviews, hero_decisions(street, ctx.hero_seat))
     local out = {}
     for _, action in ipairs(street.actions) do
-        local you = action.seat == hero_seat
-        out[#out + 1] = { kind = "text", bold = you, before = 4, text = action_line(t, data.record, hero_seat, action) }
-        for _, review in ipairs(slots[action] or {}) do append(out, review_blocks(t, review)) end
+        local you = action.seat == ctx.hero_seat
+        out[#out + 1] = build.text(action_line(ctx, action), GAP.TIGHT, { bold = you })
+        for _, review in ipairs(slots[action] or {}) do common.append(out, review_blocks(ctx.t, review)) end
     end
-    if #out == 0 then out[1] = { kind = "text", ink = "dark", before = 4, text = t("ui.replay.quiet") } end
+    if #out == 0 then out[1] = build.text(ctx.t("ui.replay.quiet"), GAP.TIGHT, { ink = "dark" }) end
     return out
 end
 
-local function result_blocks(t, data, hero_seat, run)
-    local lines = award_lines(t, data.record, hero_seat, run)
+local function result_blocks(ctx, run)
+    local awards = award_lines(ctx, run)
     local out = {}
-    if #lines > 0 then
-        out[1] = { kind = "text", before = 12, text = table.concat(lines, "\n") }
+    if #awards > 0 then
+        out[1] = build.text(table.concat(awards, "\n"), GAP.PARAGRAPH)
     end
-    out[#out + 1] = { kind = "text", bold = true, before = 8, text = net_line(t, run.net) }
+    out[#out + 1] = build.text(common.net_text(ctx.t, run.net, format.money), GAP.STEP, { bold = true })
     return out
 end
 
-local function tab_items(t, run, selected)
-    local items = {}
-    for index, name in ipairs(STREET_NAMES) do
-        items[index] = { id = STREET_PREFIX .. index, label = t("ui.street." .. name), selected = index == selected,
-            disabled = index > #run.streets }
+local function street_tabs(t, run, selected)
+    local entries = {}
+    for index, name in ipairs(state_engine.STREETS) do
+        entries[index] = { name = index, label = t("ui.street." .. name), disabled = index > #run.streets }
     end
-    return items
+    return build.tabs(STREET_PREFIX, entries, selected)
 end
 
 local function context_line(t, data, street)
-    local record, parts = data.record, { t("ui.replay.pot_at", { amount = common.money(street.pot) }) }
-    if data.venue then parts[#parts + 1] = data.venue.name end
-    if record.day then parts[#parts + 1] = t("ui.history.day", { n = record.day }) end
-    if record.position then parts[#parts + 1] = record.position end
-    return #parts > 0 and table.concat(parts, PART_SEPARATOR) or nil
+    local record = data.record
+    return format.join(
+        t("ui.replay.pot_at", { amount = format.money(street.pot) }),
+        data.venue and data.venue.name,
+        record.day and lines.day(t, record.day),
+        record.position
+    )
 end
 
 local function footer_of(t, data)
@@ -165,20 +151,26 @@ local function footer_of(t, data)
     } }
 end
 
-function hand_model.page(state, data, t)
+local function context_of(t, data)
     local hero_seat = data.hero_seat or HERO_SEAT
-    local run = replay.build(data.record, hero_seat)
-    local index = clamp(state.street, run)
+    return { t = t, record = data.record, hero_seat = hero_seat,
+        names = format.seat_names(data.record.roster or {}, hero_seat, t("ui.hero.name")) }
+end
+
+function hand_model.page(state, data, t)
+    local ctx = context_of(t, data)
+    local run = replay.build(data.record, ctx.hero_seat)
+    local index = util.clamp(state.street, 1, #run.streets)
     local street = run.streets[index]
     local blocks = {
         { kind = "heading", text = t("ui.hand.title", { n = data.record.hand_number }),
             sub = context_line(t, data, street) },
-        { kind = "tabs", items = tab_items(t, run, index) },
-        { kind = "cards", cards = street.board, slots = BOARD_SLOTS, before = 8 },
+        street_tabs(t, run, index),
+        { kind = "cards", cards = street.board, slots = cards.BOARD_SIZE, before = GAP.STEP },
         { kind = "cards", cards = run.hero_cards or {}, size = "board" },
     }
-    append(blocks, street_blocks(t, data, hero_seat, street))
-    if index == #run.streets then append(blocks, result_blocks(t, data, hero_seat, run)) end
+    common.append(blocks, street_blocks(ctx, street))
+    if index == #run.streets then common.append(blocks, result_blocks(ctx, run)) end
     return { id = "hand", back = true, blocks = blocks, footer = footer_of(t, data) }
 end
 

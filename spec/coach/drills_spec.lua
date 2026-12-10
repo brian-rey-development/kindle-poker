@@ -4,6 +4,9 @@ local drills = require("poker/coach/drills")
 local i18n = require("poker/i18n/init")
 local reference = require("support/reference_evaluator")
 local rng = require("poker/core/rng")
+local view = require("poker/core/engine/view")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD = action_kinds.FOLD
 
 local SEED = 2026
 local SAMPLES = 150
@@ -42,6 +45,9 @@ describe("pot odds drills", function()
             end
             assert.are.equal(4, #drill.options)
             assert.is_true(has_answer)
+            for _, option in ipairs(drill.options) do
+                assert.are.equal("p" .. round_half_up(100 * option.params.value.pct), option.id)
+            end
         end
     end)
 
@@ -52,12 +58,24 @@ describe("pot odds drills", function()
         }
         local verdict = assert(drills.check(drill, "p33"))
         assert.is_false(verdict.correct)
-        assert.are.same({ pot = "300", bet = "100", total = "500", need = 20 }, verdict.explain.params)
+        local expected = { pot = { chips = 300 }, bet = { chips = 100 }, total = { chips = 500 }, need = { pct = 0.2 } }
+        assert.are.same(expected, verdict.explain.params)
         assert.is_true(assert(drills.check(drill, "p20")).correct)
     end)
 end)
 
 describe("preflop open drills", function()
+    it("name the seat with the label the table shows", function()
+        local labels = {}
+        for _, drill in ipairs(generate_many("preflop_open", SAMPLES)) do
+            local label = view.POSITION_LABELS[drill.spot.position]
+            assert.are.equal(label, drill.prompt.params.position)
+            assert.are.equal(label, assert(drills.check(drill, drill.answer)).explain.params.position)
+            labels[drill.spot.position] = label
+        end
+        assert.are.equal("HJ", labels.mp)
+    end)
+
     local function count_by_position(drill_list)
         local opens, total = {}, {}
         for _, drill in ipairs(drill_list) do
@@ -78,7 +96,7 @@ describe("preflop open drills", function()
                 assert.are.equal("open", drill.answer, where)
             end
             if trash[name] then
-                assert.are.equal("fold", drill.answer, where)
+                assert.are.equal(FOLD, drill.answer, where)
             end
         end
     end)
@@ -96,8 +114,8 @@ describe("preflop open drills", function()
         local verdict = assert(drills.check(drill, drill.answer))
         assert.is_true(verdict.correct)
         assert.are.equal(combos.class_name(drill.spot.class), verdict.explain.params.hand)
-        assert.is_number(verdict.explain.params.equity)
-        assert.is_number(verdict.explain.params.share)
+        assert.is_number(verdict.explain.params.equity.pct)
+        assert.is_number(verdict.explain.params.share.pct)
     end)
 end)
 
@@ -191,6 +209,13 @@ describe("equity guess drills", function()
 end)
 
 describe("drills", function()
+    it("list every kind in order and generate each one", function()
+        assert.are.same({ "pot_odds", "preflop_open", "best_hand", "equity_guess" }, drills.KINDS)
+        for _, kind in ipairs(drills.KINDS) do
+            assert.are.equal(kind, assert(drills.generate(kind, rng.new(SEED))).kind)
+        end
+    end)
+
     it("generate the same drill from the same seed", function()
         for _, kind in ipairs(drills.KINDS) do
             local first = assert(drills.generate(kind, rng.new(SEED)))

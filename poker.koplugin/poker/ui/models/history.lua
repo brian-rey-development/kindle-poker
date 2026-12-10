@@ -1,23 +1,13 @@
+local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
+local format = require("poker/ui/format")
+local hand_filters = require("poker/stats/hand_filters")
+local lines = require("poker/ui/models/lines")
 
 local history = {}
 
-local ALL = "all"
-local BIG_LOSS_BLINDS = 20
-local ROW_LIMIT = 60
+local ALL = hand_filters.ALL
 local FILTER_PREFIX = "filter_"
-local PART_SEPARATOR = " · "
-local FILTER_ORDER = { ALL, "won", "big_loss", "doubtful", "saved" }
-
-local MATCHES = {
-    [ALL] = function() return true end,
-    won = function(summary) return summary.net > 0 end,
-    big_loss = function(summary)
-        return summary.big_blind ~= nil and summary.net < 0 and -summary.net >= BIG_LOSS_BLINDS * summary.big_blind
-    end,
-    doubtful = function(summary) return summary.flagged == true end,
-    saved = function(summary) return summary.bookmarked == true end,
-}
 
 function history.initial()
     return { filter = ALL }
@@ -25,23 +15,8 @@ end
 
 function history.press(state, _, id)
     local name = type(id) == "string" and id:match("^" .. FILTER_PREFIX .. "(.+)$")
-    if name and MATCHES[name] then return { filter = name } end
+    if name and hand_filters.is_known(name) then return { filter = name } end
     return state
-end
-
-local function has_review_data(summaries)
-    for _, summary in ipairs(summaries) do
-        if summary.flagged ~= nil then return true end
-    end
-    return false
-end
-
-local function visible_filters(data)
-    local out = {}
-    for _, name in ipairs(FILTER_ORDER) do
-        if name ~= "doubtful" or has_review_data(data.summaries) then out[#out + 1] = name end
-    end
-    return out
 end
 
 local function current_filter(state, filters)
@@ -51,12 +26,10 @@ local function current_filter(state, filters)
     return ALL
 end
 
-local function tab_items(t, filters, selected)
-    local items = {}
-    for index, name in ipairs(filters) do
-        items[index] = { id = FILTER_PREFIX .. name, label = t("ui.history.tab." .. name), selected = name == selected }
-    end
-    return items
+local function filter_tabs(t, filters, selected)
+    local entries = {}
+    for index, name in ipairs(filters) do entries[index] = { name = name, label = t("ui.history.tab." .. name) } end
+    return build.tabs(FILTER_PREFIX, entries, selected)
 end
 
 local function venue_names(data)
@@ -66,39 +39,27 @@ local function venue_names(data)
 end
 
 local function subtitle_of(t, summary, names)
-    local parts = {}
-    local function add(part)
-        if part then parts[#parts + 1] = part end
-    end
-    add(names[summary.venue_id])
-    add(summary.day and t("ui.history.day", { n = summary.day }))
-    add(summary.position)
-    add(common.optional_text(t, summary.hero_hand and "ui.hand_name." .. summary.hero_hand))
-    return #parts > 0 and table.concat(parts, PART_SEPARATOR) or nil
+    return format.join(
+        names[summary.venue_id],
+        summary.day and lines.day(t, summary.day),
+        summary.position,
+        common.optional_text(t, summary.hero_hand and "ui.hand_name." .. summary.hero_hand)
+    )
 end
 
 local function row_of(t, summary, names)
     local net = summary.net
     return {
         kind = "chevron_row", cards = summary.hero, title = t("ui.history.hand", { n = summary.hand_number }),
-        value = net == 0 and t("ui.history.even") or common.signed_money(net),
+        value = common.net_value(t, net, "ui.history.even"),
         subtitle = subtitle_of(t, summary, names),
         badge = summary.bookmarked and t("ui.history.saved") or nil,
         go = common.go("hand", { id = summary.id }),
     }
 end
 
-local function matching(summaries, name)
-    local out, test = {}, MATCHES[name]
-    for _, summary in ipairs(summaries) do
-        if test(summary) then out[#out + 1] = summary end
-        if #out == ROW_LIMIT then break end
-    end
-    return out
-end
-
 local function about_text(t, name)
-    return t("ui.history.about." .. name, { n = BIG_LOSS_BLINDS })
+    return t("ui.history.about." .. name, { n = hand_filters.BIG_LOSS_BLINDS })
 end
 
 local function empty_text(t, name)
@@ -106,15 +67,15 @@ local function empty_text(t, name)
 end
 
 function history.page(state, data, t)
-    local filters = visible_filters(data)
+    local filters = hand_filters.available(data.summaries)
     local selected = current_filter(state, filters)
     local blocks = {
         { kind = "heading", text = t("ui.history.title"), sub = about_text(t, selected) },
-        { kind = "tabs", items = tab_items(t, filters, selected) },
+        filter_tabs(t, filters, selected),
     }
-    local rows = matching(data.summaries, selected)
+    local rows = hand_filters.apply(data.summaries, selected)
     if #rows == 0 then
-        blocks[#blocks + 1] = { kind = "text", ink = "dark", before = 12, text = empty_text(t, selected) }
+        blocks[#blocks + 1] = build.text(empty_text(t, selected), build.GAP.PARAGRAPH, { ink = "dark" })
     end
     local names = venue_names(data)
     for _, summary in ipairs(rows) do blocks[#blocks + 1] = row_of(t, summary, names) end

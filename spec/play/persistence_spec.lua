@@ -1,4 +1,6 @@
 local analyze = require("poker/coach/analyze")
+local calendar = require("poker/career/calendar")
+local format = require("poker/ui/format")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local payouts = require("poker/career/payouts")
@@ -38,12 +40,6 @@ local function play_until_decision(run, policy, decisions)
             run:advance()
         end
     end
-end
-
-local function with_file_tools(backend)
-    backend.exists = function(name) return backend.files[name] ~= nil end
-    backend.backup = function(name, copy) backend.files[copy] = backend.files[name] return true end
-    return backend
 end
 
 local function edited_career(backend, change)
@@ -86,21 +82,116 @@ describe("resuming a table", function()
         assert.are.equal(g:career().seated.chips, info.chips)
     end)
 
-    it("writes once for each hero action and once when the bots end a hand, never for a bot action", function()
+    it("writes a hero action at once without fsync, a finished hand with fsync, and no bot action", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.policy(3, "mixed")
         run:advance()
-        local expected = backend.saves
         while not run:hand_finished() do
+            local before, synced = backend.saves, backend.synced
             assert(run:human_act(policy.choose(run:legal())))
-            expected = expected + 1
-            assert.are.equal(expected, backend.saves)
-            local before = backend.saves
-            run:advance()
-            assert.are.equal(run:hand_finished() and before + 1 or before, backend.saves)
-            expected = backend.saves
+            assert.are.equal(before + 1, backend.saves)
+            if run:hand_finished() then
+                assert.are.equal(synced + 1, backend.synced)
+            else
+                assert.are.equal(synced, backend.synced)
+                run:advance()
+                assert.are.equal(before + (run:hand_finished() and 2 or 1), backend.saves)
+            end
         end
+    end)
+
+    it("restores the last fsynced career when a power cut leaves the main file empty, missing or broken", function()
+        for _, damage in ipairs({ "", false, "not lua {" }) do
+            local backend = memory_storage.new()
+            local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+            local synced_doc = backend.load("career")
+            run:advance()
+            assert(run:human_act({ type = "all_in" }))
+            assert.are_not.same(synced_doc, backend.load("career"))
+            backend.files.career = damage or nil
+            local reopened = play_env.new_game(backend)
+            assert.are.same(synced_doc, reopened.ledger.doc)
+            assert.is_false(reopened:recovered_from_damage())
+            assert.is_not_nil(reopened:resume_info())
+        end
+    end)
+
+    it("keeps the hero action when the process dies before anything else is written", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        assert(run:human_act({ type = "all_in" }))
+        local actions_at_shove = #run.hand.log
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.is_false(resumed:hero_turn())
+        assert.are.equal(actions_at_shove, #resumed.hand.log)
+        assert.are.equal(0, resumed.hand.players[HERO].stack)
+    end)
+
+    it("keeps a hero action that closes a street, so the next card cannot change the decision", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local policy = play_env.policy(12, "mixed")
+        play_until_decision(run, policy, 6)
+        assert(run:human_act({ type = run:legal().check and "check" or "call" }))
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.are.same(run.hand.log, resumed.hand.log)
+    end)
+
+    it("deals the same next hand from the settled save, so the deal needs no write of its own", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local policy = play_env.policy(14, "mixed")
+        for _ = 1, 4 do
+            play_env.play_hand(run, policy)
+            local settled = memory_storage.copy_of(backend)
+            assert(run:next_hand())
+            local resumed = assert(play_env.new_game(settled):resume())
+            assert.are.same(run.hand, resumed.hand)
+            assert.are.same(run.session, resumed.session)
+        end
+    end)
+
+    it("stores the hero under a neutral marker and still reads a table saved under the old name Vos", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        assert.are.equal("hero", run.session.seats[HERO].info.name)
+        run:advance()
+        assert(run:flush())
+        edited_career(backend, function(doc) doc.table.snapshot.seats[HERO].info.name = "Vos" end)
+        local resumed = assert(play_env.new_game(backend):resume())
+        assert.are.equal("Vos", resumed.session.seats[HERO].info.name)
+        play_env.play_hand(resumed, play_env.cautious)
+        assert(resumed:next_hand())
+        local records = resumed.game:records()
+        assert.is_true(#records > 0)
+        for _, saved in ipairs(records) do
+            assert.are.equal("You", format.seat_names(saved.roster, HERO, "You")[HERO])
+        end
+        local renamed = { { seat = HERO, name = "hero" }, { seat = 2, name = "Hugo Salas" } }
+        assert.are.same(format.seat_names({ { seat = HERO, name = "Vos" }, renamed[2] }, HERO, "You"),
+            format.seat_names(renamed, HERO, "You"))
+    end)
+
+    it("writes nothing on a flush when nothing changed", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        local before = backend.saves
+        assert.is_true(run:flush())
+        assert.are.equal(before, backend.saves)
+    end)
+
+    it("writes the bot moves once on a flush, so a restart shows the same table", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        local before = backend.saves
+        assert(run:flush())
+        assert(run:flush())
+        assert.are.equal(before + 1, backend.saves)
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.are.equal(#run.hand.log, #resumed.hand.log)
     end)
 
     it("keeps a shove that was made before the bots acted, so a kill cannot undo it", function()
@@ -109,6 +200,7 @@ describe("resuming a table", function()
         run:advance()
         assert.is_true(run:hero_turn())
         assert(run:human_act({ type = "all_in" }))
+        assert(run:flush())
         local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
         assert.are.equal(0, resumed.hand.players[1].stack)
         assert.are.same(run.session, resumed.session)
@@ -118,9 +210,9 @@ end)
 
 describe("damaged files", function()
     it("start a fresh career when the career file is garbage and keep playing", function()
-        local backend = with_file_tools(memory_storage.new({
+        local backend = memory_storage.new({
             career = "not lua {", history = "{", hall = "1", settings = "}",
-        }))
+        })
         local g = play_env.new_game(backend)
         assert.are.equal(20000, g:career().bankroll)
         assert.are.same({}, g:records())
@@ -143,7 +235,7 @@ describe("damaged files", function()
     end)
 
     it("do not call a missing career damaged", function()
-        local backend = with_file_tools(memory_storage.new())
+        local backend = memory_storage.new()
         local g = play_env.new_game(backend)
         assert.is_false(g:recovered_from_damage())
         assert.is_nil(backend.files.career_bad)
@@ -195,7 +287,7 @@ describe("damaged files", function()
         local rested, rest_err = g:rest()
         assert.is_nil(rested)
         assert.are.equal("write_failed", rest_err.code)
-        assert.are.equal(1, g:day())
+        assert.are.equal(1, g:career().day)
         backend.failing = false
         local seated = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         backend.failing = true
@@ -248,10 +340,7 @@ describe("a tournament", function()
             local g = play_env.new_game(play_env.rich_backend(RICH, venues.get(ladder.TOURNAMENT).weekday))
             local run = assert(g:sit(venue.id, TOURNAMENT_ENTRY))
             local policy = play_env.policy(seed, "shove")
-            while not run:is_over() do
-                play_env.play_hand(run, policy)
-                if not run:is_over() then assert(run:next_hand()) end
-            end
+            play_env.play_out(run, policy)
             local last = g:close_table(run)
             local prize = payouts.prize(venue, last.placement)
             assert.is_true(last.placement >= 1 and last.placement <= venue.field)
@@ -261,5 +350,34 @@ describe("a tournament", function()
             assert.are.equal(prize, last.chips)
             assert.are.equal(last.placement == 1 and 1 or 0, #g:career().trophies)
         end
+    end)
+
+    it("passes the day on recovery like a normal close, so the entry cannot be bought twice in one day", function()
+        local venue = venues.get(ladder.TOURNAMENT)
+        local backend = play_env.rich_backend(RICH, venue.weekday)
+        local g = play_env.new_game(backend)
+        local run = assert(g:sit(venue.id, TOURNAMENT_ENTRY))
+        play_env.play_out(run, play_env.policy(1, "shove"))
+        local recovered = play_env.new_game(memory_storage.copy_of(backend))
+        assert(g:close_table(run))
+        assert.are.equal(g:career().day, recovered:career().day)
+        assert.are.equal(calendar.is_open(venue, g:career().day), calendar.is_open(venue, recovered:career().day))
+        assert.is_false(calendar.is_open(venue, recovered:career().day))
+    end)
+
+    it("ends the career of a player who busted and was killed before the table closed", function()
+        local venue = venues.get(ladder.TOURNAMENT)
+        local backend = play_env.backend(venue.buy_in.min + 5, false, venue.weekday)
+        edited_career(backend, function(doc) doc.career.unlocked_venues[venue.id] = true end)
+        local run = assert(play_env.new_game(backend):sit(venue.id, venue.buy_in.min))
+        play_env.play_out(run, play_env.cautious)
+        local reopened = play_env.new_game(memory_storage.copy_of(backend))
+        assert.is_true(reopened:is_over())
+        assert.is_nil(reopened:resume_info())
+        assert.are.equal(1, #reopened:hall_entries())
+        local last = reopened:last_session()
+        assert.are.equal(venue.id, last.venue_id)
+        assert.is_true(last.placement >= 1 and last.placement <= venue.field)
+        assert.is_true(#reopened:records() > 0)
     end)
 end)

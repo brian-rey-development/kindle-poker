@@ -2,6 +2,7 @@ local cards = require("poker/core/cards")
 local fixture = require("fixtures/hand_headsup")
 local i18n = require("poker/i18n/init")
 local presenter = require("poker/ui/presenter")
+local tables = require("support/tables")
 
 local t = i18n.new("es")
 local SESSION = { roster = fixture.hand_record.roster }
@@ -11,7 +12,7 @@ local ALL_EVENTS = 14
 local FLOP_EVENTS = 9
 
 local function model_of(state, turn, settings)
-    return presenter.table_model(SESSION, state, settings or SETTINGS, turn)
+    return tables.model_of({ session = SESSION, state = state, turn = turn }, settings or SETTINGS)
 end
 
 local function preflop_model(overrides)
@@ -130,7 +131,7 @@ describe("presenter on the preflop fixture", function()
         local waiting = model_of(state, {})
         assert.are.equal("Rocío piensa", waiting.status.text)
         assert.are.same({}, enabled_ids(waiting.actions))
-        assert.are.same({ "No ir", "Pagar", "Subir" }, labels_of(waiting.actions))
+        assert.are.same({ "Retirarse", "Pagar", "Subir" }, labels_of(waiting.actions))
     end)
 end)
 
@@ -245,6 +246,24 @@ describe("presenter seat states and positions", function()
         assert.are.same({ [2] = "CO", [3] = "BTN", [4] = "SB", [5] = "BB", [6] = "UTG" }, by_seat)
     end)
 
+    it("explains every position the engine can name, and in the same set the badges use", function()
+        local explained = {}
+        for _, entry in ipairs(model_of(flop_state(), { legal = FLOP_LEGAL }).labels.positions) do
+            explained[entry.label] = entry
+            assert.is_false(entry.title:find("^ui%.") ~= nil, entry.label .. " has no translation")
+        end
+        for seats = 2, 9 do
+            local state = flop_state()
+            for seat = 3, seats do
+                state.players[seat] = { seat = seat, stack = 5000, hole = state.players[2].hole, status = "active",
+                    committed = 0, total_committed = 0 }
+            end
+            local model = model_of(state, { legal = FLOP_LEGAL })
+            for _, seat in ipairs(model.seats) do assert.is_truthy(explained[seat.position]) end
+            assert.is_truthy(explained[model.hero.position])
+        end
+    end)
+
     it("uses button and big blind heads up and skips busted seats", function()
         local headsup = model_of(flop_state(), { legal = FLOP_LEGAL })
         assert.are.same({ "BTN", "BB" }, { headsup.hero.position, headsup.seats[1].position })
@@ -282,9 +301,9 @@ describe("presenter seat states and positions", function()
     it("keeps the dim slots labelled with the action that is about to come", function()
         local state = flop_state({ to_act = 2 })
         local waiting = model_of(state, {})
-        assert.are.same({ "No ir", "Pasar", "Apostar" }, labels_of(waiting.actions))
+        assert.are.same({ "Retirarse", "Pasar", "Apostar" }, labels_of(waiting.actions))
         local facing = flop_state({ to_act = 2, current_bet = 100 })
-        assert.are.same({ "No ir", "Pagar", "Subir" }, labels_of(model_of(facing, {}).actions))
+        assert.are.same({ "Retirarse", "Pagar", "Subir" }, labels_of(model_of(facing, {}).actions))
     end)
 end)
 
@@ -320,5 +339,20 @@ describe("ui translations", function()
                 assert.is_nil(text:find(banned, 1, true), key)
             end
         end
+    end)
+end)
+
+describe("presenter hero name", function()
+    local function hero_name(lang, stored)
+        local roster = { { seat = 1, name = stored }, SESSION.roster[2] }
+        local model = presenter.table_model({ roster = roster }, fixture.preflop_hero_to_act,
+            { t = i18n.new(lang), coach = false }, { legal = fixture.legal_preflop_hero })
+        return model.hero.name
+    end
+
+    it("comes from the active language and ignores the name stored in the roster", function()
+        assert.are.equal("Tú", hero_name("es", "Vos"))
+        assert.are.equal("You", hero_name("en", "Vos"))
+        assert.are.equal("You", hero_name("en", "Someone else"))
     end)
 end)

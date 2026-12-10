@@ -1,18 +1,13 @@
 local harness = require("core/engine/harness")
 local session = require("poker/core/engine/session")
-local cash = require("poker/modes/cash")
-local tournament = require("poker/modes/tournament")
+local sessions = require("support/sessions")
+local structure = require("support/structure")
+local action_kinds = require("poker/core/engine/action_kinds")
+local FOLD = action_kinds.FOLD
 
 local BOARD = "2c 7d 9h Js 4c"
 
-local function roster(count)
-    local list = { { seat = 1, name = "Vos" } }
-    for seat = 2, count do
-        list[seat] = { seat = seat, name = "Bot " .. seat, profile_id = "tag", character_id = "ch_" .. seat,
-            difficulty = "normal" }
-    end
-    return list
-end
+local roster = sessions.roster
 
 local function tweak(s, change)
     local t = session.snapshot(s)
@@ -29,7 +24,7 @@ local function with_stacks(s, stacks)
 end
 
 local function tournament_session(seats, seed, opts)
-    local mode = assert(tournament.config(opts or { seats = seats, starting_stack = 1000 }))
+    local mode = assert(structure.tournament(opts or { seats = seats, starting_stack = 1000 }))
     return assert(session.new(mode, roster(seats), seed or 1))
 end
 
@@ -51,10 +46,16 @@ end
 
 describe("session creation", function()
     it("rejects rosters outside the table", function()
-        local mode = assert(tournament.config({ seats = 3 }))
+        local mode = assert(structure.tournament({ seats = 3 }))
         local s, err = session.new(mode, { { seat = 1, name = "Vos" }, { seat = 5, name = "Bot" } }, 1)
         assert.is_nil(s)
         assert.are.equal("invalid_roster", err.code)
+    end)
+
+    it("seats the human at the exported human seat", function()
+        local s = tournament_session(3, 5)
+        assert.are.equal("Vos", s.seats[session.HUMAN_SEAT].info.name)
+        assert.is_nil(s.seats[session.HUMAN_SEAT].info.profile_id)
     end)
 
     it("starts every seat with the starting stack and gives the same table for the same seed", function()
@@ -66,17 +67,22 @@ describe("session creation", function()
         assert.are.same(first, second)
     end)
 
-    it("keeps the dealing, bot and coach generators independent", function()
+    it("keeps the dealing and bot generators independent", function()
         local s = tournament_session(3, 5)
         local deal, bots = session.rng(s, "deal"), session.rng(s, "bots")
-        assert.are_not.equal(deal:next_u32(), bots:next_u32())
-        local advanced = session.with_rng(s, "coach", (function()
-            local g = session.rng(s, "coach")
-            g:next_u32()
-            return g
-        end)())
+        assert.are_not.equal(deal:next_float(), bots:next_float())
+        local generator = session.rng(s, "bots")
+        generator:next_float()
+        local advanced = session.with_rng(s, "bots", generator)
         assert.are.same(s.rngs.deal, advanced.rngs.deal)
-        assert.are_not.same(s.rngs.coach, advanced.rngs.coach)
+        assert.are_not.same(s.rngs.bots, advanced.rngs.bots)
+    end)
+
+    it("restores a snapshot saved while a third generator still existed", function()
+        local snapshot = session.snapshot(tournament_session(3, 5))
+        snapshot.rngs.coach = { 1, 2, 3, 4 }
+        local restored = assert(session.restore(snapshot))
+        assert.are.same({ 1, 2, 3, 4 }, restored.rngs.coach)
     end)
 end)
 
@@ -151,8 +157,7 @@ describe("tournament elimination", function()
     end)
 
     it("does not crown the last player at the table while others wait elsewhere, and opens their seats", function()
-        local mode = assert(tournament.config({ seats = 3, starting_stack = 1000 }))
-        mode.replace_busted = true
+        local mode = assert(structure.tournament({ seats = 3, starting_stack = 1000 }))
         local s = with_stacks(assert(session.new(mode, roster(3), 4)), { [1] = 2000, [2] = 300, [3] = 700 })
         local ready = played(s, { [1] = 2000, [2] = 300, [3] = 700 }, holes, { "1 all_in", "2 all_in", "3 all_in" })
         local finished, events = session.finish_hand(ready, session.current_hand(ready), { elsewhere = 4 })
@@ -167,7 +172,7 @@ describe("tournament elimination", function()
     end)
 
     it("raises the blinds after the configured number of hands", function()
-        local mode = assert(tournament.config({ seats = 4, starting_stack = 1000, hands_per_level = 2 }))
+        local mode = assert(structure.tournament({ seats = 4, starting_stack = 1000, hands_per_level = 2 }))
         local s = assert(session.new(mode, roster(4), 11))
         local stacks = { [1] = 1000, [2] = 1000, [3] = 1000, [4] = 1000 }
         local four_holes = { [1] = "Ah Ad", [2] = "Kh Kd", [3] = "Qh Qd", [4] = "Jh Jd" }
@@ -189,7 +194,7 @@ describe("cash tables", function()
     local steps = { "1 call", "2 all_in", "3 fold", "1 call" }
 
     local function cash_session(opts)
-        local mode = assert(cash.config(opts))
+        local mode = assert(structure.cash(opts))
         return assert(session.new(mode, roster(3), 8))
     end
 
@@ -209,7 +214,7 @@ describe("cash tables", function()
     end)
 
     it("keeps a heads-up cash game going when the only bot busts and gets replaced", function()
-        local mode = assert(cash.config({ seats = 2, starting_stack = 1000 }))
+        local mode = assert(structure.cash({ seats = 2, starting_stack = 1000 }))
         local s = with_stacks(assert(session.new(mode, roster(2), 8)), { [2] = 300 })
         local ready = played(s, { [1] = 1000, [2] = 300 }, { [1] = "Ah Ad", [2] = "Kh Kd" },
             { "1 all_in", "2 call" })
@@ -220,46 +225,26 @@ describe("cash tables", function()
     end)
 
     it("keeps the chips of a player who sits down while a hand is running", function()
-        local mode = assert(cash.config({ seats = 3, starting_stack = 1000 }))
+        local mode = assert(structure.cash({ seats = 3, starting_stack = 1000 }))
         local s = assert(session.new(mode, roster(2), 8))
         local running = played(s, { [1] = 1000, [2] = 1000 }, { [1] = "Ah Ad", [2] = "Kh Kd" }, { "1 raise 30" })
         local seated = assert(session.seat(running, { seat = 3, name = "Nuevo" }, 700))
-        local hand = harness.act(session.current_hand(seated), 2, { type = "fold" })
+        local hand = harness.act(session.current_hand(seated), 2, { type = FOLD })
         local finished, events = session.finish_hand(session.with_hand(seated, hand), hand)
         assert.are.equal(0, #of_type(events, "eliminated"))
         assert.are.same({ "active", 700 }, { finished.seats[3].status, finished.seats[3].stack })
         assert.are.equal(1010, finished.seats[1].stack)
     end)
 
-    it("lets a busted human rebuy only when the table allows it", function()
+    it("ends the game when the human busts at a cash table", function()
         local s = with_stacks(cash_session({ seats = 3, starting_stack = 1000 }), { [1] = 300 })
-        local ready = played(s, { [1] = 300, [2] = 1000, [3] = 1000 },
-            { [1] = "Kh Kd", [2] = "Ah Ad", [3] = "Qh Qd" }, { "1 all_in", "2 call", "3 fold" })
-        local finished, events = session.finish_hand(ready, session.current_hand(ready))
-        assert.are.equal(0, #of_type(events, "game_over"))
-        local _, blocked = session.start_hand(finished)
-        assert.are.equal("human_out", blocked.code)
-        local back, rebuy_events = session.rebuy(finished, 1)
-        assert.are.same({ { type = "rebought", seat = 1, amount = 1000 } }, rebuy_events)
-        assert.are.equal("active", back.seats[1].status)
-        local _, not_busted = session.rebuy(back, 1)
-        assert.are.equal("not_busted", not_busted.code)
-    end)
-
-    it("ends the game when the human busts at a table without rebuys", function()
-        local s = with_stacks(cash_session({ seats = 3, starting_stack = 1000, rebuy = false }), { [1] = 300 })
         local ready = played(s, { [1] = 300, [2] = 1000, [3] = 1000 },
             { [1] = "Kh Kd", [2] = "Ah Ad", [3] = "Qh Qd" }, { "1 all_in", "2 call", "3 fold" })
         local finished, events = session.finish_hand(ready, session.current_hand(ready))
         assert.is_true(finished.over)
         assert.are.equal(1, #of_type(events, "game_over"))
-        local _, err = session.rebuy(finished, 1)
+        local _, err = session.start_hand(finished)
         assert.are.equal("game_over", err.code)
-    end)
-
-    it("refuses rebuys in a tournament", function()
-        local _, err = session.rebuy(tournament_session(3, 1), 1)
-        assert.are.equal("rebuy_disabled", err.code)
     end)
 end)
 

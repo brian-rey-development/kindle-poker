@@ -1,223 +1,125 @@
-local common = require("poker/ui/models/common")
-local replay = require("poker/ui/models/replay")
+local academy = require("poker/ui/gateway/academy")
+local career_rules = require("poker/career/career")
+local career_views = require("poker/ui/gateway/career_views")
+local characters = require("poker/ui/gateway/characters")
+local effects = require("poker/ui/gateway/effects")
+local session = require("poker/core/engine/session")
 local staking = require("poker/career/staking")
-local stats = require("poker/ui/models/stats")
+local summaries = require("poker/ui/gateway/summaries")
+local util = require("poker/core/util")
 
 local gateway = {}
 
-local HERO_SEAT = 1
-local HISTORY_LIMIT = 400
-local WELCOMED = "welcomed"
+local HERO_SEAT = session.HUMAN_SEAT
 
--- Screens get a character as the player can know it. The nickname, the profile and the difficulty
--- stay behind, so no model can show them even by mistake.
-local function public_character(character)
-    return {
-        id = character.id, name = character.name, age = character.age, origin = character.origin,
-        bio = character.bio, venues = character.venues,
-    }
-end
-
-local function public_characters(list)
-    local out = {}
-    for index, character in ipairs(list) do out[index] = public_character(character) end
-    return out
-end
-
-local function characters_by_id(library)
-    return common.index_by(public_characters(library.all()), "id")
-end
-
-local function cheapest_buy_in(venues)
-    local lowest
-    for _, venue in ipairs(venues) do
-        if not lowest or venue.buy_in.min < lowest then lowest = venue.buy_in.min end
-    end
-    return lowest or 0
-end
-
--- A failed save leaves the game unchanged in memory, so raising lets the hub report it instead of moving on.
-local function assert_saved(ok, err)
-    if ok == nil and err ~= nil then error(err) end
-end
-
-local RECORD_SUMMARIES = setmetatable({}, { __mode = "k" })
-
-local function build_summary(record)
-    local run = replay.build(record, HERO_SEAT)
-    local last = run.streets[#run.streets]
-    return { id = record.id, hand_number = record.hand_number, net = run.net, hero = run.hero_cards or {},
-        board = last.board, venue_id = record.venue_id, day = record.day, run_id = record.run_id,
-        position = record.position, hero_hand = record.hero_hand, pot = record.pot or run.pot,
-        hero_all_in = record.hero_all_in == true, big_blind = run.big_blind, flagged = replay.flagged(record) }
-end
-
-local function summary_of(record)
-    local cached = RECORD_SUMMARIES[record]
-    if not cached then
-        cached = build_summary(record)
-        RECORD_SUMMARIES[record] = cached
-    end
-    return cached
-end
-
-local function with_bookmark(summary, game)
-    local out = {}
-    for key, value in pairs(summary) do out[key] = value end
-    out.bookmarked = game:is_bookmarked(summary.id)
-    return out
-end
-
-local function summaries_of(records, game)
-    local out = {}
-    for index = 1, math.min(#records, HISTORY_LIMIT) do
-        out[index] = with_bookmark(summary_of(records[index]), game)
-    end
-    return out
-end
-
-local function nets_oldest_first(records)
-    local out = {}
-    for index = #records, 1, -1 do out[#out + 1] = summary_of(records[index]).net end
-    return out
-end
-
-local SESSION_LIMIT = 300
-
--- Records come newest first. A session saved without its run id falls back to the newest record's run, and
--- hands saved without any run to the count the session reports.
-local function session_hands(game, last)
-    local records, out = game:records(), {}
-    local run_id = last.run_id or (records[1] and records[1].run_id)
-    for index = 1, math.min(#records, last.hands, SESSION_LIMIT) do
-        if run_id and records[index].run_id ~= run_id then break end
-        table.insert(out, 1, summary_of(records[index]))
-    end
-    return out
+-- The game saves the venue name of the day it was written, so the screens take it from the venue instead.
+local function localized_resume(resume, venues, lang)
+    if not resume then return nil end
+    return util.merge(resume, { venue_name = venues.get(resume.venue_id, lang).name })
 end
 
 local function session_end_data(deps)
     local game, last = deps.game, deps.game:last_session()
-    if not last then return nil, { code = "no_session" } end
-    return { venue = deps.venues.get(last.venue_id), bought_in = last.bought_in, chips = last.chips,
-        session_hands = session_hands(game, last), hands = last.hands, bankroll = game:career().bankroll,
+    if not last then return util.fail("no_session") end
+    return { venue = deps.venues.get(last.venue_id, deps.language), bought_in = last.bought_in, chips = last.chips,
+        session_hands = summaries.of_session(game, last), hands = last.hands, bankroll = game:career().bankroll,
         placement = last.placement, players = last.players,
         over = game:is_over(), forfeited = last.forfeited, backer = last.backer, backer_share = last.backer_share,
         reputation_gain = last.reputation_gain, stake_offered = staking.is_offered(game:career()),
-        by_id = characters_by_id(deps.library) }
+        by_id = characters.by_id(deps.library, deps.language) }
 end
 
 local function stake_data(deps)
     local offer = deps.game:stake()
-    if not (offer and staking.is_offered(deps.game:career())) then return nil, { code = "no_stake" } end
-    return { stake = offer, venue = deps.venues.get(offer.venue_id), by_id = characters_by_id(deps.library) }
+    if not (offer and staking.is_offered(deps.game:career())) then return util.fail("no_stake") end
+    return career_views.stake({ stake = offer, venue = deps.venues.get(offer.venue_id, deps.language),
+        by_id = characters.by_id(deps.library, deps.language) })
 end
 
-local function drill_data(deps, args)
-    local drill = deps.drills.generate(args.kind, deps.new_rng())
-    return { drill = drill, check = function(option_id)
-        local result = deps.drills.check(drill, option_id, deps.t)
-        if result then deps.game:note_drill(drill.kind, result.correct) end
-        return result
-    end }
+local function welcome_data(deps)
+    local current = deps.game:career()
+    return { career = current, minimum_buy_in = career_rules.cheapest_buy_in(current),
+        first_venue = deps.venues.all(deps.language)[1] }
 end
 
-local function home_loaders(deps)
-    local game, venues, library = deps.game, deps.venues, deps.library
+local function career_loaders(deps)
+    local game, venues, library, lang = deps.game, deps.venues, deps.library, deps.language
     return {
         home = function()
-            return { career = game:career(), venues = venues.all(), resume = game:resume_info(),
-                by_id = characters_by_id(library), last_session = game:last_session() }
+            return career_views.home({ career = game:career(), venues = venues.all(lang),
+                resume = localized_resume(game:resume_info(), venues, lang),
+                by_id = characters.by_id(library, lang) })
         end,
         venue = function(args)
-            return { venue = venues.get(args.venue_id), career = game:career(),
-                characters = public_characters(library.for_venue(args.venue_id)), by_id = characters_by_id(library) }
+            return career_views.venue({ venue = venues.get(args.venue_id, lang), career = game:career(),
+                characters = characters.public_list(library.for_venue(args.venue_id, lang)),
+                by_id = characters.by_id(library, lang) })
         end,
-        welcome = function()
-            return { career = game:career(), minimum_buy_in = cheapest_buy_in(venues.all()),
-                first_venue = venues.all()[1] }
+        welcome = function() return welcome_data(deps) end,
+        settings = function()
+            return { preferences = game:preferences(), table_open = game:resume_info() ~= nil }
         end,
+    }
+end
+
+local function ending_loaders(deps)
+    local game, library, lang = deps.game, deps.library, deps.language
+    return {
         session_end = function() return session_end_data(deps) end,
         stake = function() return stake_data(deps) end,
         career_over = function()
-            return { summary = game:summary(), characters = characters_by_id(library),
-                minimum_buy_in = cheapest_buy_in(venues.all()) }
+            return career_views.career_over({ summary = game:summary(), characters = characters.by_id(library, lang),
+                minimum_buy_in = career_rules.cheapest_buy_in(game:career()) })
         end,
-        hall = function() return { careers = game:hall_entries(), characters = characters_by_id(library) } end,
-        settings = function() return { preferences = game:preferences() } end,
+        hall = function()
+            return career_views.hall({ careers = game:hall_entries(), characters = characters.by_id(library, lang) })
+        end,
     }
 end
 
 local function library_loaders(deps)
-    local game, library = deps.game, deps.library
+    local game, library, lang = deps.game, deps.library, deps.language
     return {
         library = function()
-            return { characters = public_characters(library.all()), met = game:career().met,
-                venues = deps.venues.all() }
+            return career_views.library({ characters = characters.public_list(library.all(lang)),
+                met = game:career().met, venues = deps.venues.all(lang) })
         end,
         character = function(args)
-            return { character = public_character(library.get(args.character_id)),
+            return { character = characters.public(library.get(args.character_id, lang)),
                 record = game:career().met[args.character_id], observed = game:observed(args.character_id) }
         end,
-        training = function() return { progress = game:drill_progress() } end,
-        drill = function(args) return drill_data(deps, args) end,
     }
+end
+
+local function hand_data(deps, args)
+    local game = deps.game
+    local record = game:record(args.id)
+    if not record then return util.fail("unknown_hand", args.id) end
+    return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
+        venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
 end
 
 local function history_loaders(deps)
     local game = deps.game
     return {
         stats = function()
-            local records = game:records()
-            return { metrics = deps.metrics.compute(records, HERO_SEAT),
-                series = stats.cumulative(nets_oldest_first(records)) }
+            local rows = game:rows()
+            return { metrics = deps.metrics.compute(rows), nets = summaries.nets_oldest_first(rows) }
         end,
-        history = function() return { summaries = summaries_of(game:records(), game), venues = deps.venues.all() } end,
-        hand = function(args)
-            local record = game:record(args.id)
-            if not record then return nil, { code = "unknown_hand", detail = args.id } end
-            return { record = record, hero_seat = HERO_SEAT, bookmarked = game:is_bookmarked(record.id),
-                venue = record.venue_id and deps.venues.get(record.venue_id) or nil }
+        history = function()
+            return { summaries = summaries.of_rows(game:rows(), game), venues = deps.venues.all(deps.language) }
         end,
+        hand = function(args) return hand_data(deps, args) end,
     }
 end
 
 local function loaders(deps)
     local out = {}
-    for _, group in ipairs({ home_loaders(deps), library_loaders(deps), history_loaders(deps) }) do
-        for name, loader in pairs(group) do out[name] = loader end
+    for _, group in ipairs({ career_loaders(deps), ending_loaders(deps), library_loaders(deps),
+        history_loaders(deps), academy.loaders(deps) }) do
+        out = util.merge(out, group)
     end
     return out
-end
-
-local function effects(deps)
-    local game = deps.game
-    return {
-        sit = function(outcome) return { exit = true, result = { sit = outcome } } end,
-        resume = function() return { exit = true, result = { resume = true } } end,
-        new_career = function()
-            game:new_career()
-            return { reset = "home" }
-        end,
-        next_drill = function(outcome)
-            return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
-        end,
-        set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
-        welcome_done = function()
-            game:set_preference(WELCOMED, true)
-            return { reset = "home" }
-        end,
-        rest = function() assert_saved(game:rest()) end,
-        toggle_bookmark = function(outcome) assert_saved(game:toggle_bookmark(outcome.id)) end,
-        accept_stake = function()
-            assert_saved(game:accept_stake())
-            return { reset = "home" }
-        end,
-        decline_stake = function()
-            assert_saved(game:decline_stake())
-            return { reset = game:is_over() and "career_over" or "home" }
-        end,
-    }
 end
 
 function gateway.new(deps)
@@ -225,10 +127,10 @@ function gateway.new(deps)
     return {
         load = function(name, args)
             local loader = by_name[name]
-            if not loader then return nil, { code = "unknown_screen", detail = name } end
+            if not loader then return util.fail("unknown_screen", name) end
             return loader(args or {})
         end,
-        effects = effects(deps),
+        effects = util.merge(effects.build(deps), academy.effects(deps)),
     }
 end
 

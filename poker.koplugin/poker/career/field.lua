@@ -1,4 +1,5 @@
 local payouts = require("poker/career/payouts")
+local util = require("poker/core/util")
 
 local field = {}
 
@@ -64,19 +65,13 @@ end
 -- A player who comes from another table sits down with about the average stack of the field.
 function field.refill_stack(average, available, generator)
     local share = MIN_STACK_SHARE + STACK_SPREAD * generator:next_float()
-    return math.max(1, math.min(math.floor(average * share), available))
+    return util.clamp(math.floor(average * share), 1, available)
 end
 
 function field.bust(current, character_ids, dropped)
-    local out = {}
-    for index, id in ipairs(current.out) do
-        out[index] = id
-    end
+    local out = current.out
     for _, id in ipairs(character_ids) do
-        out[#out + 1] = id
-    end
-    while #out > OUT_KEPT do
-        table.remove(out, 1)
+        out = util.append_capped(out, id, OUT_KEPT)
     end
     return {
         entrants = current.entrants,

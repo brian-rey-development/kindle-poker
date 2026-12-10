@@ -2,24 +2,23 @@ local UIManager = require("ui/uimanager")
 local logger = require("logger")
 
 local guard = require("poker/ui/guard")
-local list_screen = require("poker/ui/screens/list_screen")
+local menu = require("poker/ui/table_app/menu")
 local presenter = require("poker/ui/presenter")
 local TableScreen = require("poker/ui/screens/table_screen")
+local timers = require("poker/ui/table_app/timers")
+local util = require("poker/core/util")
 
 local TableApp = {}
 TableApp.__index = TableApp
 
-local HERO_SEAT = 1
-local PAUSE_SECONDS = 0.45
-
-local function rivals_to_move(frame)
-    local to_act = frame.state.to_act
-    return to_act ~= nil and to_act ~= HERO_SEAT
+for _, methods in ipairs({ menu, timers }) do
+    for name, method in pairs(methods) do TableApp[name] = method end
 end
 
 function TableApp:model_of(frame)
     return presenter.table_model(frame.session, frame.state, {
         t = self.t, coach = self.preferences.coach, amounts = self.preferences.amounts,
+        show_thinking = self.preferences.pause,
     }, frame.turn)
 end
 
@@ -29,12 +28,6 @@ function TableApp:guarded(step)
     local ok = guard.call(self.t, step)
     if not ok then self:recover() end
     return ok
-end
-
-function TableApp:cancel_timer()
-    if not self.timer then return end
-    UIManager:unschedule(self.timer)
-    self.timer, self.timer_waiting = nil, false
 end
 
 function TableApp:restore()
@@ -54,47 +47,9 @@ function TableApp:recover()
     guard.call(self.t, self.on_leave)
 end
 
-function TableApp:menu_action(step)
-    return function() guard.call(self.t, step) end
-end
-
 function TableApp:present(frame, kind)
     self.frame = frame
     self.screen:show_model(self:model_of(frame), kind)
-end
-
-function TableApp:schedule_rivals(frame)
-    if not rivals_to_move(frame) then return end
-    self.timer = function()
-        self.timer = nil
-        self:guarded(function() self:advance() end)
-    end
-    if self.screen.asleep then
-        self.timer_waiting = true
-        return
-    end
-    UIManager:scheduleIn(self.preferences.pause and PAUSE_SECONDS or 0, self.timer)
-end
-
--- The review is slow, so it waits until the finished hand is on the screen.
-function TableApp:schedule_review()
-    UIManager:tickAfterNext(function()
-        if not self.alive then return end
-        self:guarded(function() self.source:review() end)
-    end)
-end
-
--- The advice takes a while to work out, so the turn is on the screen before it starts and only the coach
--- zone is painted again when it is ready.
-function TableApp:schedule_advice(frame)
-    if not frame.turn.advice_pending then return end
-    UIManager:tickAfterNext(function()
-        if not self.alive or self.frame ~= frame then return end
-        self:guarded(function()
-            self.frame = self.source:advise(frame)
-            self.screen:show_advice(self:model_of(self.frame))
-        end)
-    end)
 end
 
 function TableApp:warn_if_unsaved()
@@ -104,10 +59,8 @@ function TableApp:warn_if_unsaved()
 end
 
 function TableApp:show(frame, kind)
-    local over = frame.state.to_act == nil
-    self:present(frame, over and kind == "batch" and "hand_end" or kind)
-    if over then self:schedule_review() else self:schedule_rivals(frame) end
-    self:schedule_advice(frame)
+    self:present(frame, kind)
+    self:schedule(frame)
     self:warn_if_unsaved()
 end
 
@@ -130,105 +83,13 @@ end
 function TableApp:next_hand()
     self:guarded(function()
         if self.source:is_over() then return self:leave() end
-        local frame = self.source:next_hand()
-        if not frame then return self:leave() end
-        self:show(frame, "full")
+        local frame, err = self.source:next_hand()
+        if not frame then
+            logger.warn("Poker: no next hand", err and err.code)
+            return self:recover()
+        end
+        self:show(frame, "hand_start")
     end)
-end
-
-function TableApp:suspend_timer()
-    self:guarded(function() self.source:save() end)
-    if not self.timer then return end
-    UIManager:unschedule(self.timer)
-    self.timer_waiting = true
-end
-
-function TableApp:resume_timer()
-    if not (self.timer and self.timer_waiting) then return end
-    self.timer_waiting = false
-    UIManager:scheduleIn(0, self.timer)
-end
-
-function TableApp:closed()
-    self.alive = false
-    self:cancel_timer()
-end
-
-function TableApp:toggle(key)
-    local current = self.preferences[key]
-    if key == "amounts" then
-        self.preferences.amounts = current == "money" and "chips" or "money"
-    else
-        self.preferences[key] = not current
-    end
-    self.game:set_preference(key, self.preferences[key])
-    self.menu.set_items(self:menu_items())
-end
-
-function TableApp:on_off(value)
-    return self.t(value and "ui.menu.on" or "ui.menu.off")
-end
-
-function TableApp:settings_items()
-    local t = self.t
-    local amounts = self.preferences.amounts == "money" and "ui.menu.amounts_money" or "ui.menu.amounts_chips"
-    return {
-        { text = t("ui.menu.coach"), mandatory = self:on_off(self.preferences.coach),
-            callback = self:menu_action(function() self:toggle("coach") end) },
-        { text = t("ui.menu.amounts"), mandatory = t(amounts),
-            callback = self:menu_action(function() self:toggle("amounts") end) },
-        { text = t("ui.menu.pause"), mandatory = self:on_off(self.preferences.pause),
-            callback = self:menu_action(function() self:toggle("pause") end) },
-        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:close_menu() end) },
-    }
-end
-
--- Leaving a tournament that is still running forfeits the entry, so the menu asks twice.
-function TableApp:forfeits_on_leave()
-    return self.frame.session.field ~= nil and not self.source:is_over()
-end
-
-function TableApp:ask_to_leave()
-    self.confirming_leave = true
-    self.menu.set_items(self:menu_items())
-end
-
-function TableApp:leave_confirmation_items()
-    local t = self.t
-    return {
-        { text = t("ui.menu.leave_warning"), dim = true, select_enabled = false },
-        { text = t("ui.menu.leave_confirm"), callback = function() self:leave() end },
-        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:close_menu() end) },
-    }
-end
-
-function TableApp:menu_items()
-    if self.confirming_leave then return self:leave_confirmation_items() end
-    local items = self:settings_items()
-    local forfeits = self:forfeits_on_leave()
-    items[#items + 1] = { text = self.t("ui.menu.leave"),
-        callback = forfeits and self:menu_action(function() self:ask_to_leave() end) or function() self:leave() end }
-    return items
-end
-
-function TableApp:menu_closed()
-    self.menu, self.confirming_leave = nil, false
-    self:guarded(function() self.screen:show_model(self:model_of(self.frame), "full") end)
-end
-
-function TableApp:open_menu()
-    if self.menu then return end
-    guard.call(self.t, function()
-        self.menu = list_screen.show({
-            title = self.t("ui.menu.title"), items = self:menu_items(), on_close = function() self:menu_closed() end,
-        })
-    end)
-end
-
-function TableApp:close_menu()
-    if not self.menu then return end
-    self.menu.close()
-    self:menu_closed()
 end
 
 -- The next screen opens before this one closes, so the display never turns back to the reader's orientation
@@ -239,6 +100,11 @@ function TableApp:leave()
         self.menu = nil
     end
     local ok, last = guard.call(self.t, function() return self.source:leave() end)
+    if ok and not last then
+        guard.say(self.t, "ui.app.save_failed")
+        self:guarded(function() self:show(self.source:open(), "batch") end)
+        return
+    end
     if ok then guard.call(self.t, self.on_leave, last) end
     UIManager:close(self.screen)
 end
@@ -247,14 +113,8 @@ local function bind(self, handler)
     return function(...) handler(self, ...) end
 end
 
-function TableApp.start(options)
-    local self = setmetatable({
-        source = options.source, game = options.game, t = options.t, on_leave = options.on_leave, alive = true,
-        preferences = options.game:preferences(),
-    }, TableApp)
-    self.frame = self.source:open()
-    self.screen = TableScreen:new{
-        model = self:model_of(self.frame),
+local function screen_handlers(self)
+    return {
         on_submit = bind(self, self.submit),
         on_next_hand = bind(self, self.next_hand),
         on_menu = bind(self, self.open_menu),
@@ -264,9 +124,17 @@ function TableApp.start(options)
         on_closed = bind(self, self.closed),
         on_error = function(err) guard.report(self.t, err) end,
     }
+end
+
+function TableApp.start(options)
+    local self = setmetatable({
+        source = options.source, game = options.game, t = options.t, on_leave = options.on_leave, alive = true,
+        preferences = options.game:preferences(),
+    }, TableApp)
+    self.frame = self.source:open()
+    self.screen = TableScreen:new(util.merge(screen_handlers(self), { model = self:model_of(self.frame) }))
     UIManager:show(self.screen)
-    if self.frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(self.frame) end
-    self:schedule_advice(self.frame)
+    self:schedule(self.frame)
     return self
 end
 

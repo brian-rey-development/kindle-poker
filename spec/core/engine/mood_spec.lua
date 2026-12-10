@@ -34,17 +34,14 @@ describe("seat moods", function()
         assert.is_true(hands ~= nil and hands > 1, "a loss should linger for several hands")
     end)
 
-    it("survive a snapshot and restore, and old snapshots without moods read as calm", function()
+    it("survive a snapshot and restore", function()
         local hot = lost_big_pot(new_session())
         local restored = assert(session.restore(session.snapshot(hot)))
         assert.are.equal(session.mood(hot, VICTIM), session.mood(restored, VICTIM))
-        local old = session.snapshot(hot)
-        old.moods = nil
-        assert.are.equal(0, session.mood(assert(session.restore(old)), VICTIM))
     end)
 
-    it("reject a snapshot with damaged moods", function()
-        for _, broken in ipairs({ "hot", { [VICTIM] = 2 }, { [VICTIM] = "hot" } }) do
+    it("reject a snapshot with damaged or missing moods", function()
+        for _, broken in ipairs({ "hot", { [VICTIM] = 2 }, { [VICTIM] = "hot" }, false }) do
             local snapshot = session.snapshot(new_session())
             snapshot.moods = broken
             local restored, err = session.restore(snapshot)
@@ -56,7 +53,7 @@ describe("seat moods", function()
     it("do not pass to the player who replaces a busted seat", function()
         local holes = { [1] = "6c 2d", [VICTIM] = "As Ad", [WINNER] = "Ks Kd" }
         local steps = { "1 fold", "2 all_in", "3 call" }
-        local played = moods.hand_of(new_session({ replace_busted = true }), holes, "Kh 3d 9s 4c 5h", steps)
+        local played = moods.hand_of(new_session(), holes, "Kh 3d 9s 4c 5h", steps)
         local after = moods.finish(played)
         assert.are.equal("open", after.seats[VICTIM].status)
         assert.are.equal(0, session.mood(after, VICTIM))

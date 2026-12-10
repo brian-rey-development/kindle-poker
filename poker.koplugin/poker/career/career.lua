@@ -1,31 +1,19 @@
 local calendar = require("poker/career/calendar")
-local library = require("poker/ai/library")
+local kinds = require("poker/core/engine/kinds")
 local progress = require("poker/career/progress")
-local record = require("poker/career/record")
 local reputation = require("poker/career/reputation")
 local staking = require("poker/career/staking")
 local state = require("poker/career/state")
-local tables = require("poker/career/tables")
+local util = require("poker/core/util")
 local venues = require("poker/career/venues")
 
 local career = {}
 
-local HALL_OF_FAME_SIZE = 20
-
-local function failure(code, detail)
-    return nil, { code = code, detail = detail }
-end
-
-function career.new(seed, stamp)
-    return state.new(seed, stamp)
-end
-
 local function valid_amount(venue, amount)
-    local is_whole = type(amount) == "number" and amount == math.floor(amount)
-    return is_whole and amount >= venue.buy_in.min and amount <= venue.buy_in.max
+    return util.is_count(amount) and amount >= venue.buy_in.min and amount <= venue.buy_in.max
 end
 
-local function sit_error(current, venue, amount, staked)
+local function table_error(current, venue, staked)
     if current.over then
         return "career_over"
     end
@@ -44,9 +32,9 @@ local function sit_error(current, venue, amount, staked)
     if not calendar.is_open(venue, current.day) then
         return "closed_today"
     end
-    if staked then
-        return nil
-    end
+end
+
+local function money_error(current, venue, amount)
     if not valid_amount(venue, amount) then
         return "invalid_amount"
     end
@@ -55,9 +43,17 @@ local function sit_error(current, venue, amount, staked)
     end
 end
 
+local function sit_error(current, venue, amount, staked)
+    local code = table_error(current, venue, staked)
+    if code or staked then
+        return code
+    end
+    return money_error(current, venue, amount)
+end
+
 -- A tournament buy-in buys a seat, and the chips are the venue starting stack, so they are not money.
 local function table_chips(venue, amount)
-    return venue.kind == "tournament" and venue.starting_stack or amount
+    return kinds.is_tournament(venue) and venue.starting_stack or amount
 end
 
 -- A backer who covers the entry means the player pays nothing and brings no money to the table.
@@ -67,21 +63,35 @@ function career.sit(current, venue_id, amount)
     local paid = staked and 0 or amount
     local code = sit_error(current, venue, paid, staked)
     if code then
-        return failure(code, venue_id)
+        return util.fail(code, venue_id)
     end
     local seated = { venue_id = venue.id, kind = venue.kind, buy_in = paid, chips = table_chips(venue, paid) }
-    return state.with(current, { bankroll = current.bankroll - paid, seated = seated })
+    return util.merge(current, { bankroll = current.bankroll - paid, seated = seated })
 end
 
 local function add_reputation(current, points)
-    return state.with(current, { reputation = current.reputation + points })
+    return util.merge(current, { reputation = current.reputation + points })
 end
 
 local function cash_back(seated, chips)
-    return seated.kind == "cash" and math.max(0, math.floor(chips or 0)) or 0
+    return seated.kind == kinds.CASH and math.max(0, math.floor(chips or 0)) or 0
 end
 
--- Cash chips go back to the bankroll. A tournament pays through record_hand when it ends, so leaving
+local function release(current, amount)
+    return state.without(util.merge(current, { bankroll = current.bankroll + amount }), "seated")
+end
+
+-- A table that cannot be restored gives its money back: the chips of a cash table, the buy-in of a tournament.
+function career.refund(current)
+    local seated = current.seated
+    if not seated then
+        return current
+    end
+    local amount = math.floor(seated.kind == kinds.CASH and seated.chips or seated.buy_in)
+    return state.raise_peak(release(current, amount))
+end
+
+-- Cash chips go back to the bankroll. A tournament pays through record.apply when it ends, so leaving
 -- one early gives nothing back and spends the stake that paid for it.
 function career.leave(current, venue_id, chips, hands)
     local seated = current.seated
@@ -89,7 +99,7 @@ function career.leave(current, venue_id, chips, hands)
         return current
     end
     local venue, refund = venues.get(venue_id), cash_back(seated, chips)
-    local left = state.without(state.with(current, { bankroll = current.bankroll + refund }), "seated")
+    local left = release(current, refund)
     if staking.covers(left, venue) then
         left = staking.clear(left)
     end
@@ -99,7 +109,7 @@ end
 
 -- Each table session and each rest takes one day.
 function career.pass_day(current)
-    return progress.refresh(state.with(current, { day = current.day + 1 }))
+    return progress.refresh(util.merge(current, { day = current.day + 1 }))
 end
 
 function career.rest(current)
@@ -109,11 +119,7 @@ function career.rest(current)
     return career.pass_day(current)
 end
 
-function career.record_hand(current, hand_record, session_events)
-    return record.apply(current, hand_record, session_events)
-end
-
-local function cheapest_buy_in(current)
+function career.cheapest_buy_in(current)
     local cheapest
     for _, venue in ipairs(venues.all()) do
         local is_open = current.unlocked_venues[venue.id]
@@ -122,21 +128,6 @@ local function cheapest_buy_in(current)
         end
     end
     return cheapest
-end
-
-local function busted_by_list(current)
-    local list = {}
-    for id, count in pairs(current.busted_by) do
-        local character = library.get(id)
-        list[#list + 1] = { character_id = id, name = character and character.name or id, count = count }
-    end
-    table.sort(list, function(a, b)
-        if a.count ~= b.count then
-            return a.count > b.count
-        end
-        return a.character_id < b.character_id
-    end)
-    return list
 end
 
 local function count_keys(map, only_true)
@@ -158,9 +149,9 @@ function career.summary(current)
         trophies = #current.trophies,
         venues_unlocked = count_keys(current.unlocked_venues, true),
         characters_met = count_keys(current.met, false),
-        busted_by = busted_by_list(current),
+        busted_by = util.copy(current.busted_by),
         reputation = current.reputation,
-        day = current.day,
+        days = current.day,
     }
 end
 
@@ -169,21 +160,16 @@ end
 -- a backer gets a stake offer before the end.
 function career.check_over(current)
     if current.over then
-        return current, true, {}
+        return current, true
     end
-    if current.seated or current.stake or current.bankroll >= cheapest_buy_in(current) then
-        return current, false, {}
+    if current.seated or current.stake or current.bankroll >= career.cheapest_buy_in(current) then
+        return current, false
     end
     local offer = staking.offer(current)
     if offer then
-        return state.with(current, { stake = offer }), false, { { type = "stake_offered", stake = offer } }
+        return util.merge(current, { stake = offer }), false
     end
-    local ended = state.with(current, { over = true })
-    return ended, true, { { type = "career_over", summary = career.summary(ended) } }
-end
-
-function career.accept_stake(current)
-    return staking.accept(current)
+    return util.merge(current, { over = true }), true
 end
 
 function career.decline_stake(current)
@@ -192,26 +178,5 @@ function career.decline_stake(current)
     end
     return career.check_over(staking.clear(current))
 end
-
-function career.hall_add(hall, summary)
-    local out = {}
-    for i, entry in ipairs(hall or {}) do
-        out[i] = entry
-    end
-    out[#out + 1] = summary
-    table.sort(out, function(a, b)
-        if a.peak_bankroll ~= b.peak_bankroll then
-            return a.peak_bankroll > b.peak_bankroll
-        end
-        return a.hands > b.hands
-    end)
-    while #out > HALL_OF_FAME_SIZE do
-        out[#out] = nil
-    end
-    return out
-end
-
-career.build_table = tables.build
-career.replace_busted = tables.replace_busted
 
 return career
