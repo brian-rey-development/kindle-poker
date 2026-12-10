@@ -12,7 +12,7 @@ lint: ## Static checks
 	$(ROCKS)/luacheck poker.koplugin spec $(wildcard tools/*.lua tools/academy)
 
 test: ## Unit, property and architecture tests
-	$(ROCKS)/busted
+	$(ROCKS)/busted $(BUSTED_FLAGS)
 
 check: lint test ## Everything that must pass before a merge
 
