@@ -1,15 +1,15 @@
 # Kindle Poker design
 
-An offline Texas Hold'em for KOReader, made to play for fun and to learn to play well. Today there is no poker plugin for KOReader, and the card games that exist have menu interfaces or opponents with no character. This plugin wants to feel like a real table on an e-ink screen, with opponents that feel different and a coach that explains each decision with numbers.
+An offline Texas Hold'em for KOReader, made to play for fun and to learn to play well. It should feel like a real table on an e-ink screen, with opponents that feel different and a coach that explains each decision with numbers. KOReader has no poker plugin today, and its card games have menu interfaces or opponents with no character.
 
 The reference device is the 2019 Kindle Basic 3, model KT4. It has a 600 × 800 grayscale touch screen at 167 ppi, 512 MB of RAM, firmware 5.18.1 and KOReader 2026.07 with ZenOS. What runs smoothly there runs smoothly on any newer reader.
 
 ## Goals
 
 - Play full hands of No-Limit Hold'em against 1 to 5 opponents, at tables of up to 6 players.
-- Offer two modes, a cash table with rebuys and a tournament with rising blind levels.
-- Have opponents with their own personality and a configurable difficulty, that decide fast and can explain their decisions.
-- Include a coach that shows pot odds and equity before you act, and grades each decision with its estimated EV after the hand.
+- Offer a cash table with rebuys and a tournament with rising blinds.
+- Give opponents their own personality and a configurable difficulty. They decide fast and can explain their decisions.
+- Include a coach that shows pot odds and equity before you act, and grades each decision by its estimated EV after the hand.
 - Save the hand history and the player's statistics, and resume the game exactly where it stopped.
 - Keep senior-level code, with a core that is pure, tested and measured.
 
@@ -18,11 +18,11 @@ The reference device is the 2019 Kindle Basic 3, model KT4. It has a 600 × 800 
 - Online play, real money or purchased chips.
 - Other variants such as Omaha, Stud or Limit.
 - Animations, sound or color. A color screen looks the same as a gray one.
-- A bot that plays a computer-solved strategy such as CFR. It is too heavy, it works almost only for heads-up play and it does not explain its decisions.
+- A bot that plays a computer-solved strategy such as CFR. It is too heavy, works almost only heads-up and does not explain its decisions.
 
 ## Anti-goals
 
-The plugin fails, even if it works, when any of these things happens.
+The plugin fails, even if it works, when any of these happens.
 
 - A player action takes more than half a second to show on the screen.
 - The screen flashes on every move or fills up with ghosts of earlier images.
@@ -39,45 +39,46 @@ The plugin fails, even if it works, when any of these things happens.
 | B. Interface with standard KOReader widgets | It is faster to build. | It looks like a settings menu. |
 | C. A C program for equity | It runs faster. | It has to be compiled for ARM and maintained, and LuaJIT is already fast enough. |
 
-The user chose **A**. Ink Knight, the installed chess plugin, uses the same model of direct drawing with `ffi/blitbuffer` and explicit control of the screen refresh.
+**A** wins because the core can be tested without a Kindle and the table looks like a table. Ink Knight, the installed chess plugin, also draws directly with `ffi/blitbuffer` and controls the screen refresh itself.
 
 ## Constraints
 
-- KOReader runs LuaJIT 2.1, with Lua 5.1 semantics. Bit operations use the `bit` library, because the Lua 5.3 operators do not exist.
+- KOReader runs LuaJIT 2.1, with Lua 5.1 semantics. Bit operations use the `bit` library because the Lua 5.3 operators do not exist.
 - The plugin is self-contained in `poker.koplugin/` and shares no code with other plugins.
-- The core cannot load KOReader modules. A test checks this.
-- The total memory of the running plugin stays under 20 MB. So it does not use the 130 MB lookup tables that other evaluators use.
+- The core cannot load KOReader modules, and a test checks this.
+- The running plugin uses less than 20 MB of memory, so it cannot use the 130 MB lookup tables of other evaluators.
 
 ## Architecture
 
-```
+```text
 kindle-poker/                        repo
 ├── poker.koplugin/                  the only thing copied to the Kindle
 │   ├── _meta.lua
 │   ├── main.lua                     registers the menu entry and opens the app
-│   ├── core/                        pure Lua
-│   │   ├── cards.lua                card = integer 0..51, deck, notation "As", "Td"
-│   │   ├── rng.lua                  seeded generator (xoshiro128**)
-│   │   ├── clock.lua                fake clocks for tests and bots
-│   │   ├── util.lua                 copy, merge, round, clamp, memo and the rest of the helpers
-│   │   ├── evaluator.lua            best hand out of 5 to 7 cards → comparable integer rank
-│   │   ├── equity.lua               Monte Carlo with a time budget and opponent ranges
-│   │   └── engine/
-│   │       ├── state.lua            state of one hand
-│   │       ├── actions.lua          legal actions, minimum raise, all-in
-│   │       ├── pots.lua             main pot and side pots
-│   │       ├── reducer.lua          apply(state, action) → new state + events
-│   │       └── session.lua          successive hands, button, blinds, eliminated players
-│   ├── modes/                       cash.lua, tournament.lua
-│   ├── ai/                          profiles.lua, ranges.lua, decide.lua
-│   ├── coach/                       analyze.lua, explain.lua, drills.lua
-│   ├── academy/                     dataset.lua, grade.lua, progress.lua, data/
-│   ├── stats/                       history.lua, metrics.lua
-│   ├── career/                      career rules: state, blinds, staking, tables
-│   ├── play/                        driver.lua, game.lua and its parts: settings, hand_history, hall, store
-│   ├── ui/                          app.lua, screens/, draw/, refresh.lua
-│   ├── platform/                    storage.lua, clock.lua, language.lua
-│   └── i18n/                        init.lua, locale.lua, es/ and en/
+│   └── poker/
+│       ├── core/                    pure Lua
+│       │   ├── cards.lua            card = integer 0..51, deck, notation "As", "Td"
+│       │   ├── rng.lua              seeded generator (xoshiro128**)
+│       │   ├── clock.lua            fake clocks for tests and bots
+│       │   ├── util.lua             copy, merge, round, clamp, memo and the rest of the helpers
+│       │   ├── evaluator.lua        best hand out of 5 to 7 cards → comparable integer rank
+│       │   ├── equity.lua           Monte Carlo with a time budget and opponent ranges
+│       │   └── engine/
+│       │       ├── state.lua        state of one hand
+│       │       ├── actions.lua      legal actions, minimum raise, all-in
+│       │       ├── pots.lua         main pot and side pots
+│       │       ├── reducer.lua      apply(state, action) → new state + events
+│       │       └── session.lua      successive hands, button, blinds, eliminated players
+│       ├── modes/                   cash.lua, tournament.lua
+│       ├── ai/                      profiles.lua, ranges.lua, decide.lua
+│       ├── coach/                   analyze.lua, explain.lua, drills.lua
+│       ├── academy/                 dataset.lua, grade.lua, progress.lua, data/
+│       ├── stats/                   hand_record.lua, metrics.lua
+│       ├── career/                  career rules: state, blinds, staking, tables
+│       ├── play/                    driver.lua, game.lua and its parts: settings, hand_history, hall, store
+│       ├── ui/                      app.lua, screens/, draw/, refresh.lua
+│       ├── platform/                storage.lua, clock.lua, language.lua
+│       └── i18n/                    init.lua, locale.lua, es/ and en/
 ├── spec/                            busted tests
 ├── tools/                           bot-versus-bot simulator, benchmarks, deploy
 └── docs/                            design.md, contracts.md, specs/
@@ -85,26 +86,57 @@ kindle-poker/                        repo
 
 ### Layers and dependencies
 
-Dependencies go in one direction only.
+Dependencies go one way, so every path in this simplified diagram ends at `core`.
 
-```
-ui ──► play ──► career ──► modes, ai, stats ──► core
-ui ──► platform ──► i18n
+```mermaid
+flowchart TD
+    ui --> play
+    ui --> platform
+    platform --> i18n
+    i18n --> core
+    play --> career
+    play --> academy
+    academy --> coach
+    coach --> ai
+    career --> ai
+    career --> modes
+    career --> stats
+    ai --> core
+    modes --> core
+    stats --> core
 ```
 
-`core` depends on nothing. `modes`, `ai` and `stats` depend only on `core`, and `coach` depends on `core` and `ai`. `academy` depends on `core` and `coach`. `career` holds the money rules and uses `core`, `modes`, `ai` and `stats`. `play` connects the engine with the opponents and the career, and it is pure Lua. `i18n` depends on nothing and `platform` depends only on `i18n`. Only `ui` and `platform` load KOReader modules. `spec/architecture_spec.lua` reads the `require` calls of each file and fails if any of them breaks these rules.
+The table has the exact rules. `spec/architecture_spec.lua` reads the `require` calls of each file and fails if one breaks them.
+
+| Layer | May require | Role |
+|---|---|---|
+| `core` | nothing | Cards, evaluator, equity and engine |
+| `modes`, `ai`, `stats` | `core` | Game modes, opponents and statistics |
+| `coach` | `core`, `ai` | Advice and review |
+| `academy` | `core`, `coach` | Course and exercises |
+| `career` | `core`, `modes`, `ai`, `stats` | Money rules |
+| `play` | `core`, `modes`, `ai`, `coach`, `stats`, `career`, `academy` | Connects the engine with the opponents and the career, in pure Lua |
+| `i18n` | `core/util` only | Text and number formats |
+| `platform` | `i18n` | Storage, clock and language on KOReader |
+| `ui` | `academy`, `core`, `ai`, `coach`, `stats`, `career`, `play`, `platform`, `i18n` | Screens |
+
+Inside the plugin, only `ui`, `platform` and `main.lua` load KOReader modules.
 
 ### The engine as a reducer
 
 The state of a hand is a data table that nobody changes in place. `reducer.apply(state, action)` validates the action and returns a new state and a list of events such as `posted_blind`, `dealt`, `bet`, `folded`, `street_ended` and `pot_awarded`. An illegal action returns an error and changes nothing.
 
-This shape gives three things at no extra cost. The hand history is the saved list of events. A hand can be replayed step by step, and the coach walks through it that way. The interface receives the events of all the opponents that act between two turns of the player and draws them in a single refresh.
+This gives three things for free.
 
-The tests freeze the states with a metatable that fails on any write, so an accidental mutation breaks a test. In production there is no metatable and no cost.
+- The hand history is the saved list of events.
+- A hand can be replayed step by step, and the coach reviews it that way.
+- The interface receives the events of all opponents that act between two of your turns and draws them in one refresh.
+
+The tests freeze the states with a metatable that fails on any write, so an accidental mutation breaks a test. Production has no metatable and pays no cost.
 
 ### Performance
 
-The evaluator, the equity and the bot decisions are the hot path. There the code may mutate reused local tables and avoid creating tables inside loops, because LuaJIT garbage collection on a 1 GHz processor is the biggest cost. Each exception to immutability has a comment with the reason.
+The evaluator, the equity and the bot decisions are the hot path. LuaJIT garbage collection on a 1 GHz processor is the biggest cost. So this code may mutate reused local tables and avoids creating tables inside loops. Each exception to immutability has a comment with the reason.
 
 | Measure | Target on the Mac | Target on the Kindle |
 |---|---|---|
@@ -114,7 +146,7 @@ The evaluator, the equity and the bot decisions are the hot path. There the code
 | Player action until it shows on the screen | | < 300 ms |
 | Memory of the running plugin | | < 20 MB |
 
-`tools/bench.lua` measures the first three rows and `make bench` prints them. The screen rows are measured on the Kindle with a timing log that you turn on in the settings.
+`make bench` runs `tools/bench.lua` and prints the first three rows. The screen rows are measured on the Kindle with a timing log that you turn on in the settings.
 
 ## Components
 
@@ -122,19 +154,21 @@ The evaluator, the equity and the bot decisions are the hot path. There the code
 
 A card is an integer from 0 to 51, with the rank in the high part and the suit in the low part. The generator is a seeded xoshiro128**, so one seed reproduces all the cards of a session.
 
-The evaluator takes 5, 6 or 7 cards and returns an integer, where a higher number is a better hand. It uses bit masks of 13 ranks per suit to detect flushes and straights, and counts per rank for pairs, three of a kind and four of a kind. A separate function outside the hot path names the hand ("Two pair, aces and eights").
+The evaluator takes 5, 6 or 7 cards and returns an integer, and a higher number is a better hand. It detects flushes and straights with a 13-bit mask of ranks per suit. It finds pairs, three of a kind and four of a kind by counting each rank. A separate function outside the hot path names the hand, for example "Two pair, aces and eights".
 
-The evaluator is validated by listing all 2,598,960 hands of 5 cards and comparing the count of each category with the known values, for example 40 straight flushes, 624 hands with four of a kind and 1,302,540 high card hands.
+A test lists all 2,598,960 hands of 5 cards and compares the count of each category with the known values. For example, there are 40 straight flushes, 624 four of a kind hands and 1,302,540 high card hands.
 
 ### Equity
 
-`equity.estimate(hero, board, opponents, budget_ms)` deals the missing cards at random, evaluates and counts wins and ties. Each opponent can be a random hand or a weighted range. It stops when the budget runs out and returns the equity, the number of simulations and the standard error. Sometimes all the possible deals fit in the budget at the measured speed of the evaluator. Then it goes through all of them instead of simulating, because the result is exact. On the river they always fit. On the turn against a random hand there are about 91,000 evaluations, so it depends on the real speed of the Kindle.
+`equity.estimate(hero, board, opponents, budget_ms)` deals the missing cards at random, evaluates the hands and counts wins and ties. Each opponent can be a random hand or a weighted range. It stops when the budget runs out and returns the equity, the number of simulations and the standard error.
 
-The preflop equity of the 169 starting hands against 1 to 5 random opponents is precomputed in `ai/data/preflop_equity.lua`, generated by `tools/gen_preflop.lua`.
+At the measured speed of the evaluator, all possible deals sometimes fit in the budget. Then it goes through all of them because the result is exact. On the river they always fit. The turn against a random hand takes about 91,000 evaluations, so there it depends on the real speed of the Kindle.
+
+The preflop equity of the 169 starting hands against 1 to 5 random opponents is precomputed in `ai/data/preflop_equity.lua` by `tools/gen_preflop.lua`.
 
 ### Opponents
 
-A personality is a set of data, with no code of its own. Each profile has a range of hands it plays, raise and bluff frequencies, an aggression factor and a tendency to call. There are ten base profiles, all from the same parameter model. Each one has a pattern that an attentive player notices in 20 to 50 hands, and the interface never shows the profile name at the table.
+A personality is only data. Each profile has a range of hands it plays, raise and bluff frequencies, an aggression factor and a tendency to call. All ten base profiles use the same parameters. Each has a pattern that an attentive player notices in 20 to 50 hands, and the table never shows the profile name.
 
 | Profile | VPIP / PFR | How to read it |
 |---|---|---|
@@ -149,80 +183,101 @@ A personality is a set of data, with no code of its own. Each profile has a rang
 | Tilter | 22 / 18 | Plays like a TAG until losing a big pot, and then turns loose and aggressive for about 16 hands. |
 | Pro | 24 / 20 | Always estimates the opponents' ranges, mixes bluffs and sizes, raises more from position and adjusts to what happens at the table. |
 
-The tilter's mood lives in the session. The `tilt` value of each profile says how much the mood shows in it, so it also affects the other profiles a little.
+The tilter's mood lives in the session. The `tilt` value of each profile sets how much the mood shows, so it also affects the other profiles a little.
 
-Difficulty is separate from the profile. It controls how much noise there is in the equity reading, whether the bot estimates the opponent's range or treats it as a random hand, and whether it sizes its bets to the pot. An easy shark makes a shark's mistakes, and a hard shark makes almost none.
+Difficulty is separate from the profile. It controls the noise in the bot's equity reading and whether the bot sizes bets to the pot. It also controls whether the bot estimates the opponent's range or assumes a random hand. An easy shark makes a shark's mistakes and a hard shark makes almost none.
 
-`decide(view, profile, difficulty, rng)` receives only what the bot can see, never the other players' cards, and returns an action with its reason, for example `{ action = "raise", amount = 120, reason = { equity = 0.62, pot_odds = 0.25, line = "value" } }`. The reason stays in the engine log.
+`decide(view, profile, difficulty, rng)` receives only what the bot can see, never the other players' cards. It returns an action with its reason, for example `{ action = "raise", amount = 120, reason = { equity = 0.62, pot_odds = 0.25, line = "value" } }`. The reason stays in the engine log.
 
-The opponents have names and a nickname that shows their style, so you can recognize them at the table.
+Each opponent has a name and a nickname that shows their style, so you can recognize them at the table.
 
 ### Coach
 
 The coach works at two moments.
 
-1. **Live**, which is optional and turned on with a button. Before you act it shows your equity, the pot odds of calling and the action it recommends with a short sentence.
-2. **Review** when the hand ends. It goes through your decisions and marks each one as good, doubtful or a mistake, with the estimated EV of each alternative in chips and in big blinds.
+1. **Live**, if you turn it on with a button. Before you act it shows your equity, the pot odds of calling and a recommended action with a short sentence.
+2. **Review**, when the hand ends. It marks each of your decisions as good, doubtful or a mistake, with the estimated EV of each alternative in chips and in big blinds.
 
-The EV of calling is computed as `equity × (pot + bet) − (1 − equity) × bet`. The EV of raising adds the chance that the opponent folds, estimated from their profile. The texts explain the math with the numbers of the hand, so the player learns the idea behind the verdict.
-
-The interface does not show the reason behind an opponent's action.
+The EV of calling is `equity × (pot + bet) − (1 − equity) × bet`. The EV of raising adds the chance that the opponent folds, estimated from their profile. The texts show the math with the numbers of the hand, so you learn the idea behind the verdict. The interface never shows why an opponent acted.
 
 ### Modes
 
-**Cash.** The blinds are fixed and you start with 100 big blinds. If you run out of chips you can rebuy, and eliminated opponents are replaced by others.
-
-**Tournament.** Everyone starts with the same chips and the blinds go up every N hands following a preset structure. The last player standing wins, and at the end you see your finishing place.
+| Mode | Rules |
+|---|---|
+| Cash | Fixed blinds and a starting stack of 100 big blinds. You can rebuy when you run out of chips, and new opponents replace the eliminated ones. |
+| Tournament | Everyone starts with the same chips and the blinds go up every N hands on a preset structure. The last player standing wins, and you see your finishing place. |
 
 ### History and statistics
 
-The history keeps the last 500 hands as compact event lists, in a ring buffer. You can see each hand as a summary or replay it step by step.
+The history is a ring buffer with the last 500 hands as compact event lists. You can see each hand as a summary or replay it step by step.
 
-The statistics are computed from the history. They include hands played, VPIP, PFR, aggression factor, share of hands that reach showdown, winnings in big blinds per 100 hands and accuracy according to the coach.
+The statistics come from the history.
+
+- Hands played.
+- VPIP, PFR and aggression factor.
+- Share of hands that reach showdown.
+- Winnings in big blinds per 100 hands.
+- Accuracy according to the coach.
 
 ### Saving
 
-`platform/storage.lua` uses KOReader's `LuaSettings` and writes to `koreader/settings/poker/`, with one file for the settings, one for the current session and one for the history. The session is saved after each action, because the Kindle goes to sleep without warning. The saved state includes the seed and the position of the generator, so when you come back the hand continues exactly as before. Each file has a version number so formats can be migrated.
+`platform/storage.lua` uses KOReader's `LuaSettings` and writes to `koreader/settings/poker/`, with separate files for the settings, the current session and the history. The session is saved after each action because the Kindle goes to sleep without warning. The save includes the seed and the position of the generator, so the hand continues exactly as before. Each file has a version number so formats can be migrated.
 
 ## Career, characters and academy
 
 ### Career
 
-The career is the main mode. You start with a bankroll of USD 200 and choose which table to sit at. There are 14 cash tables and 6 tournaments, from a chess club with blinds of USD 0.10/0.25 to private rooms worth thousands of dollars. Each venue has a minimum and maximum buy-in, and casinos take a rake as in real life.
+The career is the main mode. You start with a bankroll of USD 200 and choose a table. There are 14 cash tables and 6 tournaments, from a chess club with blinds of USD 0.10/0.25 to private rooms worth thousands of dollars. Each venue has a minimum and maximum buy-in, and casinos take a rake as in real life.
 
-The bankroll is always saved. When you leave a table, your chips go back to the bankroll. If the bankroll does not cover the cheapest buy-in, the career ends, unless someone offers to back you. You see a summary with your peak bankroll, the hands played, the biggest pot and the opponents that busted you, and you start a new career. Finished careers go to a hall of fame.
+**Bankroll.** It is always saved, and your chips go back to it when you leave a table. All money is stored in whole cents and one chip is one cent, so the engine never handles fractions.
 
-The career has six categories in order, Recreational, Local regular, Professional, International, High stakes and Elite. Your category comes from your peak bankroll, and the home screen says what bankroll the next one needs. A venue opens with bankroll, and the higher ones also ask for reputation. Private games open only with an invitation from a regular who plays there and has played at least 150 hands with you.
+**Stages.** The six career stages are Recreational, Local regular, Professional, International, High stakes and Elite. Your peak bankroll sets your stage and the home screen shows the bankroll the next one needs.
 
-Reputation is counted in whole points. You earn them when you cash in a tournament (2 per category), reach its final table (4) or win it (10), when you finish a cash session ahead and when you win pots of 50 big blinds or more. Winning a tournament gives a trophy.
+**Access.** A venue opens with bankroll, and the higher ones also ask for reputation. A private game opens only when one of its regulars with at least 150 hands against you invites you.
 
-Each table session moves the calendar one day, and the home screen has "Rest a day". Each tournament runs on only one day of the week, so a closed tournament says when it opens.
+**Reputation.** You earn whole points in these ways, and winning a tournament also gives a trophy. In the table, `stage` is the number of the venue's stage, from 1 for Recreational to 6 for Elite.
 
-In a tournament you play at a table of six with the real engine. The rest of the field is a cheap statistical model. On each hand, each other table loses at most one player, with a chance that grows with the size of the blinds relative to the average stack. While players are still waiting, free seats are filled with tournament characters that have a stack close to the average, and the last six form the final table. The blinds go up every six hands until the final table has about 15 big blinds per player. The tournament pays floor(15% of the field) places with a descending curve that adds up to the exact prize pool, and the last paid place wins more than the entry. Leaving in the middle of a tournament loses the entry and asks for confirmation.
+| Achievement | Points |
+|---|---|
+| Win a tournament | 10 × `stage` |
+| Reach a tournament's final table | 4 × `stage` |
+| Get paid in a tournament | 2 × `stage` |
+| Finish a cash session of 10 hands or more ahead | 1 × `stage` |
+| Win 50 big blinds or more in one pot | 1 |
 
-When your bankroll is below the cheapest buy-in and your reputation is high enough, an acquaintance with more than 30 hands with you can pay a tournament entry in exchange for half of the prize. You accept or decline. Declining, or finishing without a prize, ends the career, and there is no other offer for 14 days.
+**Calendar.** Each table session moves the calendar one day, and the home screen has "Rest a day". Each tournament runs on one day of the week, and a closed tournament says when it opens.
 
-All money is stored in whole cents, and one chip equals one cent, so the engine never handles fractions.
+**Tournaments.** You play at a table of six with the real engine, and a cheap statistical model runs the rest of the field.
+
+- On each hand, every other table loses at most one player. The chance grows with the blinds relative to the average stack.
+- While players are waiting, tournament characters with a near-average stack fill the free seats. The last six form the final table.
+- The blinds go up every six hands until the final table has about 15 big blinds per player.
+- It pays floor(15% of the field) places on a descending curve that adds up to the exact prize pool. The last paid place wins more than the entry.
+- Leaving in the middle loses the entry, so the game asks you to confirm.
+
+**Career end.** The career ends when the bankroll does not cover the cheapest buy-in and nobody offers to back you. A summary shows your peak bankroll, hands played, biggest pot and the opponents that busted you. Then you start a new career and the finished one goes to a hall of fame.
+
+**Staking.** If you go broke with enough reputation, an acquaintance with more than 30 hands against you can offer to back you. They pay a tournament entry for half of the prize. You accept or decline. Declining or finishing without a prize ends the career. There is no other offer for 14 days.
 
 ### Characters
 
-There are 100 characters, each with a name, a nickname, an age, a place of origin, a two-line biography and a way of playing. That way of playing is a base profile with its own adjustments, so two aggressive characters do not play the same. Each character visits certain venues according to their bankroll, and you run into them there. The first time you sit with one, they are unlocked in the Players screen, with your record against them.
+Each of the 100 characters has a name, a nickname, an age, a place of origin, a two-line biography and a way of playing. The way of playing is a base profile with its own adjustments, so two aggressive characters play differently. Each character visits the venues that fit their bankroll. The first time you sit with one, the Players screen unlocks them and shows your record against them.
 
 ### Academy
 
-It teaches someone who has never played, starting from zero. Each exercise draws the whole situation, with the cards and the table, and you answer by tapping an option, some cards or a seat. When you answer, the right cards are marked and the mistake is explained. You can try again or see the solution, and the exercise counts only once, on the first attempt.
+The academy teaches someone who has never played. Each exercise draws the cards and the table, and you answer by tapping an option, some cards or a seat. The screen then marks the right cards and explains the mistake. You can try again or see the solution, and only the first attempt counts.
 
-The exercises are generated on the Mac and stored in `poker/academy/data/`. Three skills are generated on the Kindle with the coach drills (pot odds, preflop opening and equity). Each skill has a rating that goes up or down with the level of the exercise and picks the level of the next one. A missed exercise from the stored set comes back the next day, and each time you solve it, it takes longer to come back (3 and 7 days) until it leaves the queue. The modules are lessons in order, and when you have read all of them a 10-exercise exam opens that you pass with 80%.
+The exercises are generated on the Mac and stored in `poker/academy/data/`, except for pot odds, preflop opening and equity. The Kindle generates those three with the coach drills. Each skill has a rating that moves with the level of the exercise and picks the level of the next one. A missed stored exercise comes back the next day, then after 3 and 7 days each time you solve it, and then leaves the queue. Each module is a series of lessons. After you read them all, a 10-exercise exam opens and you pass it with 80%.
 
-The details of the data format are in `docs/specs/2026-12-10-academy-design.md`.
+The [academy design](specs/2026-12-10-academy-design.md) has the data format.
 
 ## Interface
 
 ### Table screen
 
-The table uses the Kindle in portrait, with up to 6 seats.
+The table is in portrait with up to 6 seats.
 
-```
+```text
 ┌──────────────────────────────┐
 │ Hand 24 · Blinds 10/20  ⏸ ☰ │
 ├──────────────────────────────┤
@@ -245,13 +300,13 @@ The table uses the Kindle in portrait, with up to 6 seats.
 └──────────────────────────────┘
 ```
 
-The cards are drawn large, with the rank and the suit symbol. To tell suits apart without color, hearts and diamonds use an outlined symbol, and spades and clubs a filled one. "Raise" opens a bar with quick sizes (1/2 pot, 2/3 pot, pot, all-in) and a fine adjustment.
+Cards are drawn large, with the rank and the suit symbol. To tell suits apart without color, hearts and diamonds are outlined and spades and clubs are filled. "Raise" opens a bar with a fine adjustment and the quick sizes 1/2 pot, 2/3 pot, pot and all-in.
 
 ### Screen refresh
 
-- A player action and the opponent actions that follow it are drawn in a single fast partial refresh.
-- At the end of each hand there is a full refresh, which clears the ghosts of earlier images.
-- The opponents "think" with a pause of 300 to 600 ms, which computes nothing and only sets the pace. You can turn it off.
+- Your action and the opponent actions after it are drawn in one fast partial refresh.
+- A full refresh at the end of each hand clears the ghosts of earlier images.
+- The opponents "think" for 300 to 600 ms. The pause computes nothing, only sets the pace and can be turned off.
 
 ### Screens
 
@@ -259,54 +314,57 @@ The main screens are home, the table, the hand review, the history, the statisti
 
 ### Language
 
-The interface is in neutral Spanish and in English. The `language` preference is `auto`, `es` or `en`, and `auto` follows the KOReader language. A player who already had hands before the preference existed stays in Spanish. Changing the language in Settings reopens the home screen, and no screen mixes the two. Numbers are formatted in `i18n/locale.lua`, with a period for thousands in Spanish and a comma in English. The coach and its drills do not format numbers. They return them as tagged values, for example `{ chips = 1250 }` or `{ pct = 0.62 }`, and `i18n` formats them when it builds the text. Poker terms keep their usual form when players use it, such as "flop", "river" or "all-in".
+The interface is in neutral Spanish and in English.
+
+- The `language` preference is `auto`, `es` or `en`, and `auto` follows the KOReader language.
+- A player who already had hands before the preference existed stays in Spanish.
+- Changing the language in Settings reopens the home screen. No screen mixes the two languages.
+- `i18n/locale.lua` formats numbers, with a period for thousands in Spanish and a comma in English.
+- The coach and its drills return tagged values such as `{ chips = 1250 }` or `{ pct = 0.62 }`, and `i18n` formats them when it builds the text.
+- Poker terms such as "flop", "river" or "all-in" stay as players say them.
 
 ### User experience
 
-The interface has to look designed for this Kindle, never mass-produced. You can check each rule in this list by looking at the screen.
+The interface has to look designed for this Kindle, never mass-produced. You can check each rule by looking at the screen.
 
-- **You play a hand with your thumb.** Every action button is at least 9 mm tall, about 60 pixels on this Kindle. The main action buttons are at the bottom, where the thumb reaches.
-- **The hierarchy reads at a glance.** The biggest things are your hand and the button for the action you face. Then come the pot and the community cards. The opponents are smaller. The table uses no more than three font sizes.
-- **White space does the work.** There are no boxes around everything, no shadows, no gradients and no decorative icons. Lines appear only to separate areas that the eye could confuse.
-- **Each number has a single form.** Chips are shown with a thousands separator, "1,240", and never as "1.2k". Percentages have no decimals, except in the coach review.
-- **The text is short and concrete.** A button says what it does with the figure, such as "Call 60". The coach messages spell out the math of the hand, for example "You need to win 22% to call and you win 68%". No text says "Excellent play!" or uses exclamation marks.
-- **What just happened is always in view.** The last action of each opponent stays written next to their seat until the next street, so nobody misses a raise because the screen changed.
-- **Nothing is lost to one tap.** Folding when you can check for free asks for confirmation, and so does going all-in. No other action asks for it.
-- **The secondary screens are calm.** The history and the statistics use plain KOReader lists with readable text, without charts that e-ink shows badly. The only exception is a line of cumulative winnings in the statistics.
-- **It is tested on the device.** The goal is to review each screen on a real Kindle before it counts as done. The academy screens have only been checked in SVG previews and specs so far.
+- **You play a hand with your thumb.** Every action button is at least 9 mm tall, about 60 pixels on this Kindle. The main buttons are at the bottom, where the thumb reaches.
+- **The hierarchy reads at a glance.** Your hand and the button for the action you face are the biggest. Then come the pot and the community cards, and the opponents are smaller. The table uses at most three font sizes.
+- **White space does the work.** There are no boxes around everything, shadows, gradients or decorative icons. Lines only separate areas that the eye could confuse.
+- **Each number has a single form.** Chips read "1,240" with a thousands separator and never "1.2k". Only the coach review shows percentages with decimals.
+- **The text is short and concrete.** A button says what it does with the figure, such as "Call 60". Coach messages spell out the math, for example "You need to win 22% to call and you win 68%". No text says "Excellent play!" or uses exclamation marks.
+- **What just happened stays in view.** Each opponent's last action stays next to their seat until the next street, so nobody misses a raise.
+- **Nothing is lost to one tap.** Only going all-in and folding when you can check for free ask for confirmation.
+- **The secondary screens are calm.** History and statistics are plain KOReader lists without charts, because e-ink shows them badly. The only exception is a line of cumulative winnings in the statistics.
+- **It is tested on the device.** Each screen should be reviewed on a real Kindle before it counts as done. The academy screens have only been checked in SVG previews and specs so far.
 
 ## Quality
 
-- The tests cover what can break silently and nothing else. That is the evaluator against the full enumeration, the engine with property tests, the side pots, the career and saving. There are no coverage targets and no tests that repeat the implementation.
+- Tests cover only what can break silently. That means the evaluator against the full enumeration, the engine, the side pots, the career and saving. There are no coverage targets and no tests that repeat the implementation.
 - `make check` runs luacheck, the architecture test and busted.
-- There are property tests on the engine, with thousands of random hands. The total chips are conserved, every applied action is legal, every hand ends, and the pot paid out equals the pot bet.
-- `tools/simulate.lua` plays 100,000 hands of bots against bots without an interface. It serves to find bugs and to calibrate the profiles, because each profile has to show a VPIP and a PFR inside its target range.
-- The code style follows the user's rules, adapted to Lua. Functions of 20 lines or less, named constants, early returns, modules that export a local table and no globals. Comments only explain why something is the way it is.
+- Property tests run thousands of random hands through the engine. Chips are conserved, every applied action is legal, every hand ends and the pot paid out equals the pot bet.
+- `tools/simulate.lua` plays 100,000 hands between bots without an interface. It finds bugs and calibrates the profiles, because each profile has to show a VPIP and a PFR inside its target range.
+- The code follows the user's style rules, adapted to Lua. Functions have 20 lines or fewer, constants are named, returns are early and modules export a local table with no globals. Comments only explain why.
 - `make deploy` copies `poker.koplugin/` to the Kindle over KOReader's SSH, with the same key that `kindle-tools` uses, and restarts KOReader.
 
 ## Build order
 
-Before the foundation there is a short trial on the real Kindle, which is thrown away afterwards. It measures the speed of the evaluator with KOReader's LuaJIT, draws a static table, tries a fast refresh and a full one, checks the suit symbols and the button size, and confirms that ZenOS shows a single entry. The performance targets in this document are adjusted with those measurements.
+1. **Trial.** A short throwaway test on the real Kindle measures the evaluator speed with KOReader's LuaJIT. It also draws a static table and tries a fast and a full refresh. It checks the suit symbols and the button size, and it confirms that ZenOS shows a single entry. The performance targets here are adjusted with those measurements.
+2. **Foundation.** `cards`, `rng`, the shape of the state and the list of events.
+3. **Five parallel tracks**, each with its own tests.
+    1. Evaluator and equity.
+    2. Engine, pots, session and modes.
+    3. Opponents, using test data until the engine is ready.
+    4. Coach, history and statistics.
+    5. Interface, drawing sample states until it connects to the engine.
 
-
-The signatures, data shapes and guarantees of each module are in `docs/contracts.md`. A different subagent builds each track, in its own worktree. It builds against those contracts and never against the code of another track.
-
-First comes a short shared foundation, with `cards`, `rng`, the shape of the state and the list of events. Then five tracks move in parallel, each with its own tests.
-
-1. Evaluator and equity.
-2. Engine, pots, session and modes.
-3. Opponents, which work against the engine with test data until the engine is ready.
-4. Coach, history and statistics.
-5. Interface, which draws the table with sample states until it connects to the engine.
-
-Each track is merged as soon as it passes its tests and the bot-versus-bot simulator, without waiting for the others. At the end the profiles are calibrated with the simulator and the plugin is tested on the Kindle.
+A different subagent builds each track in its own worktree, against the [module contracts](contracts.md) and never against another track's code. Each track merges as soon as it passes its tests and the bot-versus-bot simulator. At the end the simulator calibrates the profiles and the plugin is tested on the Kindle.
 
 ## Builder decisions
 
-The design leaves these decisions to whoever builds it, as long as they respect the performance targets and the layer rules.
+The builder decides these, within the performance targets and the layer rules.
 
 - The exact algorithm of the evaluator.
-- The numbers of each profile, which are calibrated with the simulator.
+- The numbers of each profile, calibrated with the simulator.
 - The blind structure of the tournament.
 - The typography and exact measurements of the table.
 - The names of the opponents.

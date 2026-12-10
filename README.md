@@ -1,10 +1,8 @@
 # Kindle Poker
 
-A single-player Texas Hold'em career simulator built for the Kindle.
+A single-player Texas Hold'em career game for the Kindle. It runs offline on a grayscale e-ink screen, and you play at your own pace.
 
-Start with $200 at a chess club table. Build your bankroll, learn to read opponents, earn invitations to exclusive tournaments, and work your way through 20 poker rooms against 100 different players.
-
-Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
+You start with $200 at a chess club table. From there you work your way through 20 poker rooms against 100 different players.
 
 ![Kindle Poker](docs/cover.png)
 
@@ -37,32 +35,32 @@ Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
 ## The game
 
-### Build a poker career
+### Career
 
-Progress through six career stages, from small cash games to competitive tournaments. Manage your bankroll, build your reputation, receive invitations, and consider staking offers.
+You move through six career stages, from small cash games to tournaments. Along the way you manage your bankroll, build a reputation and get invitations and staking offers.
 
-Your bankroll determines where you can play. If you can no longer afford the cheapest table, your career is over.
+Your bankroll decides where you can play. Your career ends when you can no longer afford the cheapest table.
 
-### Learn to read the table
+### Opponents
 
-Play against 100 fictional opponents, each with a name, portrait, biography, and playing tendencies derived from 10 distinct AI archetypes.
+Each of the 100 fictional opponents has a name, a portrait, a biography and playing tendencies based on one of 10 AI archetypes. Their styles are hidden on purpose, so you have to spot their patterns and weaknesses and adjust.
 
-Playing styles are deliberately hidden. Recognizing patterns, identifying weaknesses, and adjusting your decisions are part of the game.
+### Coach
 
-### Become a better player
+An optional coach explains the math behind your decisions without playing the hand for you.
 
-An optional poker coach helps you understand the mathematics behind your decisions without playing the hand for you.
+| Tool | What it tells you |
+| --- | --- |
+| Equity | Your chances of winning the hand |
+| Pot odds | The price of calling a bet |
+| Expected value | Whether a decision is likely to make money |
+| Hand review | How good your decisions were, after the hand ends |
 
-- **Equity:** estimate your chances of winning the hand.
-- **Pot odds:** understand the price of calling a bet.
-- **Expected value:** evaluate the potential profitability of a decision.
-- **Hand review:** revisit your decisions after the outcome is known.
-
-Every hand is recorded and can be replayed street by street. Filter your history by wins, significant losses, questionable decisions, or bookmarked hands.
+Every hand is recorded and you can replay it street by street. You can filter your history by wins, big losses, questionable decisions or bookmarked hands.
 
 ## Poker Academy
 
-Open the Poker Academy tab to learn Texas Hold’em from scratch on your Kindle. Short lessons show real cards and a table, with questions along the way. Tap a button, the cards that make your hand, or a seat to answer. The game marks the right answer and explains why. It all works offline.
+The Poker Academy tab teaches Texas Hold'em from zero, offline. Short lessons show real cards and a table and ask questions along the way. You answer by tapping a button, the cards that make your hand or a seat, and the game explains the right answer.
 
 <table>
   <tr>
@@ -84,53 +82,34 @@ Open the Poker Academy tab to learn Texas Hold’em from scratch on your Kindle.
 | 02 Preflop | 10 | Position and starting hands |
 | 03 Probability | 8 | Outs, pot odds and expected value |
 
-Score 80% on a module exam to open the next module. Your rating in each skill sets the difficulty of the next puzzle. Missed puzzles return after 1 day, then 3, then 7.
+You need 80% on a module exam to open the next module. Your rating in each skill sets the difficulty of the next puzzle, and a missed puzzle returns after 1, 3 and 7 days.
 
 The [academy design](docs/specs/2026-12-10-academy-design.md) describes the data format and the course plan.
 
-## Designed for e-ink
+## E-ink design
 
-Kindle Poker is built specifically for the limitations of an e-ink device rather than adapted from a conventional desktop or mobile game.
-
-- Grayscale interface optimized for a 600 × 800 display.
-- Partial screen updates to minimize unnecessary refreshes.
-- Stable table layout across betting rounds.
-- Entirely local game logic and opponent AI.
-- Automatic saving after every player action.
-
-Close KOReader halfway through a hand and resume exactly where you left off.
+- Grayscale interface made for a 600 × 800 display.
+- Partial screen updates, so the screen refreshes only when it has to.
+- A table layout that stays put across betting rounds.
+- Game logic and opponent AI that run entirely on the device.
+- Automatic saving after every player action, so you can close KOReader mid-hand and resume where you left off.
 
 ## Installation
 
-### Requirements
+You need a jailbroken Kindle with KOReader. The game is developed for the Kindle Basic with a 600 × 800 display.
 
-- A jailbroken Kindle with KOReader installed.
-- `poker.koplugin.zip` from the [latest release](https://github.com/brian-rey-development/kindle-poker/releases/latest), unzipped, or the `poker.koplugin` directory from this repository.
+1. Download and unzip `poker.koplugin.zip` from the [latest release](https://github.com/brian-rey-development/kindle-poker/releases/latest), or take the `poker.koplugin` directory from this repository.
+2. Copy `poker.koplugin` into `koreader/plugins/`.
+3. Restart KOReader.
+4. Open **Poker** from the tools menu or your launcher.
 
-Developed for the Kindle Basic with a 600 × 800 display.
-
-### Setup
-
-1. Copy `poker.koplugin` into `koreader/plugins/`.
-2. Restart KOReader.
-3. Open **Poker** from the tools menu or your launcher.
-
-Save files are stored in `koreader/settings/poker/`.
-
-The game is in English and Spanish. It follows the KOReader language, and **Settings → Language** switches it at any time away from the table.
+Save files live in `koreader/settings/poker/`. The game follows the KOReader language, English or Spanish, and you can switch it in **Settings → Language** when you are away from the table.
 
 ## Development
 
-Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent of KOReader, allowing simulations, automated tests, and performance benchmarks to run without a Kindle.
+The game is written in Lua and runs on LuaJIT. The poker engine does not depend on KOReader, so tests, simulations and benchmarks run without a Kindle.
 
-### Requirements
-
-- LuaJIT
-- LuaRocks
-- Busted
-- Luacheck
-
-### Commands
+You need LuaJIT, LuaRocks, Busted and Luacheck.
 
 | Command | Description |
 | --- | --- |
@@ -143,38 +122,37 @@ Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent 
 | `make deploy-usb` | Deploy to a Kindle mounted at `/Volumes/Kindle` |
 | `KINDLE_HOST=<ip> make deploy` | Deploy over KOReader's SSH server |
 
-## Architecture
-
-The game separates poker rules, opponent behavior, career progression, persistence, and presentation.
-
-| Module | Responsibility |
-| --- | --- |
-| `core/` | Cards, hand evaluation, equity, and immutable betting engine |
-| `ai/` | Opponent archetypes, hand ranges, and decision-making |
-| `coach/` | Expected value, equity, and decision analysis |
-| `academy/` | Lessons, exercises, grading, ratings, and review dates |
-| `career/` | Progression, venues, reputation, staking, and payouts |
-| `play/` | Table orchestration and persistence |
-| `ui/` | Screen models, layout, and KOReader rendering |
-| `i18n/` | English and Spanish text, number formats per language |
-
-Architecture tests enforce module boundaries through `spec/architecture_spec.lua`, keeping the poker engine independent of the interface.
-
-Beyond example tests, `spec/properties/` checks invariants over hundreds of seeded random cases: chips are never created or lost, the evaluator always picks the best five cards, and a save loads back exactly. A failure prints its seed, and `PROP_SEED=<n> busted <spec file>` replays it. `spec/i18n/` renders every screen in a marker language and fails if any text skips translation.
-
-### Simulation and testing
-
-The command-line simulator allows opponents to play thousands of hands against each other without rendering the interface.
+The simulator plays thousands of hands between bots without drawing the interface, so you can study and balance their behavior outside the career mode.
 
 ```sh
 make simulate HANDS=10000
 ```
 
-This provides a way to observe bot behavior, compare playing styles, and investigate balance independently of the career mode.
+## Architecture
 
-## Extending the game
+| Module | Responsibility |
+| --- | --- |
+| `core/` | Cards, hand evaluation, equity and the immutable betting engine |
+| `ai/` | Opponent archetypes, hand ranges and decisions |
+| `coach/` | Expected value, equity and decision analysis |
+| `academy/` | Lessons, exercises, grading, ratings and review dates |
+| `career/` | Progression, venues, reputation, staking and payouts |
+| `play/` | Table orchestration and saving |
+| `ui/` | Screen models, layout and KOReader rendering |
+| `i18n/` | English and Spanish text and number formats |
 
-Game content is separated from its underlying mechanics.
+`spec/architecture_spec.lua` enforces the module boundaries and keeps the poker engine independent of the interface. See the [design](docs/design.md) for the reasons and the [module contracts](docs/contracts.md) for signatures and data shapes.
+
+## Tests
+
+`make check` runs all the tests, and two groups of them go beyond fixed examples.
+
+- `spec/properties/` checks rules over hundreds of seeded random cases. Chips are never created or lost, the evaluator always picks the best five cards and a save loads back exactly. A failure prints its seed, and `PROP_SEED=<n> busted <spec file>` replays it.
+- `spec/i18n/` renders every screen in a marker language and fails if any text skips translation.
+
+## Game content
+
+Content lives apart from the game mechanics and has its own validation tests, so run `make check` after you change it.
 
 | Content | Location |
 | --- | --- |
@@ -184,12 +162,6 @@ Game content is separated from its underlying mechanics.
 | Academy lessons and exercises | `tools/academy/`, which writes `poker/academy/data/` |
 | Opponent and venue text | `characters_es.lua`, `characters_en.lua`, `venues_es.lua`, `venues_en.lua`, next to their data |
 
-Content definitions have corresponding validation tests. Run `make check` after making changes.
-
 ## License
 
 [AGPL-3.0](LICENSE), the same license as KOReader.
-
----
-
-Built for the quiet pleasure of playing poker on a Kindle.

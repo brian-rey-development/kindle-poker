@@ -1,17 +1,16 @@
 # Module contracts
 
-Each work lane builds against these contracts and never against the code of another lane. If a lane needs to change a contract, agree on the change in this file first and then write the code. The types in this file use LuaLS notation (`---@class`, `---@param`).
+Each work lane builds against these contracts and never against the code of another lane. To change a contract, agree on the change in this file first and then write the code. Types use LuaLS notation (`---@class`, `---@param`).
 
 ## Conventions
 
-- Every module lives in `poker.koplugin/poker/` and loads with the prefix, for example `require("poker/core/cards")`. KOReader adds the plugin folder to `package.path`, and the prefix prevents clashes with KOReader modules. On the Mac, `.busted` adds `poker.koplugin/?.lua`.
-- `Rng` also accepts colon calls, `r:next_int(n)`.
+- Every module lives in `poker.koplugin/poker/` and loads with the prefix, for example `require("poker/core/cards")`. KOReader adds the plugin folder to `package.path` and the prefix prevents clashes with its modules. On the Mac, `.busted` adds `poker.koplugin/?.lua`.
 - A module returns a local table and defines no globals.
 - Functions that can fail because of user data return `nil, err`, where `err` is a table `{ code = "...", detail = ... }`. Programming errors use `error()`.
-- Chip amounts are integers. There are never fractions of a chip.
-- Seats are numbered from 1 to 6. The human player always takes seat 1.
+- Chip amounts are integers, so there are never fractions of a chip.
+- Seats are numbered from 1 to 6, and the human player always takes seat 1.
 - The streets are `"preflop"`, `"flop"`, `"turn"`, `"river"` and `"showdown"`.
-- Nobody modifies the tables that the core returns. The tests check this with `spec/support/freeze.lua`.
+- Nobody modifies the tables that the core returns, and the tests check this with `spec/support/freeze.lua`.
 
 ## core/cards.lua
 
@@ -40,7 +39,7 @@ rng.snapshot(r)              --> RngState             serializable table
 rng.restore(snapshot)        --> Rng
 ```
 
-The generator is xoshiro128** on top of the `bit` library. The same seed produces the same sequence on the Mac and on the Kindle.
+The generator is xoshiro128** on top of the `bit` library, and one seed produces the same sequence on the Mac and on the Kindle. `Rng` also accepts colon calls such as `r:next_int(n)`.
 
 ## core/evaluator.lua
 
@@ -82,7 +81,7 @@ equity.estimate({
 }) --> EquityResult
 ```
 
-In production, `platform/clock.lua` provides the injected `Clock`. `core/clock.lua` provides the fake clocks for the tests, the tools and the equity drill. `clock.stepping(step_ms?)` advances on every read and `clock.frozen(at_ms?)` does not move. The core never reads the time on its own.
+The core never reads the time on its own, so the `Clock` is injected. Production uses `platform/clock.lua`. Tests, tools and the equity drill use the fake clocks of `core/clock.lua`, where `clock.stepping(step_ms?)` advances on every read and `clock.frozen(at_ms?)` does not move.
 
 ## core/engine
 
@@ -142,7 +141,7 @@ pots.build(players)          --> Pot[]          { amount, eligible = integer[] }
 ---@field all_in integer?           -- total when going all in, present if the player can raise or their chips do not exceed the current bet
 ```
 
-An all-in for less than a full minimum raise does not reopen the betting for players who already acted, as the standard TDA rule says. If `all_in` equals `bet.max` or `raise.max`, both forms are valid and produce the same state.
+As in the standard TDA rule, an all-in below a full minimum raise does not reopen the betting for players who already acted. If `all_in` equals `bet.max` or `raise.max`, both forms are valid and produce the same state.
 
 `Event` is a table with `type` and its data. These are the types.
 
@@ -159,7 +158,12 @@ An all-in for less than a full minimum raise does not reopen the betting for pla
 | `pot_awarded` | `pot_index`, `amount`, `winners`, `shares` |
 | `hand_ended` | `stacks` |
 
-Property tests check the engine guarantees. The total number of chips never changes. `reducer.apply` rejects every action that is not in `actions.legal`. Every hand ends after a finite number of actions. The sum of `pot_awarded` and `rake_taken` equals the sum of all bets, not counting what `uncalled_returned` gave back.
+Property tests check these engine guarantees.
+
+- The total number of chips never changes.
+- `reducer.apply` rejects every action that is not in `actions.legal`.
+- Every hand ends after a finite number of actions.
+- The sum of `pot_awarded` and `rake_taken` equals the sum of all bets, minus what `uncalled_returned` gave back.
 
 ## core/engine/session.lua and modes/
 
@@ -194,9 +198,9 @@ modes.cash.config(opts)      --> ModeConfig | nil, err   requires seats, small_b
 modes.tournament.config(opts) --> ModeConfig | nil, err  requires seats, starting_stack and levels
 ```
 
-In a tournament with a field, `opts.elsewhere` counts the players still at other tables. Placements include that number, and the last player at the table does not win while `elsewhere` is greater than zero. The engine opens the seat of each eliminated opponent and `play/field_table.lua` fills it from the field.
+In a tournament with a field, `opts.elsewhere` counts the players still at other tables. Placements include them, and the last player at the table does not win while `elsewhere` is above zero. `play/field_table.lua` fills each open seat from the field.
 
-Seats keep their number for the whole session. The seat of an eliminated human stays with status `"out"`. The seat of an eliminated opponent becomes `"open"`, `finish_hand` emits `seat_opened` and the code that runs the table seats a new character with `session.seat`. The engine does not know the character library. At a table with fewer than 6 seats, seats go from 1 to `seats`.
+Seats keep their number for the whole session, and a table with fewer than 6 seats numbers them from 1 to `seats`. An eliminated human's seat stays with status `"out"`. An eliminated opponent's seat becomes `"open"` and `finish_hand` emits `seat_opened`. The code that runs the table then seats a new character with `session.seat`, because the engine does not know the character library.
 
 These are the session events that `finish_hand` and `seat` return.
 
@@ -210,11 +214,22 @@ These are the session events that `finish_hand` and `seat` return.
 
 ### Seat moods
 
-`finish_hand` updates `s.moods`, an `seat -> heat` table that maps each seat to a heat from 0 to 1 and lives in the snapshot. Heat jumps to 1 when a seat loses 30 big blinds or more in one hand. It jumps to 0.75 when a seat loses at showdown with a straight or better and that cost 10 big blinds or more. It drops by 0.0625 for each hand the seat plays, and it is cleared when the seat is freed. A snapshot without `moods` is invalid. The driver passes the heat of each bot to `profiles.tilted`, which scales it by the `tilt` of the profile, so `decide` does not change.
+`finish_hand` updates `s.moods`, a table that maps each seat to a heat from 0 to 1. It lives in the snapshot, and a snapshot without `moods` is invalid.
+
+| Event | Heat |
+|---|---|
+| The seat loses 30 big blinds or more in one hand | Jumps to 1 |
+| The seat loses 10 big blinds or more at showdown with a straight or better | Jumps to 0.75 |
+| The seat plays a hand | Drops by 0.0625 |
+| The seat is freed | Cleared |
+
+The driver passes the heat of each bot to `profiles.tilted` and that function scales it by the profile's `tilt`, so `decide` does not change.
 
 ### Generators
 
-The session has two independent generators, derived from the seed with `rng.derive(seed, label)`. `"deal"` shuffles the cards and `"bots"` feeds the opponents. The snapshot stores both. The coach does not use a session generator. `play/table_report.lua` derives one for the advice and `play/hand_review.lua` derives another for the review, both from the table seed and the hand. So turning the coach on does not change the cards that come out.
+The session derives two independent generators from the seed with `rng.derive(seed, label)`, and the snapshot stores both. `"deal"` shuffles the cards and `"bots"` feeds the opponents.
+
+The coach derives its own generators from the table seed and the hand, so turning it on does not change the cards. `play/table_report.lua` derives one for the advice and `play/hand_review.lua` another for the review.
 
 ## play/driver.lua
 
@@ -226,7 +241,7 @@ driver.advance(session, deps)  --> Session, Event[]   plays the bots until the h
                                                      deps = { clock, budget_ms? }, the clock is required and budget_ms defaults to ai/budget.THINK_MS
 ```
 
-The opponents lane builds it. The UI does not call the driver or advance the engine, because it uses the methods of `Run` through `ui/live_source.lua`.
+The opponents lane builds it. The UI never calls the driver or advances the engine, and it uses the methods of `Run` through `ui/live_source.lua`.
 
 ## ai/
 
@@ -244,8 +259,6 @@ The opponents lane builds it. The UI does not call the driver or advance the eng
 ---@field seats { seat, stack, committed, status, position, profile_id? }[]
 ---@field active_opponents integer
 ---@field history Event[]          -- events of the hand, filtered for this seat
-
-`position` is `"sb"`, `"bb"`, `"utg"`, `"mp"`, `"co"` or `"btn"`, based on the number of players. The `profile_id` of each opponent appears only when `roster` is passed, as the driver does for the bots.
 
 ---@class Decision
 ---@field action Action
@@ -278,9 +291,17 @@ profiles.tilted(profile, heat)  --> Profile         the profile with the heat ap
 decide.decide(view, profile, difficulty, rng, clock) --> Decision
 ```
 
-`ranges.estimate` is the only range estimator. The bots and the coach use it, so the advice never compares your hand against a random hand after the opponent has shown strength. A bot on hard uses it against all its opponents. A bot on normal uses it half of the time against a player who bet or raised on the street. On easy, only a profile with `reads` greater than zero uses it, and that profile uses it against everyone.
+`position` is `"sb"`, `"bb"`, `"utg"`, `"mp"`, `"co"` or `"btn"`, based on the number of players. The `profile_id` of each opponent appears only when `roster` is passed, as the driver does for the bots.
 
-`difficulty` is `"easy"`, `"normal"` or `"hard"`. `decide` always returns a legal action and never takes more than 60 ms on the Kindle.
+`decide` always returns a legal action and never takes more than 60 ms on the Kindle.
+
+The bots and the coach share `ranges.estimate`, the only range estimator, so the advice never assumes a random hand after an opponent has shown strength. The `difficulty` of a bot sets when it uses it.
+
+| `difficulty` | Uses `ranges.estimate` |
+|---|---|
+| `"hard"` | Against all its opponents |
+| `"normal"` | Half of the time against a player who bet or raised on the street |
+| `"easy"` | Only if the profile has `reads` above zero, and then against everyone |
 
 ## coach/
 
@@ -298,7 +319,9 @@ analyze.advise(view, rng, clock, budget_ms) --> { equity, pot_odds, recommended:
 analyze.review(hand_record, seat, rng, clock, budget_ms) --> DecisionReview[]
 ```
 
-The coach estimates the fold probability of each opponent with `profiles.get(view.seats[i].profile_id)` when the view includes the profile, and uses 0.5 when it does not. The table and the review build the view without a roster, so `ranges.estimate` uses `profiles.for_seat(nil)`, the population average. With the coach on, the review runs once when the hand ends and its result is saved in the hand record. It has a budget of 100 ms per hand, split between the decisions with a minimum of 10 ms each.
+The coach estimates the fold probability of each opponent with `profiles.get(view.seats[i].profile_id)` when the view includes the profile, and uses 0.5 when it does not. The table and the review build the view without a roster, so `ranges.estimate` uses `profiles.for_seat(nil)`, the population average.
+
+With the coach on, the review runs once when the hand ends and is saved in the hand record. It has 100 ms per hand, split between the decisions with at least 10 ms each.
 
 ## stats/
 
@@ -319,7 +342,7 @@ metrics.compute(rows) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accura
 metrics.observed(rows, character_id) --> { hands, vpip, pfr, af, wtsd }
 ```
 
-`coach_accuracy` is computed from the saved reviews and never runs simulations again. `metrics.observed` counts only the hands where that character was dealt in, and uses only what the player could see. So the library screen never uses the hidden profile.
+`coach_accuracy` comes from the saved reviews and never runs simulations again. `metrics.observed` counts only the hands that dealt in that character. It uses only what the player could see, so the library screen never uses the hidden profile.
 
 ## platform/
 
@@ -333,7 +356,7 @@ language.effective()         --> "es" | "en"       resolves the saved preference
 
 ## play/
 
-`play/` is pure Lua, with storage, clock and seed injected, so the specs exercise the same code that runs on the Kindle.
+`play/` is pure Lua and receives its storage, clock and seed from the caller, so the specs run the same code as the Kindle.
 
 ```lua
 game.new({ storage, clock, seed, budgets? }) --> Game
@@ -350,9 +373,21 @@ game:academy_progress() / game:save_academy(progress)
 run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_review) / run:advice()
 ```
 
-`play/game.lua` is the facade and splits the work between these modules. `play/settings.lua` saves preferences and drills, `play/hand_history.lua` the history and the bookmarks, `play/hall.lua` the hall of fame and `play/academy_record.lua` the academy progress. `play/store.lua` reads and writes the files and `play/documents.lua` validates them. `career/state.valid` validates the shape of the career. Methods that save return `true` or `nil, err`.
+`play/game.lua` is the facade and splits the work between these modules. Methods that save return `true` or `nil, err`.
 
-Files have `version = 1`, except `career` with `version = 2`. The game ignores an unknown version or a damaged file and continues with default values. A career that cannot be read is copied to `career_bad` and replaced with `career_synced`, the copy from the last save with fsync. The save that ends a hand makes that copy after the result is on the screen (`game:pay_copy()`), and always before a save without fsync replaces the file. If that copy does not work either, a new career starts.
+| Module | Job |
+|---|---|
+| `play/settings.lua` | Saves preferences and drills |
+| `play/hand_history.lua` | Saves the history and the bookmarks |
+| `play/hall.lua` | Saves the hall of fame |
+| `play/academy_record.lua` | Saves the academy progress |
+| `play/store.lua` | Reads and writes the files |
+| `play/documents.lua` | Validates the files |
+| `career/state.valid` | Validates the shape of the career |
+
+Files have `version = 1`, except `career` with `version = 2`. The game ignores an unknown version or a damaged file and continues with default values.
+
+A career that cannot be read is copied to `career_bad` and replaced with `career_synced`, the copy from the last save with fsync. If that copy fails too, a new career starts. The save that ends a hand makes the copy after the result is on the screen (`game:pay_copy()`). The copy always exists before a save without fsync replaces the file.
 
 | File | Contents |
 |---|---|
@@ -364,11 +399,11 @@ Files have `version = 1`, except `career` with `version = 2`. The game ignores a
 | `bookmarks` | ids of the bookmarked hands, up to 200 |
 | `academy` | rating per skill, position in each level, retry queue, causes of mistakes, lessons read and exams. It is read the first time the academy opens, and if it does not exist it is built from the drill progress |
 
-Money goes first. When a hand ends, the `settle_hand` function of `play/table_run.lua` saves the bankroll and the table together, and only then do the coach review and the history run. The live coach and the review read the hand with `view.for_seat` without a roster, so `ranges.estimate` uses `profiles.for_seat(nil)` and never the hidden profile of the opponent.
+Money goes first. When a hand ends, `settle_hand` in `play/table_run.lua` saves the bankroll and the table together, and only then do the coach review and the history run. The live coach and the review read the hand with `view.for_seat` without a roster, so `ranges.estimate` uses `profiles.for_seat(nil)` and never the hidden profile of the opponent.
 
 ## academy/
 
-Pure Lua that depends only on `core` and `coach`. The data format is in `docs/specs/2026-12-10-academy-design.md`.
+Pure Lua that depends only on `core` and `coach`. The data format is in the [academy design](specs/2026-12-10-academy-design.md).
 
 ```lua
 dataset.new(load?)                  --> Dataset   by default reads poker/academy/data/ and keeps only the level in use in memory
@@ -382,15 +417,19 @@ live.exercise(family, rng, t)       --> an exercise with the shape of the datase
 schema.exercise(e, family, level)   --> list of problems, empty if it is fine
 ```
 
-The specs run `schema` over all the data, so the plugin trusts what it reads.
-
-A data file that does not exist reads as empty. A broken one throws an error, so the retry queue does not mistake its exercises for deleted ones.
+The specs run `schema` over all the data, so the plugin trusts what it reads. A missing data file reads as empty. A broken one throws an error, so the retry queue does not mistake its exercises for deleted ones.
 
 ## ui/
 
-The UI consumes the contracts above and exposes nothing to other layers. `ui/app.lua` connects `play/game` to the KOReader screens through `ui/gateway.lua` (hub data), `ui/live_source.lua` (the table) and `ui/table_app.lua` (the table controller). Screens receive prepared data (`TableModel`) and never call the engine directly. Every KOReader callback that runs game logic goes through `ui/guard.lua`. An error shows a message and leaves the saved data as it was.
+The UI consumes the contracts above and exposes nothing to other layers. `ui/app.lua` connects `play/game` to the KOReader screens through these modules.
 
-Fairness. At the table, an opponent shows only their name. The library shows name, age, origin, bio, the player's record and "What you saw", which comes from `metrics.observed`. The gateway delivers the characters without `nickname`, `profile_id`, `difficulty` or `tweaks`, and `ui/live_source.lua` removes the `reason` from every event. `spec/ui/fairness_spec.lua` walks the table and library models looking for that data.
+| Module | Provides |
+|---|---|
+| `ui/gateway.lua` | Hub data |
+| `ui/live_source.lua` | The table |
+| `ui/table_app.lua` | The table controller |
+
+Screens receive prepared data (`TableModel`) and never call the engine. Every KOReader callback that runs game logic goes through `ui/guard.lua`, so an error shows a message and leaves the saved data as it was.
 
 ```lua
 ---@class TableModel               -- everything the table needs to draw itself
@@ -405,11 +444,20 @@ Fairness. At the table, an opponent shows only their name. The library shows nam
 presenter.table_model(session, state, settings, turn) --> TableModel   (ui/presenter.lua, pure Lua, with tests)
 ```
 
-`ui/presenter.lua` is pure Lua and has tests, so the logic of what is shown is tested even though the drawing is not.
+`ui/presenter.lua` is pure Lua, so tests cover what is shown even though they do not cover the drawing.
+
+### Fairness
+
+The player never sees an opponent's hidden data, and `spec/ui/fairness_spec.lua` searches the table and library models for it.
+
+- At the table, an opponent shows only their name.
+- The library shows name, age, origin, bio, the player's record and "What you saw" from `metrics.observed`.
+- The gateway delivers characters without `nickname`, `profile_id`, `difficulty` or `tweaks`.
+- `ui/live_source.lua` removes the `reason` from every event.
 
 ### Pacing and refresh
 
-The human action is drawn right away, in less than 300 ms. Then, if any opponents act, the screen waits a single pause of 300 to 600 ms for the whole group and draws all their actions in one refresh. `pending_events` carries that group. The pause can be turned off and does not count toward the 300 ms limit, because it is pacing and has nothing to do with compute time.
+The human action is drawn in less than 300 ms. If any opponents act next, the screen waits one pause of 300 to 600 ms. Then it draws all their actions, carried by `pending_events`, in one refresh. The pause can be turned off, and it does not count toward the 300 ms because it is pacing and computes nothing.
 
 ## Shared pieces and their owners
 

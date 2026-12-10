@@ -64,7 +64,7 @@ The design tracks mastery of each skill and the cause of each mistake. It also a
 
 These limits apply to the scope.
 
-- **Later extras.** Labs such as pot odds with + and − buttons, a glossary that opens when you tap a term, counterfactual exercises and a coach that stops a game.
+- **Later extras.** Counterfactual exercises, a coach that stops a game, a glossary that opens when you tap a term and labs such as pot odds with + and − buttons.
 - **Never.** Real money, casino mechanics, random prizes or points for hands won.
 - **Out of scope for now.** EPUB books, a simulator of thousands of hands, annotations and a solver.
 
@@ -146,7 +146,12 @@ The `table` field has these parts, and the number of cards on the `board` tells 
 | `stacks` | A different stack for some seats |
 | `actions` | The moves of the current street in order |
 
-The positions are `utg`, `mp`, `co`, `btn`, `sb` and `bb`. The moves are `fold`, `check`, `call`, `bet`, `raise` and `all_in`, and the amount of a move is the total it reaches.
+| Value | Allowed |
+|---|---|
+| Position | `utg`, `mp`, `co`, `btn`, `sb`, `bb` |
+| Move | `fold`, `check`, `call`, `bet`, `raise`, `all_in` |
+
+The amount of a move is the total it reaches.
 
 ```lua
 -- rules. The minimum raise is checked with core/engine/actions.legal
@@ -190,7 +195,7 @@ The positions are `utg`, `mp`, `co`, `btn`, `sb` and `bb`. The moves are `fold`,
 
 ### Steps
 
-An exercise has one or more steps on the same scene, so it can ask "what hand do you have?" and then "which cards beat you?".
+An exercise has one or more steps on the same scene. It can ask "what hand do you have?" and then "which cards beat you?".
 
 | `kind` | The player | Fields |
 |---|---|---|
@@ -291,6 +296,6 @@ With the families below, the dataset holds 1,398 exercises in total.
 
 The `first_hand` family follows one hand street by street, so it appears only inside its lesson and never in practice.
 
-The plugin also generates `pot_odds`, `preflop_open` and `equity_guess` on the Kindle, because `poker/academy/live.lua` turns those coach drills into exercises with the same shape as the dataset. They have no fixed `id`, so a missed one never enters the review queue.
+The plugin also generates `pot_odds`, `preflop_open` and `equity_guess` on the Kindle. `poker/academy/live.lua` turns those coach drills into exercises with the same shape as the dataset. They have no fixed `id`, so a missed one never enters the review queue.
 
-The data is ready when tests confirm that every answer matches the evaluator or the engine, every card named is in the scene and every key exists in both languages. `spec/academy/data_spec.lua` and `data_numbers_spec.lua` recompute the answers of every dataset family except `deck`, `ranking` and `first_hand`.
+The data is ready when tests confirm three things. Every answer matches the evaluator or the engine, every card named is in the scene and every key exists in both languages. `spec/academy/data_spec.lua` and `data_numbers_spec.lua` recompute the answers of every dataset family except `deck`, `ranking` and `first_hand`.
