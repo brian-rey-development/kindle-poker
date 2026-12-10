@@ -48,14 +48,15 @@ end
 
 local function entry_detail(t, venue, career)
     if staking.covers(career, venue) then
-        return t("ui.home.tournament_field", { amount = t("ui.venue.free_entry"), players = venue.field })
+        local free = t("ui.venue.free_entry")
+        return t("ui.home.tournament_field", { amount = free, players = common.players(venue.field) })
     end
     local amount = common.money(venue.buy_in.min)
     if not calendar.is_open(venue, career.day) then
         local days = calendar.days_until(venue, career.day)
         return t("ui.home.tournament_next", { amount = amount, weekday = lines.weekday_of(t, career.day + days) })
     end
-    return t("ui.home.tournament_field", { amount = amount, players = venue.field })
+    return t("ui.home.tournament_field", { amount = amount, players = common.players(venue.field) })
 end
 
 local function playable_detail(t, venue, career)

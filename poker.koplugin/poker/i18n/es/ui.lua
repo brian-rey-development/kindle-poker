@@ -87,7 +87,7 @@ return {
     ["ui.home.tournament_entry"] = "Torneo · entrada {amount}",
     ["ui.home.short"] = "Te faltan {amount} para el buy-in",
     ["ui.home.locked"] = "Se abre con una banca de {amount}",
-    ["ui.home.menu.library"] = "Librería",
+    ["ui.home.menu.library"] = "Biblioteca",
     ["ui.home.menu.training"] = "Entrenamiento",
     ["ui.home.menu.stats"] = "Estadísticas",
     ["ui.home.menu.history"] = "Historial",
@@ -137,7 +137,7 @@ return {
     ["ui.hall.best"] = "Mejor",
     ["ui.hall.busted_by"] = "te fundió {name}",
 
-    ["ui.library.title"] = "Librería",
+    ["ui.library.title"] = "Biblioteca",
     ["ui.library.progress"] = "Conocés a {known} de {total}",
     ["ui.library.appears"] = "Aparece en {places}",
     ["ui.library.and"] = " y ",
@@ -241,7 +241,7 @@ return {
     ["ui.stage.local_regular"] = "Habitual local",
     ["ui.stage.professional"] = "Profesional",
     ["ui.stage.international"] = "Internacional",
-    ["ui.stage.high_stakes"] = "Alto riesgo",
+    ["ui.stage.high_stakes"] = "Apuestas altas",
     ["ui.stage.elite"] = "Élite",
 
     ["ui.weekday.1"] = "lunes",

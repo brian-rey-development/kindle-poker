@@ -10,7 +10,7 @@ local MIN_TOURNAMENT_STACK_BB, MAX_TOURNAMENT_STACK_BB = 30, 300
 local MIN_TOURNAMENT_STACK, MAX_TOURNAMENT_STACK = 20000, 50000
 local MIN_FEE_SHARE, MAX_FEE_SHARE = 0.05, 0.10
 local MAX_RAKE_PERCENT, MAX_RAKE_CAP_BB = 10, 3
-local PAID_FRACTION = 0.15
+local MIN_PAID_FRACTION, MAX_PAID_FRACTION = 0.1, 0.25
 local EPSILON = 1e-9
 local MIN_INTRO_LINES, MAX_INTRO_LINES = 2, 3
 local MIN_CASH_POOL, MIN_TOURNAMENT_POOL = 8, 12
@@ -182,7 +182,9 @@ describe("venues", function()
             assert.is_true(v.starting_stack >= MIN_TOURNAMENT_STACK and v.starting_stack <= MAX_TOURNAMENT_STACK)
             assert.is_true(v.starting_stack >= MIN_TOURNAMENT_STACK_BB * v.big_blind, v.id .. " stack too short")
             assert.is_true(v.starting_stack <= MAX_TOURNAMENT_STACK_BB * v.big_blind, v.id .. " stack too deep")
-            assert.are.equal(PAID_FRACTION, v.paid_fraction, v.id .. " paid fraction")
+            local paid = math.floor(v.field * v.paid_fraction)
+            assert.is_true(v.paid_fraction >= MIN_PAID_FRACTION and v.paid_fraction <= MAX_PAID_FRACTION, v.id)
+            assert.is_true(paid > v.seats, v.id .. " must pay before the final table")
             assert.is_true(v.field > v.seats and v.seats == MAX_SEATS, v.id .. " table size")
         end
     end)

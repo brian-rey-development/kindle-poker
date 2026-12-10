@@ -47,6 +47,9 @@ describe("profile registry", function()
             for _, field in ipairs(profiles.fields()) do
                 local tweak = character.tweaks[field] or 0
                 local expected = math.min(1, math.max(0, base[field] + tweak))
+                if field == "pfr" then
+                    expected = math.min(expected, resolved.vpip)
+                end
                 assert.is_true(math.abs(resolved[field] - expected) < UNIT, character.id .. " " .. field)
             end
         end

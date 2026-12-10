@@ -130,6 +130,7 @@ function profiles.apply(profile, tweaks)
     for _, field in ipairs(FIELDS) do
         out[field] = clamp01(profile[field] + (tweaks and tweaks[field] or 0))
     end
+    out.pfr = math.min(out.pfr, out.vpip)
     return out
 end
 
