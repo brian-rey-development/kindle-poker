@@ -132,7 +132,7 @@ local function buy_in_blocks(t, data, state, limits)
         }) } }
     end
     local label_key = common.is_tournament(data.venue) and "ui.venue.entry" or "ui.venue.buy_in"
-    local out = { { kind = "text", size = "s", ink = "dark", text = t(label_key), before = 16 } }
+    local out = { { kind = "text", size = "s", ink = "dark", text = t(label_key), before = 16, keep_next = true } }
     local body = limits.fixed and fixed_entry_blocks(t, data, state) or { stepper_block(t, data, state, limits) }
     for _, block in ipairs(body) do out[#out + 1] = block end
     return out
@@ -194,13 +194,16 @@ end
 function venue_model.page(state, data, t)
     local venue, limits = data.venue, venue_model.limits(data.venue, data.career.bankroll)
     local kind_key = common.is_tournament(venue) and "ui.venue.kind_tournament" or "ui.venue.kind_cash"
-    local blocks = { { kind = "heading", text = venue.name, sub = t(kind_key) }, { kind = "text", text = venue.intro } }
-    for _, group in ipairs({ fact_blocks(t, venue), invited_blocks(t, data) }) do
+    local blocks = {
+        { kind = "heading", text = venue.name, sub = t(kind_key) },
+        { kind = "picture", illustration = venue.id },
+    }
+    for _, group in ipairs({ fact_blocks(t, venue), status_blocks(t, data, state, limits), invited_blocks(t, data) }) do
         for _, block in ipairs(group) do blocks[#blocks + 1] = block end
     end
+    blocks[#blocks + 1] = { kind = "text", before = 18, text = venue.intro }
     blocks[#blocks + 1] = { kind = "text", size = "s", ink = "dark", before = 14, text = t("ui.venue.regulars") }
     blocks[#blocks + 1] = { kind = "text", bold = true, max_lines = 2, text = regulars_text(t, data) }
-    for _, block in ipairs(status_blocks(t, data, state, limits)) do blocks[#blocks + 1] = block end
     return { id = "venue", back = true, blocks = blocks, footer = footer_of(t, data, state, limits) }
 end
 

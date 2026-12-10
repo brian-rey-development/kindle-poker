@@ -3,6 +3,7 @@ local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
 
+local illustrations = require("poker/ui/draw/illustrations")
 local portraits = require("poker/ui/draw/portraits")
 local suits = require("poker/ui/draw/suits")
 local typeset = require("poker/ui/draw/typeset")
@@ -44,6 +45,7 @@ end
 function ko_canvas.clear_cache()
     free_widgets()
     portraits.clear()
+    illustrations.clear()
     widths, width_count = { [true] = {}, [false] = {} }, 0
 end
 
@@ -127,6 +129,14 @@ end
 
 function Canvas:portrait(id, box)
     return portraits.blit(self.bb, id, box.x, box.y, math.min(box.w, box.h))
+end
+
+function Canvas.has_illustration(_, id)
+    return illustrations.exists(id)
+end
+
+function Canvas:illustration(id, box)
+    return illustrations.blit(self.bb, id, box)
 end
 
 function ko_canvas.new(bb)
