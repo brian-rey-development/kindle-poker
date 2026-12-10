@@ -33,8 +33,8 @@ cards.parse_list(text)       --> Card[] | nil, err    "As Kd 7c"
 ```lua
 ---@class Rng
 rng.new(seed)                --> Rng
-rng.derive(seed, label)      --> Rng                  generador independiente por etiqueta, "deal" | "bots" | "coach"
-rng.next_int(r, n)           --> integer 1..n, uniforme sin sesgo
+rng.derive(seed, label)      --> Rng                  generador independiente por etiqueta
+rng.next_int(r, n)           --> integer 1..n, uniforme sin sesgo; n va de 1 a 2^32 y fuera de ese rango lanza un error
 rng.next_float(r)            --> number [0, 1)
 rng.snapshot(r)              --> RngState             tabla serializable
 rng.restore(snapshot)        --> Rng
@@ -76,7 +76,7 @@ equity.estimate({
 }) --> EquityResult
 ```
 
-`Clock` se inyecta desde `platform/clock.lua` en producción y es un reloj falso en los tests. El núcleo nunca lee la hora por su cuenta.
+`Clock` se inyecta desde `platform/clock.lua` en producción. `core/clock.lua` da los relojes falsos de los tests y de los bots sin reloj: `clock.stepping(step_ms?)` avanza en cada lectura y `clock.frozen(at_ms?)` no se mueve. El núcleo nunca lee la hora por su cuenta.
 
 ## core/engine
 
@@ -169,48 +169,47 @@ Las garantías del motor se verifican con tests de propiedades. Las fichas total
 ---@field kind "cash"|"tournament"
 ---@field seats integer             -- 2..6
 ---@field starting_stack integer
----@field levels { small_blind, big_blind, ante, hands }[]   -- cash tiene un solo nivel
----@field rebuy boolean
+---@field levels { small_blind, big_blind, ante, hands }[]   -- cash tiene un solo nivel; el último nivel de un torneo tiene hands = 0
 ---@field replace_busted boolean    -- cash reemplaza rivales eliminados
 ---@field rake { percent: number, cap: integer }?   -- solo en cash de casino
 
 session.new(mode_config, roster, seed) --> Session
 session.start_hand(s)        --> Session, HandState, Event[]
 session.finish_hand(s, state, opts?) --> Session, Event[]   opts.elsewhere = jugadores vivos en otras mesas
-session.rebuy(s, seat)       --> Session, Event[] | nil, err
 session.seat(s, seat_info, stack) --> Session, Event[]   sienta un jugador en un asiento libre
+session.roster(s)            --> SeatInfo[]      los asientos ocupados, en orden
+session.HUMAN_SEAT           --> 1
 session.current_hand(s)      --> HandState?
 session.with_hand(s, state)  --> Session          guarda la mano en curso dentro de la sesión
 session.mood(s, seat)        --> number           calentura del asiento de 0 a 1, la que lee el driver
 session.snapshot(s)          --> table            incluye la mano en curso, el roster, los generadores y los ánimos
 session.restore(t)           --> Session | nil, err
 
-modes.cash.config(opts)      --> ModeConfig
-modes.tournament.config(opts) --> ModeConfig
+modes.cash.config(opts)      --> ModeConfig | nil, err   exige starting_stack; seats, ciegas, ante y replace_busted tienen valor por defecto
+modes.tournament.config(opts) --> ModeConfig | nil, err  exige seats, starting_stack y levels; replace_busted es false por defecto
 ```
 
 En un torneo con campo, `opts.elsewhere` cuenta a los jugadores que siguen en otras mesas. Los puestos suman esa cantidad, y el último jugador de la mesa no gana mientras `elsewhere` sea mayor que cero. Con `replace_busted` el motor abre los asientos eliminados y `play/field_table.lua` los llena desde el campo.
 
 Los asientos conservan su número toda la sesión. Un asiento eliminado queda con estado `"out"` y se saltea. En cash con `replace_busted`, `finish_hand` emite `seat_opened` y quien maneja la mesa sienta a un personaje nuevo con `session.seat`. El motor no conoce la librería de personajes. En una mesa de menos de 6, los asientos van de 1 a `seats`.
 
-Eventos de sesión, que `finish_hand` y `rebuy` devuelven.
+Eventos de sesión, que `finish_hand` y `seat` devuelven.
 
 | type | datos |
 |---|---|
 | `eliminated` | `seat`, `placement` (en torneo) |
 | `seat_opened` | `seat` |
 | `seated` | `seat`, `seat_info`, `stack` |
-| `rebought` | `seat`, `amount` |
 | `level_up` | `level`, `small_blind`, `big_blind`, `ante` |
 | `game_over` | `placement` del humano, `winner_seat` |
 
 ### Ánimo de los asientos
 
-`finish_hand` actualiza `s.moods`, una tabla `asiento -> calentura` de 0 a 1 que vive en el snapshot. La calentura salta a 1 cuando un asiento pierde 30 ciegas grandes o más en una mano, y a 0,75 cuando pierde en el showdown con escalera o mejor y le costó 10 ciegas grandes o más. Baja 0,0625 por cada mano que el asiento juega, y se borra cuando el asiento se libera. Un snapshot sin `moods` se restaura con todos los asientos tranquilos. El driver pasa la calentura de cada bot a `profiles.tilted`, que la escala con el `tilt` del perfil, así que `decide` no cambia.
+`finish_hand` actualiza `s.moods`, una tabla `asiento -> calentura` de 0 a 1 que vive en el snapshot. La calentura salta a 1 cuando un asiento pierde 30 ciegas grandes o más en una mano, y a 0,75 cuando pierde en el showdown con escalera o mejor y le costó 10 ciegas grandes o más. Baja 0,0625 por cada mano que el asiento juega, y se borra cuando el asiento se libera. Un snapshot sin `moods` es inválido. El driver pasa la calentura de cada bot a `profiles.tilted`, que la escala con el `tilt` del perfil, así que `decide` no cambia.
 
 ### Generadores
 
-La sesión tiene tres generadores independientes, derivados de la semilla con `rng.derive(seed, label)`. `"deal"` mezcla las cartas, `"bots"` alimenta a los rivales y `"coach"` alimenta al entrenador. Así, activar el entrenador no cambia las cartas que salen. Los tres se guardan en el snapshot.
+La sesión tiene dos generadores independientes, derivados de la semilla con `rng.derive(seed, label)`. `"deal"` mezcla las cartas y `"bots"` alimenta a los rivales. Los dos se guardan en el snapshot. El entrenador no usa un generador de la sesión: `play/table_run.lua` deriva el suyo de la semilla de la mesa y de la mano, así que activarlo no cambia las cartas que salen.
 
 ## play/driver.lua
 
@@ -219,7 +218,7 @@ El driver es Lua puro y está entre `ai` y `ui`. Hace avanzar la mano hasta que 
 ```lua
 driver.human_act(session, action) --> Session, Event[] | nil, err
 driver.advance(session, deps)  --> Session, Event[]   juega a los bots hasta el turno del humano o el fin de la mano
-                                                     deps = { clock, budget_ms }
+                                                     deps = { clock?, budget_ms? }, sin reloj usa clock.stepping() y por defecto ai/budget.THINK_MS
 ```
 
 Lo construye la línea de rivales. La interfaz solo llama al driver y nunca al motor directamente.
@@ -296,7 +295,7 @@ coach.advise(view, rng, clock, budget_ms) --> { equity, pot_odds, recommended: A
 coach.review(hand_record, seat, rng, clock, budget_ms) --> DecisionReview[]
 ```
 
-El entrenador estima la probabilidad de abandono de cada rival con `profiles.get(view.seats[i].profile_id)` cuando la vista trae el perfil. La mesa y la revisión arman la vista sin roster, así que usan `profiles.unknown()`. La revisión corre una sola vez al terminar la mano, con un presupuesto de 100 ms por decisión, y su resultado se guarda en el registro de la mano.
+El entrenador estima la probabilidad de abandono de cada rival con `profiles.get(view.seats[i].profile_id)` cuando la vista trae el perfil, y con 0,5 cuando no. La mesa y la revisión arman la vista sin roster, así que `ranges.estimate` usa `profiles.for_seat(nil)`, el promedio de la población. La revisión corre una sola vez al terminar la mano, con un presupuesto de 100 ms por decisión, y su resultado se guarda en el registro de la mano.
 
 ## stats/
 
@@ -325,6 +324,7 @@ storage.load(name)           --> table | nil       name = [%w_]+, un archivo `po
 storage.save(name, data)     --> true | nil, err   escritura atómica, archivo temporal y rename
 storage.remove(name)         --> true
 clock.now_ms()               --> number
+language.effective()         --> "es" | "en"       resuelve la preferencia guardada con el idioma de KOReader
 ```
 
 ## play/
@@ -332,26 +332,31 @@ clock.now_ms()               --> number
 `play/` es Lua puro, con el guardado, el reloj y la semilla inyectados, así que las specs ejercitan el mismo código que corre en el Kindle.
 
 ```lua
-game.new({ storage, clock, seed, budgets? }) --> Game
+game.new({ storage, clock, seed, budgets? }) --> Game | nil, err
 game:sit(venue_id, amount) --> Run | nil, err      descuenta el buy-in y guarda
 game:resume() --> Run | nil, err                    recupera la mesa; si está dañada devuelve las fichas a la banca
 game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, players, forfeited, backer?, backer_share?, reputation_gain }
 game:day() / game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
-game:records() / game:record(id) / game:observed(character_id)
-game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money" }
+game:summary()               --> CareerSummary
+game:records() / game:record(id) / game:observed(character_id) / game:toggle_bookmark(id)
+game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
+game:drill_progress() / game:note_drill(kind, correct) / game:hall_entries() / game:new_career()
 run:advance() / run:human_act(action) / run:next_hand() / run:annotate(with_review) / run:advice()
 ```
 
-Archivos con `version = 1`, salvo `career` con `version = 2`. Un `career` de versión 1 se migra al leer con `career/migrate.lua`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto.
+`play/game.lua` es la fachada y reparte el trabajo: `play/settings.lua` guarda preferencias y drills, `play/hand_history.lua` el historial y las marcas, `play/hall.lua` el salón de la fama y `play/store.lua` lee y valida los archivos. La forma de la carrera la valida `career/state.valid`. Los métodos que guardan devuelven `true` o `nil, err`.
+
+Archivos con `version = 1`, salvo `career` con `version = 2`. Una versión desconocida o un archivo dañado se ignora y el juego sigue con valores por defecto. Una carrera que no se puede leer se copia a `career_bad` antes de empezar otra.
 
 | Archivo | Contenido |
 |---|---|
-| `career` | carrera, mesa en curso con su snapshot (se guarda después de cada acción), última sesión, drills y contadores |
-| `history` y `history_<n>` | anillo de manos en archivos de 10 manos, hasta 50 archivos, así que guardar una mano escribe unas 10 manos y nunca todo el anillo |
+| `career` | carrera, mesa en curso con su snapshot (se guarda después de cada acción), última sesión y número de mesas |
+| `history` y `history_<n>` | anillo de 500 manos en archivos de 3 manos, así que guardar una mano escribe 3 manos y nunca todo el anillo. Un índice que abarca más archivos que el anillo se descarta |
 | `hall` | salón de la fama, hasta 50 carreras |
-| `settings` | preferencias (entrenador, pausa, montos) |
+| `settings` | preferencias (entrenador, pausa, montos, bienvenida e idioma), progreso de los drills y carreras iniciadas |
+| `bookmarks` | ids de las manos marcadas, hasta 200 |
 
-El dinero va primero. Al terminar una mano `Run:settle` guarda la banca y la mesa juntas, y recién después corren la revisión del entrenador y el historial. El entrenador en vivo y la revisión leen la mano con `view.for_seat` sin roster, así que `ranges.estimate` usa `profiles.unknown()` y nunca el perfil oculto del rival.
+El dinero va primero. Al terminar una mano `Run:settle` guarda la banca y la mesa juntas, y recién después corren la revisión del entrenador y el historial. El entrenador en vivo y la revisión leen la mano con `view.for_seat` sin roster, así que `ranges.estimate` usa `profiles.for_seat(nil)` y nunca el perfil oculto del rival.
 
 ## ui/
 
@@ -384,7 +389,8 @@ La acción del humano se dibuja enseguida, en menos de 300 ms. Después, si hay 
 |---|---|---|
 | `core/combos.lua` | Línea 1 | Las 1326 combinaciones en orden canónico, `index(c1, c2)` con `c1 < c2`, y las 169 clases de mano. Orden de clases: pares de AA a 22, después suited y después offsuit, cada grupo de mayor a menor. |
 | `ai/data/preflop_equity.lua` y `tools/gen_preflop.lua` | Línea 1 | `[class_index][opponents] = equity`, con opponents de 1 a 5. |
-| `i18n/es/<prefijo>.lua` y `i18n/en/<prefijo>.lua` | Cada línea, su prefijo | Prefijos `hand.` (línea 1), `engine.` (línea 2), `ai.` (línea 3), `coach.` y `stats.` (línea 4), `ui.` (línea 5). `i18n/init.lua` los une. Los parámetros son tablas con nombre, por ejemplo `{ high = "A", low = "8" }`. |
+| `i18n/es/<prefijo>.lua` y `i18n/en/<prefijo>.lua` | Cada línea, su prefijo | Prefijos `hand.`, `ai.`, `coach.` y `ui.`, con las mismas claves en los dos idiomas (`spec/i18n/parity_spec.lua`). `i18n/init.lua` los une. Los parámetros son tablas con nombre, por ejemplo `{ high = "A", low = "8" }`. |
+| `i18n/locale.lua` | Línea 5 | Los formatos de número de cada idioma: `chips`, `money`, `percent`, `decimal` y `ordinal`. Un valor que se redondea a cero no lleva signo. |
 | `platform/`, `main.lua`, `tools/deploy` | Línea 5 | `main.lua` registra un solo ítem en el menú, con la clave `poker`, un `callback` directo y sin submenú. Así el launcher de ZenOS lo toma como una sola entrada, igual que a Ink Knight. |
 | `play/driver.lua` | Línea 3 | |
 | `Makefile`, `.luacheckrc`, `spec/architecture_spec.lua`, `spec/support/freeze.lua` | Base | Se hacen antes de abrir las líneas, y `make check` pasa en la Mac antes de que se abra ninguna línea. |
@@ -465,15 +471,17 @@ venues.all()                 --> Venue[]           datos en career/data/venues.l
 venues.prize_pool(venue)     --> integer           field * (entrada - fee)
 payouts.places(venue)        --> integer           floor(field * paid_fraction)
 payouts.prize(venue, place)  --> integer           curva descendente que suma el pozo exacto, 0 fuera de premios
-career.new(seed)             --> CareerState       banca inicial 20000
+state.new(seed, stamp?)      --> CareerState       banca inicial 20000
+state.valid(career)          --> boolean           la forma que `play/store` exige al leer un archivo
 career.sit(state, venue_id, amount) --> CareerState | nil, err   descuenta el buy-in; con un stake activo la entrada es 0
 career.leave(state, venue_id, chips, hands) --> CareerState      devuelve las fichas a la banca y suma reputación de sesión
 career.pass_day(state) / career.rest(state) --> CareerState, Event[]
-career.record_hand(state, hand_record, session_events?) --> CareerState, Event[]  récords, reputación, premios, desbloqueos y trofeos
+record.apply(state, hand_record, session_events?) --> CareerState, Event[]  récords, reputación, premios, desbloqueos y trofeos
 career.check_over(state)     --> CareerState, boolean, Event[]   ofrece un stake antes de terminar si hay reputación y un conocido
-career.accept_stake(state) / career.decline_stake(state)
-career.summary(state)        --> CareerSummary                   para la pantalla de fin y el salón de la fama
-career.build_table(state, venue_id, rng) --> ModeConfig, SeatInfo[]   elige personajes de library.for_venue
+staking.accept(state) / career.decline_stake(state)
+career.summary(state)        --> CareerSummary                   para la pantalla de fin y el salón de la fama: id, banca, pico, manos, pozo mayor, trofeos, lugares abiertos, personajes conocidos, `busted_by` (personaje -> veces), reputación y `days`
+tables.build(state, venue_id, rng) --> ModeConfig, SeatInfo[]   elige personajes de library.for_venue y pide la escalera de `blinds`
+tables.replace_busted(state, session, venue_id, rng, extra?) --> SeatInfo, stack   un personaje nuevo para un asiento libre
 ```
 
 Módulos puros de `career/`.
@@ -486,12 +494,14 @@ Módulos puros de `career/`.
 | `invitations` | un habitual del lugar con 150 manos juntos invita cuando alcanza la reputación |
 | `calendar` | día de la semana, si un torneo corre hoy y cuántos días faltan |
 | `payouts` | puestos pagos y premio de cada puesto |
-| `blinds` | escalera de ciegas de un torneo, que deja unas 15 ciegas grandes por jugador en la mesa final |
+| `blinds` | única fuente de la escalera de ciegas de un torneo, que deja unas 15 ciegas grandes por jugador en la mesa final |
 | `field` | el campo del torneo: cuántos quedan, caídas por mano en otras mesas y fichas de los reingresos |
 | `staking` | oferta, aceptación y reparto del premio a medias, con 14 días de espera entre ofertas |
 | `news` | los eventos que el hub cuenta |
 | `progress` | recalcula pico, invitaciones, desbloqueos y escalón después de cada cambio |
-| `migrate` | pasa una carrera de la versión 1 a la 2 |
+| `state` | la carrera inicial y la validación de su forma |
+| `record` | aplica una mano a la carrera |
+| `tables` | arma la mesa y los reemplazos |
 
 Eventos de carrera.
 

@@ -58,6 +58,8 @@ kindle-poker/                        repo
 │   ├── core/                        Lua puro
 │   │   ├── cards.lua                carta = entero 0..51, mazo, notación "As", "Td"
 │   │   ├── rng.lua                  generador con semilla (xoshiro128**)
+│   │   ├── clock.lua                relojes falsos para tests y bots
+│   │   ├── util.lua                 copy, merge, round, clamp, memo y el resto de los helpers
 │   │   ├── evaluator.lua            mejor mano de 5 a 7 cartas → rango entero comparable
 │   │   ├── equity.lua               Monte Carlo con presupuesto de tiempo y rangos rivales
 │   │   └── engine/
@@ -70,10 +72,11 @@ kindle-poker/                        repo
 │   ├── ai/                          profiles.lua, ranges.lua, decide.lua
 │   ├── coach/                       analyze.lua, feedback.lua
 │   ├── stats/                       history.lua, metrics.lua
-│   ├── play/                        driver.lua, hace jugar a los bots hasta tu turno
+│   ├── career/                      reglas de la carrera: state, blinds, staking, tables
+│   ├── play/                        driver.lua, game.lua y sus partes: settings, hand_history, hall, store
 │   ├── ui/                          app.lua, screens/, draw/, refresh.lua
-│   ├── platform/                    storage.lua, clock.lua
-│   └── i18n/                        es.lua, en.lua
+│   ├── platform/                    storage.lua, clock.lua, language.lua
+│   └── i18n/                        init.lua, locale.lua, es/ y en/
 ├── spec/                            tests con busted
 ├── tools/                           simulador bot contra bot, benchmarks, deploy
 └── docs/                            design.md, plan.md, decisions/
@@ -84,10 +87,11 @@ kindle-poker/                        repo
 Las dependencias van en una sola dirección.
 
 ```
-ui, platform ──► play ──► modes, ai, coach, stats ──► core
+ui ──► play ──► career ──► modes, ai, stats ──► core
+ui ──► platform ──► i18n
 ```
 
-`core` no depende de nadie. `ai`, `coach`, `stats` y `modes` dependen solo de `core` y entre sí sin ciclos. `play` une el motor con los rivales y es Lua puro. Solo `ui` y `platform` cargan módulos de KOReader. `spec/architecture_spec.lua` lee los `require` de cada archivo y falla si alguno rompe estas reglas.
+`core` no depende de nadie. `modes`, `ai` y `stats` dependen solo de `core`, y `coach` de `core` y `ai`. `career` guarda las reglas de dinero y usa `core`, `modes`, `ai` y `stats`. `play` une el motor con los rivales y la carrera, y es Lua puro. `i18n` no depende de nadie y `platform` solo de `i18n`. Solo `ui` y `platform` cargan módulos de KOReader. `spec/architecture_spec.lua` lee los `require` de cada archivo y falla si alguno rompe estas reglas.
 
 ### El motor como reducer
 
@@ -197,7 +201,7 @@ En un torneo jugás en una mesa de seis con el motor real. El resto del campo es
 
 Con la banca por debajo del buy-in más barato y reputación suficiente, un conocido con más de 30 manos juntos puede pagar la entrada de un torneo a cambio de la mitad del premio. Aceptás o rechazás. Rechazar o salir sin premio termina la carrera, y no hay otra oferta durante 14 días.
 
-Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo, así que el motor nunca maneja fracciones. Una carrera de la versión 1 se migra al abrirla. Los lugares viejos pasan a su sucesor, la mesa abierta se devuelve a la banca y la reputación arranca en cero.
+Todo el dinero se guarda en centavos enteros, y una ficha equivale a un centavo, así que el motor nunca maneja fracciones.
 
 ### Personajes
 
@@ -250,7 +254,7 @@ Hay cinco pantallas. Inicio, para elegir modo, rivales y dificultad, y para reto
 
 ### Idioma
 
-La interfaz está en español rioplatense y en inglés, y sigue el idioma de KOReader. La terminología de poker se mantiene en su forma habitual cuando es la que usan los jugadores, como "flop", "river" o "all-in".
+La interfaz está en español rioplatense y en inglés. La preferencia `language` vale `auto`, `es` o `en`, y `auto` sigue el idioma de KOReader. Un jugador que ya tenía manos antes de que existiera la preferencia sigue en español. Cambiar el idioma desde Ajustes reabre el hub, y ninguna pantalla mezcla los dos. Los números se formatean en `i18n/locale.lua`, con punto de miles en español y coma en inglés. El entrenador y los drills no conocen el idioma, así que sus números salen como valores etiquetados, por ejemplo `{ chips = 1250 }` o `{ pct = 0.62 }`, y `i18n` los formatea al armar el texto. La terminología de poker se mantiene en su forma habitual cuando es la que usan los jugadores, como "flop", "river" o "all-in".
 
 ### Experiencia de usuario
 
