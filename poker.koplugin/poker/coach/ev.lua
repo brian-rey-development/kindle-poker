@@ -10,6 +10,7 @@ local STANDARD_RAISE_POT_FRACTION = 2 / 3
 local DEFAULT_FOLD_TO_PRESSURE = 0.5
 local LIVE = { active = true, all_in = true }
 local HALF = 2
+local RANGE_BUDGET_SHARE = 0.5
 
 local function live_opponents(view)
     local out = {}
@@ -182,10 +183,10 @@ local function raise_outcome(ctx, total)
     }
 end
 
-local function opponent_ranges(view, opponents)
+local function opponent_ranges(view, opponents, limit)
     local out, scan = {}, facts.scan(view)
     for i, opponent in ipairs(opponents) do
-        out[i] = ranges.estimate(view, opponent.seat, scan)
+        out[i] = ranges.estimate(view, opponent.seat, scan, limit)
     end
     return out
 end
@@ -205,7 +206,8 @@ local function context_of(view, rng, clock, budget_ms)
     end
     local first = math.floor(budget_ms / HALF)
     local ctx = { view = view, opponents = opponents, rng = rng, clock = clock, second_budget = budget_ms - first }
-    ctx.ranges = opponent_ranges(view, opponents)
+    local limit = { clock = clock, deadline_ms = clock.now_ms() + first * RANGE_BUDGET_SHARE }
+    ctx.ranges = opponent_ranges(view, opponents, limit)
     ctx.model = pressure.model(blocked_cards(view), view.board)
     local base, err = run_equity(view, ctx.ranges, rng, clock, first)
     if not base then
