@@ -7,7 +7,6 @@ local util = require("poker/ui/draw/blocks/util")
 local page = {}
 
 local PAGER_RULE_GAP = 4
-local BACK_OVERHANG = 8
 
 local TITLE_RULE = 2
 local ARROW_GAP = 8
@@ -17,7 +16,7 @@ local ARROW_STROKE = 2
 local function paint_action(canvas, l, chrome)
     local rect = chrome.back.rect
     local arrow, gap = l.px(ARROW_SIZE), l.px(ARROW_GAP)
-    local right = rect.x + rect.w - l.px(BACK_OVERHANG)
+    local right = rect.x + rect.w - l.px(metrics.BACK_OVERHANG)
     local label = chrome.back.label or chrome.labels.back
     local width = canvas:measure(label, l.text.m, true)
     util.put(canvas, label, { x = right - arrow - gap - width, w = width, size = l.text.m, bold = true,

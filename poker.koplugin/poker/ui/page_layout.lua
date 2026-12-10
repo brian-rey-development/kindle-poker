@@ -1,6 +1,7 @@
 local blocks = require("poker/ui/draw/blocks")
 local input = require("poker/ui/draw/blocks/input")
 local layout = require("poker/ui/layout")
+local metrics = require("poker/ui/draw/metrics")
 
 local page_layout = {}
 
@@ -9,14 +10,12 @@ local MARGIN = 28
 local TEXT_SIZES = { xl = 60, l = 30, m = 22, s = 17 }
 local HEADER_HEIGHT = 64
 local BACK_WIDTH = 160
-local BACK_OVERHANG = 8
 local PAGER_HEIGHT = 68
 local FOOTER_HEIGHT = 72
 local TOP_PAD = 28
 local BOTTOM_PAD = 14
 local BUTTON_GAP = 12
 local FOOTER_GAP = 12
-local FIRST_PAGE = 1
 
 function page_layout.compute(options)
     local frame = layout.frame(options.width, options.height, REF_HEIGHT, MARGIN)
@@ -45,7 +44,7 @@ end
 local measured = setmetatable({}, { __mode = "k" })
 
 local function dock_handler(page)
-    return blocks[page.dock.kind or "dock"]
+    return blocks[page.dock.kind]
 end
 
 local function measurements(canvas, l, page)
@@ -134,7 +133,8 @@ end
 local function pager_controls(rect, index, count)
     local third = math.floor(rect.w / 3)
     return {
-        id = "page_prev", rect = { x = rect.x, y = rect.y, w = third, h = rect.h }, disabled = index <= FIRST_PAGE,
+        id = "page_prev", rect = { x = rect.x, y = rect.y, w = third, h = rect.h },
+        disabled = index <= metrics.FIRST_PAGE,
     }, {
         id = "page_next", rect = { x = rect.x + rect.w - third, y = rect.y, w = third, h = rect.h },
         disabled = index >= count,
@@ -157,8 +157,8 @@ local function chrome_of(l, page, zone, labels, index, count)
     local chrome, extra = { labels = labels }, {}
     if page.back then
         local label = type(page.back) == "string" and page.back or nil
-        local rect = { x = l.left - l.px(BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
-        if page.header then rect.x = l.left + l.content_width - rect.w + l.px(BACK_OVERHANG) end
+        local rect = { x = l.left - l.px(metrics.BACK_OVERHANG), y = 0, w = l.px(BACK_WIDTH), h = l.header_h }
+        if page.header then rect.x = l.left + l.content_width - rect.w + l.px(metrics.BACK_OVERHANG) end
         chrome.back = { id = "back", go = { back = true }, label = label, rect = rect }
         chrome.title = page.header and page.header.title
         extra[#extra + 1] = chrome.back
@@ -178,7 +178,7 @@ end
 function page_layout.arrange(canvas, l, page, index, labels)
     local measure = measurements(canvas, l, page)
     local pages, zone = split_pages(l, measure.items, page, measure.dock_h)
-    local current = math.max(FIRST_PAGE, math.min(index or FIRST_PAGE, #pages))
+    local current = math.max(metrics.FIRST_PAGE, math.min(index or metrics.FIRST_PAGE, #pages))
     local placed = place(pages[current], zone.body, #pages == 1)
     if zone.dock then placed[#placed + 1] = { block = page.dock, handler = dock_handler(page), rect = zone.dock } end
     local chrome, extra = chrome_of(l, page, zone, labels, current, #pages)

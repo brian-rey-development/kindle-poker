@@ -1,3 +1,4 @@
+local metrics = require("poker/ui/draw/metrics")
 local page_layout = require("poker/ui/page_layout")
 
 local navigator = {}
@@ -5,7 +6,6 @@ local navigator = {}
 local Navigator = {}
 Navigator.__index = Navigator
 
-local FIRST_PAGE = 1
 
 function navigator.labels(t)
     return {
@@ -34,7 +34,7 @@ function Navigator:open_frame(name, args)
     local data, err = self.gateway.load(name, args or {})
     if data == nil then return nil, err end
     return { name = name, args = args or {}, screen = screen, data = data, state = screen.initial(args or {}, data),
-        index = FIRST_PAGE }
+        index = metrics.FIRST_PAGE }
 end
 
 function Navigator:push(name, args)
@@ -93,7 +93,7 @@ end
 
 local function turn_page(self, delta)
     local frame = self:frame()
-    frame.index = math.max(FIRST_PAGE, frame.index + delta)
+    frame.index = math.max(metrics.FIRST_PAGE, frame.index + delta)
     return "page"
 end
 

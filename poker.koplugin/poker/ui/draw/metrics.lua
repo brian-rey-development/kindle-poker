@@ -1,6 +1,8 @@
 local metrics = {}
 
+metrics.BACK_OVERHANG = 8
 metrics.BUTTON_HEIGHT = 72
+metrics.FIRST_PAGE = 1
 metrics.HAIRLINE = 1
 metrics.MIN_PX = 1
 metrics.MIN_STROKE = 2
