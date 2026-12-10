@@ -61,7 +61,7 @@ end
 function App:play(run)
     local current = self.game
     TableApp.start({
-        source = live_source.new(run, function() return current:preferences().coach end),
+        source = live_source.new(run, function() return current:preferences().coach end, { defer_advice = true }),
         game = current, t = self.t,
         on_leave = function() self:show_hub("session_end") end,
     })

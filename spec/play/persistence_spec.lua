@@ -72,19 +72,35 @@ describe("resuming a table", function()
         local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         play_env.play_hand(run, play_env.policy(2, "mixed"))
         run:next_hand()
+        run:advance()
         local info = play_env.new_game(memory_storage.copy_of(backend)):resume_info()
         assert.are.equal(venues.get(ladder.HOME).name, info.venue_name)
         assert.are.equal(run.session.hand_number, info.hand_number)
         assert.are.equal(g:career().seated.chips, info.chips)
     end)
 
-    it("writes after every action, so a sleep at any point loses nothing", function()
+    it("writes at the hero's turn and at the end of a hand, never for a bot action", function()
         local backend = memory_storage.new()
         local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
-        local before = backend.saves
+        local policy, before, turns = play_env.policy(3, "mixed"), backend.saves, 0
         run:advance()
-        assert(run:human_act(play_env.policy(3, "mixed").choose(run:legal())))
-        assert.is_true(backend.saves >= before + 2)
+        while not run:hand_finished() do
+            turns = turns + 1
+            assert(run:human_act(policy.choose(run:legal())))
+            run:advance()
+        end
+        assert.are.equal(before + turns + 1, backend.saves)
+    end)
+
+    it("resumes at the last hero turn when the table stops while the bots are acting", function()
+        local backend = memory_storage.new()
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
+        run:advance()
+        local at_turn = run.hand
+        assert.is_true(run:hero_turn())
+        assert(run:human_act({ type = "fold" }))
+        local resumed = assert(play_env.new_game(memory_storage.copy_of(backend)):resume())
+        assert.are.same(at_turn, resumed.hand)
     end)
 end)
 
@@ -140,6 +156,7 @@ describe("damaged files", function()
         assert.is_not_nil(run.game.save_error)
         backend.failing = false
         assert(run:next_hand())
+        run:advance()
         assert.is_nil(run.game.save_error)
     end)
 end)

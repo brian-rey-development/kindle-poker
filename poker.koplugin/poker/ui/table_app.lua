@@ -84,6 +84,19 @@ function TableApp:schedule_review()
     end)
 end
 
+-- The advice takes a while to work out, so the turn is on the screen before it starts and only the coach
+-- zone is painted again when it is ready.
+function TableApp:schedule_advice(frame)
+    if not frame.turn.advice_pending then return end
+    UIManager:tickAfterNext(function()
+        if not self.alive or self.frame ~= frame then return end
+        self:guarded(function()
+            self.frame = self.source:advise(frame)
+            self.screen:show_advice(self:model_of(self.frame))
+        end)
+    end)
+end
+
 function TableApp:warn_if_unsaved()
     if not self.game.save_error or self.warned then return end
     self.warned = true
@@ -94,6 +107,7 @@ function TableApp:show(frame, kind)
     local over = frame.state.to_act == nil
     self:present(frame, over and kind == "batch" and "hand_end" or kind)
     if over then self:schedule_review() else self:schedule_rivals(frame) end
+    self:schedule_advice(frame)
     self:warn_if_unsaved()
 end
 
@@ -123,6 +137,7 @@ function TableApp:next_hand()
 end
 
 function TableApp:suspend_timer()
+    self:guarded(function() self.source:save() end)
     if not self.timer then return end
     UIManager:unschedule(self.timer)
     self.timer_waiting = true
@@ -251,6 +266,7 @@ function TableApp.start(options)
     }
     UIManager:show(self.screen)
     if self.frame.state.to_act == nil then self:schedule_review() else self:schedule_rivals(self.frame) end
+    self:schedule_advice(self.frame)
     return self
 end
 

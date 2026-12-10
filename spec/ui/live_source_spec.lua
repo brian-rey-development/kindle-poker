@@ -7,10 +7,10 @@ random_play.install_evaluator()
 
 local BUY_IN = ladder.HOME_BUY_IN
 
-local function sat_down(coach)
+local function sat_down(coach, options)
     local game = play_env.new_game(play_env.backend(20000))
     local run = assert(game:sit(ladder.HOME, BUY_IN))
-    return live_source.new(run, function() return coach end), run
+    return live_source.new(run, function() return coach end, options), run
 end
 
 local function until_hero_or_over(source, frame)
@@ -45,6 +45,25 @@ describe("the live source", function()
         local source = sat_down(true)
         local frame = until_hero_or_over(source, source:open())
         assert.is_table(frame.turn.advice)
+    end)
+
+    it("can hand over the turn first and the advice afterwards", function()
+        local source = sat_down(true, { defer_advice = true })
+        local frame = until_hero_or_over(source, source:open())
+        assert.is_table(frame.turn.legal)
+        assert.is_nil(frame.turn.advice)
+        assert.is_true(frame.turn.advice_pending)
+        local advised = source:advise(frame)
+        assert.is_table(advised.turn.advice)
+        assert.is_nil(advised.turn.advice_pending)
+        assert.are.same(frame.turn.legal, advised.turn.legal)
+        assert.is_true(frame.turn.advice_pending)
+    end)
+
+    it("defers nothing while the coach is off", function()
+        local source = sat_down(false, { defer_advice = true })
+        local frame = until_hero_or_over(source, source:open())
+        assert.is_nil(frame.turn.advice_pending)
     end)
 
     it("plays a hand through to the end and starts the next one", function()
