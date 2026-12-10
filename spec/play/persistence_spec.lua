@@ -338,4 +338,24 @@ describe("a tournament", function()
             assert.are.equal(last.placement == 1 and 1 or 0, #g:career().trophies)
         end
     end)
+
+    it("ends the career of a player who busted and was killed before the table closed", function()
+        local venue = venues.get(ladder.TOURNAMENT)
+        local backend = play_env.backend(venue.buy_in.min + 5, false, venue.weekday)
+        edited_career(backend, function(doc) doc.career.unlocked_venues[venue.id] = true end)
+        local run = assert(play_env.new_game(backend):sit(venue.id, venue.buy_in.min))
+        local folder = { choose = function(legal) return { type = legal.check and "check" or "fold" } end }
+        while not run:is_over() do
+            play_env.play_hand(run, folder)
+            if not run:is_over() then assert(run:next_hand()) end
+        end
+        local reopened = play_env.new_game(memory_storage.copy_of(backend))
+        assert.is_true(reopened:is_over())
+        assert.is_nil(reopened:resume_info())
+        assert.are.equal(1, #reopened:hall_entries())
+        local last = reopened:last_session()
+        assert.are.equal(venue.id, last.venue_id)
+        assert.is_true(last.placement >= 1 and last.placement <= venue.field)
+        assert.is_true(#reopened:records() > 0)
+    end)
 end)

@@ -121,12 +121,42 @@ function Game:refund()
     return settle_over(self, career.refund(self.doc.career))
 end
 
+local function session_result(run, result, left)
+    local tournament = kinds.is_tournament(run.venue)
+    return {
+        venue_id = run.venue.id, run_id = run.run_id, bought_in = run.bought_in,
+        hands = result.hands, placement = result.placement, players = result.players,
+        backer_share = result.backer_share, backer = result.backer,
+        chips = tournament and result.prize or result.chips,
+        forfeited = tournament and result.placement == nil,
+        reputation_gain = left.reputation - (run.reputation_at_sit or left.reputation),
+    }
+end
+
+-- A table that was paid but never closed still owes the player the end of the career, the result of the
+-- last hand and the history of that hand.
+local function close_paid_table(self, entry)
+    if entry.pending then
+        self.history:append(entry.pending)
+    end
+    local last
+    if entry.result then
+        local ran = { venue = venues.get(entry.venue_id), run_id = entry.run_id, bought_in = entry.bought_in,
+            reputation_at_sit = entry.reputation_at_sit }
+        last = session_result(ran, {
+            hands = entry.hands, placement = entry.result.placement, players = entry.field and entry.field.entrants,
+            prize = entry.result.prize, backer_share = entry.result.backer_share, backer = entry.result.backer,
+        }, self.doc.career)
+    end
+    return settle_over(self, self.doc.career, last)
+end
+
 function Game:recover()
     local seated, entry = self.doc.career.seated, self.doc.table
     if seated and (not entry or entry.venue_id ~= seated.venue_id) then
         self:refund()
     elseif entry and not seated then
-        write(self, { table = util.CLEAR })
+        close_paid_table(self, entry)
     end
     if self.doc.career.over then
         archive(self)
@@ -205,18 +235,6 @@ function Game:resume()
         return util.fail("session_over")
     end
     return run
-end
-
-local function session_result(run, result, left)
-    local tournament = kinds.is_tournament(run.venue)
-    return {
-        venue_id = run.venue.id, run_id = run.run_id, bought_in = run.bought_in,
-        hands = result.hands, placement = result.placement, players = result.players,
-        backer_share = result.backer_share, backer = result.backer,
-        chips = tournament and result.prize or result.chips,
-        forfeited = tournament and result.placement == nil,
-        reputation_gain = left.reputation - (run.reputation_at_sit or left.reputation),
-    }
 end
 
 function Game:close_table(run)
