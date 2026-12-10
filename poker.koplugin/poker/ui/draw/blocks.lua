@@ -1,13 +1,15 @@
 local dashboard = require("poker/ui/draw/blocks/dashboard")
+local gauge = require("poker/ui/draw/blocks/gauge")
 local input = require("poker/ui/draw/blocks/input")
 local media = require("poker/ui/draw/blocks/media")
 local rows = require("poker/ui/draw/blocks/rows")
+local tabs = require("poker/ui/draw/blocks/tabs")
 local text = require("poker/ui/draw/blocks/text")
-local widgets = require("poker/ui/draw/blocks/widgets")
+local values = require("poker/ui/draw/blocks/values")
 
 local blocks = {}
 
-local MODULES = { text, rows, input, media, widgets, dashboard }
+local MODULES = { text, rows, input, media, gauge, tabs, values, dashboard }
 local KINDS = {
     "heading", "text", "hero", "fact", "stat", "row",
     "button", "button_row", "stepper", "cards", "chart", "picture", "bar", "tabs", "chevron_row",
