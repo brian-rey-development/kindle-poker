@@ -17,25 +17,37 @@ local function is_human(roster, seat)
     return false
 end
 
-local function add_reviews(totals, record, seat)
+local function reviewed_decisions(record, seat)
+    local decisions, good = 0, 0
     if not is_human(record.roster, seat) then
-        return
+        return decisions, good
     end
     for _, decision in ipairs(record.review or {}) do
-        totals.decisions = totals.decisions + 1
-        totals.good = totals.good + (decision.verdict == "good" and 1 or 0)
+        decisions = decisions + 1
+        good = good + (decision.verdict == "good" and 1 or 0)
     end
+    return decisions, good
 end
 
-local function add_hand(totals, f)
-    totals.hands = totals.hands + 1
-    totals.vpip = totals.vpip + (f.vpip and 1 or 0)
-    totals.pfr = totals.pfr + (f.pfr and 1 or 0)
-    totals.aggressive = totals.aggressive + f.aggressive
-    totals.calls = totals.calls + f.calls
-    totals.saw_flop = totals.saw_flop + (f.saw_flop and 1 or 0)
-    totals.showdowns = totals.showdowns + (f.saw_flop and f.showdown and 1 or 0)
-    totals.big_blinds_won = totals.big_blinds_won + ratio(f.net, f.big_blind or 0)
+-- What one recorded hand adds to the totals of a seat, or nil when the seat was not dealt in.
+function metrics.delta(record, seat)
+    local f = seat and facts.summarize(record.events, seat)
+    if not (f and f.dealt) then
+        return nil
+    end
+    local decisions, good = reviewed_decisions(record, seat)
+    return {
+        hands = 1,
+        vpip = f.vpip and 1 or 0,
+        pfr = f.pfr and 1 or 0,
+        aggressive = f.aggressive,
+        calls = f.calls,
+        saw_flop = f.saw_flop and 1 or 0,
+        showdowns = (f.saw_flop and f.showdown) and 1 or 0,
+        big_blinds_won = ratio(f.net, f.big_blind or 0),
+        decisions = decisions,
+        good = good,
+    }
 end
 
 local function blank_totals()
@@ -45,14 +57,12 @@ local function blank_totals()
     }
 end
 
-local function totals_of(records, seat_of)
+local function totals_of(records, seat_of, delta_of)
     local totals = blank_totals()
     for _, record in ipairs(records) do
-        local seat = seat_of(record)
-        local f = seat and facts.summarize(record.events, seat)
-        if f and f.dealt then
-            add_hand(totals, f)
-            add_reviews(totals, record, seat)
+        local delta = delta_of(record, seat_of(record))
+        for key, value in pairs(delta or {}) do
+            totals[key] = totals[key] + value
         end
     end
     return totals
@@ -86,8 +96,9 @@ end
 
 -- af is aggressive actions over calls after the flop. Without any call it is the raw count of
 -- aggressive actions, which keeps it finite. coach_accuracy is nil until a review exists.
-function metrics.compute(hand_records, seat)
-    local t = totals_of(hand_records, fixed_seat(seat))
+-- delta_of lets a cache stand in for metrics.delta.
+function metrics.compute(hand_records, seat, delta_of)
+    local t = totals_of(hand_records, fixed_seat(seat), delta_of or metrics.delta)
     local out = rates_of(t)
     out.bb_per_100 = ratio(t.big_blinds_won, t.hands) * PER_HUNDRED
     out.coach_accuracy = t.decisions > 0 and t.good / t.decisions or nil
@@ -97,8 +108,8 @@ end
 
 -- What the player could read about one character from the recorded hands, which only holds actions
 -- the player saw. Hands the character was not dealt into do not count.
-function metrics.observed(hand_records, character_id)
-    return rates_of(totals_of(hand_records, seat_of_character(character_id)))
+function metrics.observed(hand_records, character_id, delta_of)
+    return rates_of(totals_of(hand_records, seat_of_character(character_id), delta_of or metrics.delta))
 end
 
 return metrics

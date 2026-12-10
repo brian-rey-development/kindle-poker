@@ -225,3 +225,39 @@ describe("coach review of the fixture hand", function()
         end
     end)
 end)
+
+describe("coach review budget", function()
+    local analyze = env.load_analyze()
+    local SLACK = 1.5
+
+    it("shares one budget between the decisions of a hand", function()
+        local clock = env.fake_clock(1)
+        local reviews = assert(analyze.review(fixture.hand_record, HERO, rng.new(5), clock, BUDGET_MS))
+        assert.are.equal(2, #reviews)
+        assert.is_true(clock.time <= BUDGET_MS * SLACK)
+    end)
+end)
+
+local function three_way_check(range_b)
+    local view = free_check({ hole = NUTS.hole, board = NUTS.board, pot = 300 })
+    view.seats[VILLAIN].profile_id = "stubborn"
+    view.seats[3] = { seat = 3, stack = HERO_STACK, committed = 0, status = "active", position = "sb",
+        profile_id = "timid" }
+    view.active_opponents = 2
+    return view, env.load_analyze({
+        ranges = env.fixed_ranges({ [VILLAIN] = single("9c 9d"), [3] = range_b }),
+        profiles = { get = function(id) return { id = id, fold_to_pressure = id == "timid" and 1 or 0 } end },
+    })
+end
+
+describe("coach raise value in a multiway pot", function()
+    it("counts only the chips of an opponent in proportion to how often he stays in", function()
+        local view, analyze = three_way_check(single("4c 5c"))
+        local advice = advise(analyze, view)
+        local total = advice.recommended.amount
+        local MAX_FOLD = 0.9
+        local expected = 300 + total + (1 - MAX_FOLD) * total
+        assert.is_true(math.abs(advice.ev.raise - expected) < EPSILON)
+        assert.is_true(advice.ev.raise < 300 + 2 * total)
+    end)
+end)
