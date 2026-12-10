@@ -101,12 +101,22 @@ Work happens on `feat/bilingual-cleanup`. Each line is one task, with the lane t
 
 ### Property tests (lane T)
 
-- [ ] T1 Seeded generators with replayable failures (`PROP_SEED`)
-- [ ] T2 Evaluator: best-of-21 equality, total order, suit and card-order invariance
-- [ ] T3 Engine: chip conservation, side pots, immutable states, replay determinism
-- [ ] T4 Equity bounds and symmetry, career money never negative, staking splits exact
-- [ ] T5 Save and load round-trip, corrupted files fail cleanly
-- [ ] T6 Every i18n key renders without leftover placeholders in both languages
+- [x] T1 Seeded generators with replayable failures (`PROP_SEED`)
+- [x] T2 Evaluator: best-of-21 equality, total order, suit and card-order invariance
+- [x] T3 Engine: chip conservation, side pots, immutable states, replay determinism
+- [x] T4 Equity bounds and symmetry, career money never negative, staking splits exact
+- [x] T5 Save and load round-trip, corrupted files fail cleanly
+- [x] T6 Every i18n key renders without leftover placeholders in both languages
+
+### Bugs found by the property tests (lane L)
+
+- [ ] X1 A saved `pause=false` loads back as true (`play/store.lua:97`, seed 10)
+- [ ] X2 An infinite bankroll loads as valid (`play/store.lua:19`, seed 2)
+- [ ] X3 Nested career data is not validated, a bad `met` entry crashes staking (`play/store.lua:49`, seed 108)
+- [ ] X4 A corrupt history index loops over billions of shards (`play/history_store.lua:38`, seed 1)
+- [ ] X5 A percent that rounds to zero prints "-0,0%" (`i18n/locale.lua`, seed 2)
+- [ ] X6 Chips of 1e14 and above print in exponent form (`i18n/locale.lua`, seed 1)
+- [ ] X7 `rng.next_int` loops forever above 2^32 (`core/rng.lua`)
 
 ## Round 2
 
