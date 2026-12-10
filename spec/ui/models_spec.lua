@@ -4,6 +4,7 @@ local drill_model = require("poker/ui/models/drill")
 local hand_model = require("poker/ui/models/hand")
 local home = require("poker/ui/models/home")
 local format = require("poker/ui/format")
+local hall = require("poker/ui/models/hall")
 local payouts = require("poker/career/payouts")
 local stake_model = require("poker/ui/models/stake")
 local translator = require("support/demo/translator")
@@ -521,5 +522,19 @@ describe("welcome", function()
         assert.are.equal(1, #page.footer)
         assert.are.equal("Empezar", page.footer[1].label)
         assert.are.same({ effect = "welcome_done" }, page.footer[1].go)
+    end)
+end)
+
+describe("the hall of fame page", function()
+    it("keeps the order the hall gives, so its tie-break between equal peaks survives", function()
+        local careers, expected = {}, {}
+        for index = 1, 12 do
+            careers[index] = { peak_bankroll = 50000, hands = 900 - index }
+            expected[index] = t("ui.count.hands.other", { n = format.chips(900 - index) })
+        end
+        local shown = {}
+        local page = hall.page({}, { careers = careers, characters = {} }, t)
+        for index, row in ipairs(blocks_of(page, "row")) do shown[index] = row.detail end
+        assert.are.same(expected, shown)
     end)
 end)

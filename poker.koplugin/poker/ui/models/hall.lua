@@ -1,13 +1,8 @@
 local build = require("poker/ui/models/blocks")
 local common = require("poker/ui/models/common")
 local format = require("poker/ui/format")
-local util = require("poker/core/util")
 
 local hall = {}
-
-local function by_peak(a, b)
-    return a.peak_bankroll > b.peak_bankroll
-end
 
 local function detail_of(t, data, summary)
     local character = data.characters[summary.buster_id or ""]
@@ -33,11 +28,10 @@ function hall.page(_, data, t)
     local blocks = {
         { kind = "heading", text = t("ui.hall.title"), sub = t("ui.hall.sub") },
     }
-    local careers = util.sorted_copy(data.careers, by_peak)
-    if #careers == 0 then
+    if #data.careers == 0 then
         blocks[#blocks + 1] = build.text(t("ui.hall.empty"), build.GAP.PARAGRAPH, { ink = "dark" })
     end
-    for rank, summary in ipairs(careers) do
+    for rank, summary in ipairs(data.careers) do
         blocks[#blocks + 1] = row_of(t, data, summary, rank)
     end
     return { id = "hall", back = true, blocks = blocks }
