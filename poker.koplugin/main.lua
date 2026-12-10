@@ -11,7 +11,7 @@ local Poker = WidgetContainer:extend{
 }
 
 local function translator()
-    return i18n.new(i18n.language_from(G_reader_settings:readSetting("language")))
+    return i18n.new(i18n.GAME_LANGUAGE)
 end
 
 local function launch()
