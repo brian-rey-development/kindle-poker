@@ -22,7 +22,7 @@ local FORWARDS = {
     },
     seating = { sit = "sit", resume = "resume", resume_info = "resume_info", close_table = "close_table" },
     history = {
-        append_history = "append", records = "records", release_history = "release", session_records = "of_run",
+        append_history = "append", records = "records", rows = "rows", session_rows = "of_run",
         record = "find", observed = "observed", is_bookmarked = "is_bookmarked",
         toggle_bookmark = "toggle_bookmark",
     },

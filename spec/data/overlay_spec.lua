@@ -4,7 +4,7 @@ local library = require("poker/ai/library")
 local overlay = require("poker/core/overlay")
 local play_env = require("support/play_env")
 local rng = require("poker/core/rng")
-local stats_summary = require("poker/stats/summary")
+local metrics = require("poker/stats/metrics")
 local ladder = require("support/ladder")
 local venues = require("poker/career/venues")
 local venues_en = require("poker/career/data/venues_en")
@@ -90,7 +90,7 @@ describe("the gateway with a language", function()
     local function open(lang)
         local game = play_env.new_game(play_env.backend(20000))
         local api = gateway.new({
-            game = game, library = library, venues = venues, metrics = stats_summary,
+            game = game, library = library, venues = venues, metrics = metrics,
             language = lang, new_rng = function() return rng.new(1) end,
         })
         return api, game

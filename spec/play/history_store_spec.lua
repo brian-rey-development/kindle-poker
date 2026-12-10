@@ -1,7 +1,6 @@
+local hand_row = require("poker/stats/hand_row")
 local history_store = require("poker/play/history_store")
-local ladder = require("support/ladder")
 local memory_storage = require("support/memory_storage")
-local play_env = require("support/play_env")
 
 local SHARD_SIZE = 3
 local RING_HANDS = 500
@@ -24,36 +23,7 @@ local function shard_files(backend)
     return count
 end
 
-local function counting_loads(backend)
-    local loads = { count = 0 }
-    local load = backend.load
-    backend.load = function(name)
-        loads.count = loads.count + 1
-        return load(name)
-    end
-    return loads
-end
-
-local function ids_of(records)
-    local ids = {}
-    for _, saved in ipairs(records) do ids[#ids + 1] = saved.id end
-    return ids
-end
-
 describe("the history ring", function()
-    it("gives the memory of a full read back and reads the files again on the next one", function()
-        local backend = memory_storage.new()
-        filled(backend, 12)
-        local store = history_store.new(backend)
-        local first = ids_of(store:records())
-        local loads = counting_loads(backend)
-        store:records()
-        assert.are.equal(0, loads.count)
-        store:release()
-        assert.are.same(first, ids_of(store:records()))
-        assert.is_true(loads.count > 0)
-    end)
-
     it("keeps hands in order and finds them again after a restart", function()
         local backend = memory_storage.new()
         filled(backend, 35)
@@ -140,7 +110,7 @@ describe("the history ring", function()
         local store = history_store.new(backend)
         local expected = {}
         for _, saved in ipairs(history_store.new(memory_storage.copy_of(backend)):records()) do
-            if saved.run_id == 2 then table.insert(expected, 1, saved) end
+            if saved.run_id == 2 then table.insert(expected, 1, hand_row.row_of(saved)) end
         end
         reads.count = 0
         assert.are.same(expected, store:of_run(2))
@@ -182,21 +152,5 @@ describe("the history ring", function()
         assert.are.same({}, store:records())
         store:append(record(1))
         assert.are.equal(1, #history_store.new(backend):records())
-    end)
-end)
-
-describe("the history a game hands to its screens", function()
-    it("lets a screen release the whole ring and reads it again from the files", function()
-        local run = assert(play_env.new_game(memory_storage.new()):sit(ladder.HOME, ladder.HOME_BUY_IN))
-        local policy = play_env.cautious
-        for _ = 1, 4 do
-            play_env.play_hand(run, policy)
-            assert(run:next_hand())
-        end
-        local game = run.game
-        local all = game:records()
-        assert.is_true(#all >= 4)
-        game:release_history()
-        assert.are.same(ids_of(all), ids_of(game:records()))
     end)
 end)

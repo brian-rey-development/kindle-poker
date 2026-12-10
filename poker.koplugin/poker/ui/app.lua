@@ -12,7 +12,7 @@ local ko_canvas = require("poker/ui/draw/ko_canvas")
 local language = require("poker/platform/language")
 local library = require("poker/ai/library")
 local live_source = require("poker/ui/live_source")
-local stats_summary = require("poker/stats/summary")
+local metrics = require("poker/stats/metrics")
 local rng = require("poker/core/rng")
 local staking = require("poker/career/staking")
 local TableApp = require("poker/ui/table_app")
@@ -38,7 +38,7 @@ end
 function App:gateway()
     local seed = fresh_seed()
     return gateway.new({
-        game = self.game, library = library, venues = venues, metrics = stats_summary, t = self.t,
+        game = self.game, library = library, venues = venues, metrics = metrics, t = self.t,
         language = self.language, academy = dataset.new(), today = self.today,
         new_rng = function()
             seed = seed + SEED_STEP

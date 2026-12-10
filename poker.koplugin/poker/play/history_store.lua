@@ -1,3 +1,4 @@
+local history_index = require("poker/play/history_index")
 local store = require("poker/play/store")
 local util = require("poker/core/util")
 
@@ -72,14 +73,16 @@ local function bounds(self)
     return self.first or 0, self.last or -1
 end
 
-local function shard(self, index)
+function History:shard(index)
     return index == self.last and self.tail or read_shard(self.backend, index)
 end
 
--- Memory and old files change only after the index is on disk.
+-- Memory and old files change only after the new bounds are on disk.
 local function open_shard(self, index)
-    local first = self.first or index
+    local first, previous = self.first or index, self.last
     local kept = math.max(first, index - MAX_SHARDS + 1)
+    -- Rows already saved for this shard would describe hands that are about to be replaced.
+    history_index.forget(self.backend, index, index)
     local saved, err = save_meta(self, kept, index)
     if not saved then
         return nil, err
@@ -87,7 +90,11 @@ local function open_shard(self, index)
     for dropped = first, kept - 1 do
         remove_shard(self, dropped)
     end
-    self.first, self.last, self.tail, self.all = kept, index, {}, nil
+    history_index.drop(self.backend, first, kept)
+    self.first, self.last, self.tail = kept, index, {}
+    if previous then
+        history_index.close(self, previous)
+    end
     return true
 end
 
@@ -104,47 +111,50 @@ function History:append(record)
         end
     end
     self.tail[#self.tail + 1] = record
-    if self.all then
-        self.all[#self.all + 1] = record
-    end
     return store.guarded_save(self.backend, SHARD_PREFIX .. index,
         { version = HISTORY_VERSION, records = self.tail }, store.UNSYNCED)
 end
 
--- Oldest first. The full ring is read the first time a screen asks for it.
+-- Oldest first. It loads every shard, so whoever only needs numbers reads `rows`.
 function History:records()
-    if not self.all then
-        self.all = {}
-        local first, last = bounds(self)
-        for index = first, last do
-            for _, record in ipairs(shard(self, index)) do
-                self.all[#self.all + 1] = record
-            end
-        end
-    end
-    return self.all
-end
-
--- The next full read starts again from the files, so a screen can give the memory back once it is done.
-function History:release()
-    self.all = nil
-end
-
--- The hands of one run, newest first. It reads from the end and stops at the first hand of another run, so
--- the whole ring is never loaded. Without a run id it takes the run of the newest hand.
-function History:of_run(run_id)
     local out = {}
     local first, last = bounds(self)
-    for index = last, first, -1 do
-        local records = shard(self, index)
-        for position = #records, 1, -1 do
-            local record = records[position]
-            if #out == 0 then run_id = run_id or record.run_id end
-            if record.run_id ~= run_id then return out end
+    for index = first, last do
+        for _, record in ipairs(self:shard(index)) do
             out[#out + 1] = record
         end
     end
     return out
+end
+
+-- One row per hand, newest first, up to the first one that `wanted` turns down. Nothing older is read.
+function History:rows(wanted)
+    local out = {}
+    if not self.last then
+        return out
+    end
+    for chunk = history_index.chunk_of(self.last), history_index.chunk_of(self.first), -1 do
+        local rows = history_index.rows(self, chunk)
+        for position = #rows, 1, -1 do
+            local row = rows[position]
+            if shard_of(row.summary.id) < self.first or (wanted and not wanted(row)) then
+                return out
+            end
+            out[#out + 1] = row
+        end
+    end
+    return out
+end
+
+-- The rows of one run, newest first. Without a run id it takes the run of the newest hand.
+function History:of_run(run_id)
+    local newest = true
+    return self:rows(function(row)
+        if newest then
+            run_id, newest = run_id or row.summary.run_id, false
+        end
+        return row.summary.run_id == run_id
+    end)
 end
 
 function History:find(id)
@@ -152,7 +162,7 @@ function History:find(id)
     if not self.last or index < self.first or index > self.last then
         return nil
     end
-    for _, record in ipairs(shard(self, index)) do
+    for _, record in ipairs(self:shard(index)) do
         if record.id == id then
             return record
         end
@@ -161,10 +171,12 @@ end
 
 function History:reset()
     local first, last = bounds(self)
+    -- The rows go first, so a kill in the middle never leaves rows that outlive their hands.
+    history_index.forget(self.backend, first, last)
     for index = first, last do
         remove_shard(self, index)
     end
-    self.first, self.last, self.tail, self.all = nil, nil, {}, nil
+    self.first, self.last, self.tail = nil, nil, {}
     return store.guarded_save(self.backend, META_NAME, { version = HISTORY_VERSION, first = 0, last = 0 })
 end
 

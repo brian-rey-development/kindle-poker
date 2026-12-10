@@ -85,10 +85,8 @@ local function library_loaders(deps)
                 met = game:career().met, venues = deps.venues.all(lang) })
         end,
         character = function(args)
-            local data = { character = characters.public(library.get(args.character_id, lang)),
+            return { character = characters.public(library.get(args.character_id, lang)),
                 record = game:career().met[args.character_id], observed = game:observed(args.character_id) }
-            game:release_history()
-            return data
         end,
     }
 end
@@ -101,26 +99,15 @@ local function hand_data(deps, args)
         venue = record.venue_id and deps.venues.get(record.venue_id, deps.language) or nil }
 end
 
--- The screens keep summaries and numbers, never the records, so the ring is given back once they are built.
-local function from_ring(game, build)
-    local data = build(game:records())
-    game:release_history()
-    return data
-end
-
 local function history_loaders(deps)
     local game = deps.game
     return {
         stats = function()
-            return from_ring(game, function(records)
-                return { metrics = deps.metrics.compute(records, HERO_SEAT),
-                    nets = summaries.nets_oldest_first(records) }
-            end)
+            local rows = game:rows()
+            return { metrics = deps.metrics.compute(rows), nets = summaries.nets_oldest_first(rows) }
         end,
         history = function()
-            return from_ring(game, function(records)
-                return { summaries = summaries.of_records(records, game), venues = deps.venues.all(deps.language) }
-            end)
+            return { summaries = summaries.of_rows(game:rows(), game), venues = deps.venues.all(deps.language) }
         end,
         hand = function(args) return hand_data(deps, args) end,
     }

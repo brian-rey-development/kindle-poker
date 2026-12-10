@@ -314,8 +314,9 @@ The coach estimates the fold probability of each opponent with `profiles.get(vie
 
 hand_record.build(id, hand, mode_kind, roster) --> HandRecord       copy, without `reason` and without numbers that a file cannot store
 hand_record.with_review(record, review) --> HandRecord
-metrics.compute(hand_records, seat) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accuracy }
-metrics.observed(hand_records, character_id) --> { hands, vpip, pfr, af, wtsd }
+hand_row.row_of(record) --> { version, summary, hero, rivals }   ids and numbers only, what the screens read about many hands
+metrics.compute(rows) --> { hands, vpip, pfr, af, wtsd, bb_per_100, coach_accuracy }      the hero
+metrics.observed(rows, character_id) --> { hands, vpip, pfr, af, wtsd }
 ```
 
 `coach_accuracy` is computed from the saved reviews and never runs simulations again. `metrics.observed` counts only the hands where that character was dealt in, and uses only what the player could see. So the library screen never uses the hidden profile.
@@ -342,6 +343,7 @@ game:close_table(run) --> { venue_id, bought_in, chips, hands, placement?, playe
 game:rest() / game:stake() / game:accept_stake() / game:decline_stake()
 game:summary()               --> CareerSummary
 game:records() / game:record(id) / game:observed(character_id) / game:toggle_bookmark(id)
+game:rows() / game:session_rows(run_id)             one row per hand, newest first, without loading the hands
 game:preferences() / game:set_preference(key, value)  --> { coach = false, pause = true, amounts = "money", welcomed = false, language = "auto" }
 game:hall_entries() / game:new_career()
 game:academy_progress() / game:save_academy(progress)
@@ -356,6 +358,7 @@ Files have `version = 1`, except `career` with `version = 2`. The game ignores a
 |---|---|
 | `career` | career, table in progress with its snapshot (saved on the deal, on every human action and when the hand ends; bot actions wait for the next human action or for the Kindle to go to sleep), last session and number of tables |
 | `history` and `history_<n>` | ring of 500 hands in files of 3 hands, so saving a hand writes 3 hands and never the whole ring. An index that spans more files than the ring is discarded |
+| `history_rows_<n>` | cache of the rows of 15 hands, written once when the ring moves past them, without fsync. A missing, damaged or old file is built again from the hands |
 | `hall` | hall of fame, up to 20 careers |
 | `settings` | preferences (coach, pause, amounts, welcome and language), drill progress and careers started |
 | `bookmarks` | ids of the bookmarked hands, up to 200 |

@@ -1,5 +1,5 @@
 local history_store = require("poker/play/history_store")
-local stats_summary = require("poker/stats/summary")
+local metrics = require("poker/stats/metrics")
 local util = require("poker/core/util")
 
 local hand_history = {}
@@ -34,11 +34,11 @@ function History:records()
     return out
 end
 
-function History:release()
-    self.ring:release()
+-- Newest first, like `records`.
+function History:rows()
+    return self.ring:rows()
 end
 
--- Newest first, like `records`.
 function History:of_run(run_id)
     return self.ring:of_run(run_id)
 end
@@ -48,7 +48,7 @@ function History:find(id)
 end
 
 function History:observed(character_id)
-    return stats_summary.observed(self.ring:records(), character_id)
+    return metrics.observed(self.ring:rows(), character_id)
 end
 
 function History:is_bookmarked(id)

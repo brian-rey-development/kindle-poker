@@ -42,15 +42,13 @@ describe("the gateway over a real game", function()
         assert.is_nil(by_id.nobody)
     end)
 
-    it("gives the history ring back once the stats, history and character screens are built", function()
-        local released = 0
-        local release = game.release_history
-        game.release_history = function(self) released = released + 1; return release(self) end
-        api.load("stats")
-        api.load("history")
-        api.load("character", { character_id = "ch_001" })
-        game.release_history = nil
-        assert.are.equal(3, released)
+    it("builds the stats, history, character and session screens without reading the whole history", function()
+        game.records = function() error("the whole history was read") end
+        finally(function() game.records = nil end)
+        for _, name in ipairs({ "stats", "history", "session_end" }) do
+            assert.is_not_nil(api.load(name))
+        end
+        assert.is_not_nil(api.load("character", { character_id = "ch_001" }))
     end)
 
     it("shows the session that just ended, with the bankroll as it is now", function()
