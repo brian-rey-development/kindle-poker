@@ -35,7 +35,7 @@ end
 function heading.paint(canvas, l, block, rect, prep)
     local size = l.px(PORTRAIT_SIZE)
     local id = util.portrait_of(canvas, block)
-    if id then util.portrait(canvas, l, id, { x = rect.x, y = rect.y, w = size, h = size }) end
+    if id then util.framed_image(canvas, l, "portrait", id, { x = rect.x, y = rect.y, w = size, h = size }) end
     local lead = id and math.max(0, math.floor((size - prep.text_h) / 2)) or 0
     local body = { x = rect.x + prep.room, y = rect.y + lead, w = rect.w - prep.room }
     util.paint_lines(canvas, prep.lines, body, { line_h = prep.line_h, size = l.text.l, bold = true, ink = "black" })

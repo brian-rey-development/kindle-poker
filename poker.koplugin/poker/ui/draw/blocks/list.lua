@@ -69,8 +69,8 @@ local function paint_thumb(canvas, l, block, full)
     local id = util.portrait_of(canvas, block)
     if not id then return end
     local size = l.px(THUMB_SIZE)
-    util.portrait(canvas, l, id, { x = full.x, y = full.y + math.floor((full.h - size) / 2), w = size,
-        h = size })
+    util.framed_image(canvas, l, "portrait", id,
+        { x = full.x, y = full.y + math.floor((full.h - size) / 2), w = size, h = size })
 end
 
 function row.paint(canvas, l, block, full, prep)

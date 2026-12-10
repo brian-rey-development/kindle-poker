@@ -53,8 +53,8 @@ describe("venue illustrations", function()
                 if candidate.name == name then entry = candidate end
             end
             local first = render.all_pages(entry, translator.new("es"), KINDLE)[1]
-            assert.are.equal(1, #first.canvas.illustrations, name)
-            assert.are.equal(first.layout.content_width, first.canvas.illustrations[1].box.w, name)
+            assert.are.equal(1, #first.canvas.images.illustration, name)
+            assert.are.equal(first.layout.content_width, first.canvas.images.illustration[1].box.w, name)
             local ids = {}
             for _, control in ipairs(first.arranged.controls) do ids[control.id or "?"] = true end
             assert.is_true(ids.sit and ids.buyin_down, name)
@@ -63,7 +63,7 @@ describe("venue illustrations", function()
 
     it("draws nothing and takes no room when the file is missing", function()
         local canvas = svg_canvas.new(KINDLE.width, KINDLE.height)
-        assert.is_false(canvas:has_illustration("no_such_venue"))
+        assert.is_false(canvas:has_image("illustration", "no_such_venue"))
         local blocks = require("poker/ui/draw/blocks")
         local l = require("poker/ui/page_layout").compute({ width = KINDLE.width, height = KINDLE.height,
             dpi = KINDLE.dpi })
