@@ -13,6 +13,62 @@ local function seats(hero, board, actions, stacks)
     return { scene = { table = spot, board = board } }
 end
 
+local function table_cards(shown)
+    return { scene = { board = shown } }
+end
+
+-- The hand the lesson "your first hand" walks through, the first one of the first_hand family.
+local function first_hand_at(shown, pot)
+    return { scene = { hero = "As Kd", board = shown, pot = pot } }
+end
+
+-- For someone who has never held a deck. It is optional, so it does not keep the next module closed.
+local FROM_ZERO = {
+    id = "00",
+    optional = true,
+    families = { "deck", "ranking" },
+    lessons = {
+        {
+            table_cards("As Kh 7d 4c"),
+            "deck.3.001",
+            table_cards("Ts Jd Qc Kh Ac"),
+            "deck.1.001",
+            "deck.2.001",
+            cards("9h 9s"),
+            "deck.4.001",
+            table_cards("5d 6s 7c 8h 9d"),
+            "deck.5.001",
+        },
+        {
+            { scene = { hero = "As Kd" } },
+            seats("btn", nil, { { "utg", "fold" }, { "mp", "fold" }, { "co", "fold" } }),
+            "first_hand.1.001",
+            first_hand_at("Ah 7c 2d", 65),
+            "first_hand.2.001",
+            first_hand_at("Ah 7c 2d 9s", 145),
+            "first_hand.3.001",
+            first_hand_at("Ah 7c 2d 9s 4c", 145),
+            "first_hand.4.001",
+            hands("As Kd", "Ac Qh", "Ah 7c 2d 9s 4c"),
+            "first_hand.5.001",
+            {},
+        },
+        {
+            {},
+            table_cards("7s 7d Kc 4h 2s"),
+            table_cards("Qs Qd 8c 8h 3s"),
+            "ranking.1.001",
+            table_cards("5s 6d 7c 8h 9s"),
+            "ranking.2.001",
+            table_cards("Ks Kd Kc Kh 3s"),
+            {},
+            "ranking.3.001",
+            "ranking.4.001",
+            "ranking.5.001",
+        },
+    },
+}
+
 local FUNDAMENTALS = {
     id = "01",
     families = { "hand_recognition", "hand_compare", "best_five", "kickers", "rules", "positions" },
@@ -212,4 +268,4 @@ local PROBABILITY = {
     },
 }
 
-return { FUNDAMENTALS, PREFLOP, PROBABILITY }
+return { FROM_ZERO, FUNDAMENTALS, PREFLOP, PROBABILITY }

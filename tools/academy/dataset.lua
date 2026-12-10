@@ -10,6 +10,9 @@ local LEVEL_COUNT = 5
 local DEFAULT_COUNTS = { 20, 20, 20, 20, 20 }
 local MAX_ATTEMPTS = 3000000
 local FAMILIES = {
+    require("academy/families/deck"),
+    require("academy/families/ranking"),
+    require("academy/families/first_hand"),
     require("academy/families/hand_recognition"),
     require("academy/families/hand_compare"),
     require("academy/families/best_five"),
@@ -75,7 +78,9 @@ local function modules_of(files)
             files[#files + 1] = { name = name, content = serialize.module(lesson) }
             lessons[n] = { id = lesson.id, title = lesson.title }
         end
-        modules[position] = { id = module.id, families = module.families, lessons = lessons }
+        modules[position] = {
+            id = module.id, optional = module.optional, families = module.families, lessons = lessons,
+        }
     end
     return modules
 end

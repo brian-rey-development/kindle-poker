@@ -9,6 +9,111 @@ return {
     ["ex.category.quads"] = "Four of a kind",
     ["ex.category.straight_flush"] = "Straight flush",
 
+    ["ex.deck.higher.ask"] = "Which card is higher?",
+    ["ex.deck.higher.explain"] = "{high} beats {low}. Ranks go from 2 to 10, then J, Q, K and A.",
+    ["ex.deck.highest.ask"] = "Which of the five cards on the table is highest?",
+    ["ex.deck.highest.explain"] = "{high} is the highest card on the table.",
+    ["ex.deck.suit.clubs"] = "Tap the three clubs.",
+    ["ex.deck.suit.diamonds"] = "Tap the three diamonds.",
+    ["ex.deck.suit.hearts"] = "Tap the three hearts.",
+    ["ex.deck.suit.spades"] = "Tap the three spades.",
+    ["ex.deck.suit.explain"] = "These three cards share a suit. Their ranks are {cards}.",
+    ["ex.deck.value.ask"] = "Tap the two cards with the same rank. Together they make a pair.",
+    ["ex.deck.value.explain"] = "{cards} make a pair. The two cards have the same rank.",
+    ["ex.deck.run.ask"] = "Tap the five cards with ranks in a row. They make a straight.",
+    ["ex.deck.run.explain"] = "{cards} make a straight. An ace can go before the 2 or after the K.",
+
+    ["ex.ranking.which.ask"] = "Which of these two hands wins?",
+    ["ex.ranking.best.ask"] = "Which hand is the strongest?",
+    ["ex.ranking.worst.ask"] = "Which hand is the weakest?",
+    ["ex.ranking.next.high_card"] = "Which hand is just above high card?",
+    ["ex.ranking.next.pair"] = "Which hand is just above a pair?",
+    ["ex.ranking.next.two_pair"] = "Which hand is just above two pair?",
+    ["ex.ranking.next.trips"] = "Which hand is just above three of a kind?",
+    ["ex.ranking.next.straight"] = "Which hand is just above a straight?",
+    ["ex.ranking.next.flush"] = "Which hand is just above a flush?",
+    ["ex.ranking.next.full_house"] = "Which hand is just above a full house?",
+    ["ex.ranking.next.quads"] = "Which hand is just above four of a kind?",
+    ["ex.ranking.explain.high_card"] =
+        "With high card, no ranks match and there is no straight or flush. An ace, king, nine, six and "
+        .. "three of mixed suits make ace high. High card is at the bottom, just below a pair.",
+    ["ex.ranking.explain.pair"] =
+        "A pair is two cards of the same rank, such as two sevens. It sits just above high card and just "
+        .. "below two pair.",
+    ["ex.ranking.explain.two_pair"] =
+        "Two pair is two pairs of different ranks, such as two queens and two eights. It sits just above "
+        .. "a pair and just below three of a kind.",
+    ["ex.ranking.explain.trips"] =
+        "Three of a kind is three cards of the same rank, such as three nines. It sits just above two "
+        .. "pair and just below a straight.",
+    ["ex.ranking.explain.straight"] =
+        "A straight has five ranks in a row, such as five through nine in mixed suits. It sits just above "
+        .. "three of a kind and just below a flush.",
+    ["ex.ranking.explain.flush"] =
+        "A flush has five cards of one suit, such as the ace, king, nine, six and three of hearts. It "
+        .. "sits just above a straight and just below a full house.",
+    ["ex.ranking.explain.full_house"] =
+        "A full house has three cards of one rank and two of another, such as three tens and two sixes. "
+        .. "It sits just above a flush and just below four of a kind.",
+    ["ex.ranking.explain.quads"] =
+        "Four of a kind is four cards of the same rank, such as four kings. It sits just above a full "
+        .. "house and just below a straight flush.",
+    ["ex.ranking.explain.straight_flush"] =
+        "A straight flush has five ranks in a row, all in one suit. Five through nine of hearts is one "
+        .. "example. It sits at the top, just above four of a kind.",
+
+    ["ex.first_hand.preflop.ask"] = "Everyone before you folded. These are your two cards. What do you do?",
+    ["ex.first_hand.preflop.explain.a"] =
+        "You have two high cards. Either can make a high pair with a card on the table. You raise to 30 "
+        .. "and the big blind calls.",
+    ["ex.first_hand.preflop.explain.b"] =
+        "You already have a high pair, two queens. You raise to 30 and the big blind calls.",
+    ["ex.first_hand.preflop.explain.c"] =
+        "You have two high cards of the same suit. Either can make a high pair with a card on the table. "
+        .. "You raise to 30 and the big blind calls.",
+    ["ex.first_hand.flop.ask"] =
+        "The three flop cards are out. Your opponent checks, which means passing without betting. What do "
+        .. "you do?",
+    ["ex.first_hand.flop.explain.a"] =
+        "Your ace and the ace on the table make a pair. You bet because a weaker pair can call. You could "
+        .. "check for free, so folding gives the hand away.",
+    ["ex.first_hand.flop.explain.b"] =
+        "You have a pair of queens. You bet because your queens are higher than any pair your opponent "
+        .. "could make with one card from the table. You could check for free, so folding gives the hand "
+        .. "away.",
+    ["ex.first_hand.flop.explain.c"] =
+        "Your king and the king on the table make a pair. You bet because a weaker pair can call. You "
+        .. "could check for free, so folding gives the hand away.",
+    ["ex.first_hand.turn.ask.a"] =
+        "You bet and your opponent called. The fourth card is out and you both check. What happens next?",
+    ["ex.first_hand.turn.ask.b"] = "Suppose you bet now and your opponent folds. What happens?",
+    ["ex.first_hand.turn.ask.c"] = "Your opponent bets 50 now. How many chips do you put in to call?",
+    ["ex.first_hand.turn.river"] = "The last card is dealt",
+    ["ex.first_hand.turn.win"] = "You win the pot now",
+    ["ex.first_hand.turn.lose"] = "You lose the pot",
+    ["ex.first_hand.turn.show"] = "You both show your cards",
+    ["ex.first_hand.turn.explain.a"] =
+        "Both players check, so the round ends. The last card, called the river, is dealt.",
+    ["ex.first_hand.turn.explain.b"] =
+        "You win the pot as soon as your opponent folds. Neither of you has to show your cards.",
+    ["ex.first_hand.turn.explain.c"] = "You put in 50 chips to call. That matches your opponent's bet.",
+    ["ex.first_hand.river.ask"] = "All five cards are out. What hand do you have?",
+    ["ex.first_hand.river.explain.a"] = "You have a pair of aces. Your ace goes with the ace on the table.",
+    ["ex.first_hand.river.explain.b"] =
+        "You have two pair. Your two queens make one pair and the two fives on the table make the other.",
+    ["ex.first_hand.river.explain.c"] = "You have a pair of kings. Your king goes with the king on the table.",
+    ["ex.first_hand.showdown.ask"] =
+        "You both show your cards. Hand A is yours and hand B is your opponent's. Who wins?",
+    ["ex.first_hand.showdown.explain.a"] =
+        "You win with a pair of aces. Your opponent also has a pair of aces, so compare the highest card "
+        .. "outside each pair. Your king is higher than the queen.",
+    ["ex.first_hand.showdown.explain.b"] =
+        "You win with queens and fives. Your opponent has eights and fives. The higher pair decides, and "
+        .. "your queens are higher than the eights.",
+    ["ex.first_hand.showdown.explain.c"] =
+        "Your opponent wins. You both have a pair of kings, so compare the highest card outside each "
+        .. "pair. The ace is higher than your jack. You can lose with a good hand.",
+
     ["ex.hand_recognition.ask"] = "What hand do you have?",
     ["ex.hand_recognition.explain"] = "{made}. The five cards are {five}.",
     ["ex.hand_recognition.why.fourFlush"] = "You have four cards of the same suit. A flush takes five.",

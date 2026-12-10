@@ -2,6 +2,9 @@
 return {
     version = 1,
     families = {
+        { id = "deck", levels = { 10, 10, 10, 10, 10 } },
+        { id = "ranking", levels = { 10, 10, 10, 10, 8 } },
+        { id = "first_hand", levels = { 3, 3, 3, 3, 3 } },
         { id = "hand_recognition", levels = { 20, 30, 30, 20, 20 } },
         { id = "hand_compare", levels = { 20, 40, 40, 20, 20 } },
         { id = "best_five", levels = { 20, 30, 30, 20, 20 } },
@@ -16,6 +19,16 @@ return {
         { id = "pot_math", levels = { 20, 20, 20, 20, 20 } },
     },
     modules = {
+        {
+            id = "00",
+            optional = true,
+            families = { "deck", "ranking" },
+            lessons = {
+                { id = "lesson.00.01", title = { key = "lesson.00.01.title" } },
+                { id = "lesson.00.02", title = { key = "lesson.00.02.title" } },
+                { id = "lesson.00.03", title = { key = "lesson.00.03.title" } },
+            },
+        },
         {
             id = "01",
             families = { "hand_recognition", "hand_compare", "best_five", "kickers", "rules", "positions" },
