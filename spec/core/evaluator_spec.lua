@@ -26,14 +26,6 @@ local function category_of(text)
     return evaluator.category(value(text))
 end
 
-local function names(list)
-    local out = {}
-    for i, card in ipairs(list) do
-        out[i] = cards.format(card)
-    end
-    return table.concat(out, " ")
-end
-
 describe("evaluator", function()
     describe("categories", function()
         it("counts every 5-card hand in the textbook category totals", function()
@@ -164,7 +156,7 @@ describe("evaluator", function()
         local function same_ordering(a, b)
             local fast = sign(evaluator.evaluate(a) - evaluator.evaluate(b))
             local slow = sign(reference.evaluate(a) - reference.evaluate(b))
-            assert.are.equal(slow, fast, names(a) .. " vs " .. names(b))
+            assert.are.equal(slow, fast, cards.text(a) .. " vs " .. cards.text(b))
         end
 
         local function deal(generator, count)
@@ -194,7 +186,7 @@ describe("evaluator", function()
             for _ = 1, RANDOM_PAIRS do
                 local h = deal(generator, 7)
                 assert.are.equal(reference.category(reference.evaluate(h)), evaluator.category(evaluator.evaluate(h)),
-                    names(h))
+                    cards.text(h))
             end
         end)
     end)
@@ -227,14 +219,14 @@ describe("evaluator", function()
             assert.are.equal("two_pair", description.category)
             assert.are.equal("hand.two_pair", description.key)
             assert.are.same({ high = "A", low = "8" }, description.params)
-            assert.are.equal("As Ah 8d 8c Kd", names(description.best))
+            assert.are.equal("As Ah 8d 8c Kd", cards.text(description.best))
         end)
 
         it("lists the wheel with the ace last", function()
             local description = evaluator.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
             assert.are.equal("hand.straight", description.key)
             assert.are.same({ high = "5" }, description.params)
-            assert.are.equal("5c 4s 3h 2d Ac", names(description.best))
+            assert.are.equal("5c 4s 3h 2d Ac", cards.text(description.best))
         end)
 
         it("names the trips and the pair of a full house, even with two trips", function()
@@ -256,7 +248,7 @@ describe("evaluator", function()
             local wheel = evaluator.describe(hand("Ac 2d 3h 4s 5c Kd Qh"))
             assert.are.equal("Escalera hasta el cinco", evaluator.render(wheel, spanish))
             local quads = evaluator.describe(hand("Qc Qd Qh Qs 2c 3d 4h"))
-            assert.are.equal("Póker de reinas", evaluator.render(quads, spanish))
+            assert.are.equal("Póker de damas", evaluator.render(quads, spanish))
         end)
     end)
 end)
