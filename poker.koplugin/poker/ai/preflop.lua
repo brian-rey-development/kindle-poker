@@ -1,12 +1,13 @@
 local combos = require("poker/core/combos")
 local equity_table = require("poker/ai/data/preflop_equity")
+local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local preflop = {}
 
 local HEADS_UP_COLUMN = 1
 local MAX_OPPONENTS = 5
-local HEADS_UP = 2
+local HEADS_UP = state.HEADS_UP
 local MAX_FRACTION = 0.95
 
 local POSITION_SCALE = { utg = 0.70, mp = 0.85, co = 1.05, btn = 1.35, sb = 1.0, bb = 1.0 }

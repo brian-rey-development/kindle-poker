@@ -1,9 +1,10 @@
 local state = require("poker/core/engine/state")
 local actions = require("poker/core/engine/actions")
+local util = require("poker/core/util")
 
 local view = {}
 
-local HEADS_UP = 2
+local HEADS_UP = state.HEADS_UP
 local BUTTON_AND_BLINDS = 3
 
 view.POSITION_LABELS = { btn = "BTN", sb = "SB", bb = "BB", utg = "UTG", mp = "HJ", co = "CO" }
@@ -73,12 +74,7 @@ local function seat_views(st, roster)
 end
 
 local function without_reason(event)
-    local copy = {}
-    for k, v in pairs(event) do
-        copy[k] = v
-    end
-    copy.reason = nil
-    return copy
+    return util.update(event, { reason = util.CLEAR })
 end
 
 local function visible_history(log, seat)

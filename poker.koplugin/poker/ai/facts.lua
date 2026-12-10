@@ -1,4 +1,5 @@
 local actions = require("poker/core/engine/actions")
+local state = require("poker/core/engine/state")
 
 local facts = {}
 
@@ -6,7 +7,7 @@ local AGGRESSIVE = actions.AGGRESSIVE
 
 local function new_scan(view)
     return {
-        street = "preflop",
+        street = state.PREFLOP,
         pot = 0,
         bet = view.blinds.big,
         committed = {},
@@ -50,7 +51,6 @@ local function record_of(scan, event)
         kind = event.action,
         to = event.to,
         added = event.added,
-        pot_before = scan.pot,
         raises_before = scan.street_raises,
         frac = size_fraction(scan, event),
         all_in = event.all_in,
@@ -61,7 +61,7 @@ local function note_aggression(scan, event)
     scan.bet = math.max(scan.bet, event.to)
     scan.street_raises = scan.street_raises + 1
     scan.aggressor[scan.street] = event.seat
-    if scan.street == "preflop" then
+    if scan.street == state.PREFLOP then
         scan.preflop_raises = scan.preflop_raises + 1
         scan.pf_aggressor = event.seat
     end
@@ -75,7 +75,7 @@ local function on_acted(scan, event)
     scan.by_seat[event.seat] = seat_actions
     if AGGRESSIVE[event.action] then
         note_aggression(scan, event)
-    elseif event.action == "call" and scan.street == "preflop" and record.raises_before == 0 then
+    elseif event.action == "call" and scan.street == state.PREFLOP and record.raises_before == 0 then
         scan.limpers = scan.limpers + 1
     end
     scan.pot = scan.pot + event.added

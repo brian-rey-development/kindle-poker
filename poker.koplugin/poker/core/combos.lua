@@ -5,6 +5,7 @@ local combos = {}
 
 local RANK_COUNT, CARD_COUNT = cards.RANK_COUNT, cards.DECK_SIZE
 local RANK_KEY_STRIDE = 2048
+local RANKS_IN_CLASS_NAME = 2
 
 combos.COUNT = CARD_COUNT * (CARD_COUNT - 1) / 2
 combos.CLASS_COUNT = RANK_COUNT * RANK_COUNT
@@ -88,7 +89,7 @@ function combos.class_combos(class)
 end
 
 local function normalize(name)
-    return name:sub(1, 2):upper() .. name:sub(3):lower()
+    return name:sub(1, RANKS_IN_CLASS_NAME):upper() .. name:sub(RANKS_IN_CLASS_NAME + 1):lower()
 end
 
 local function resolve_class(spec)

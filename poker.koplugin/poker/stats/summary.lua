@@ -3,7 +3,9 @@ local util = require("poker/core/util")
 
 local summary = {}
 
-local WEAK_KEYS = { __mode = "k" }
+local function delta_or_false(record, seat)
+    return metrics.delta(record, seat) or false
+end
 
 -- A saved hand record is never edited. A review is attached by saving a copy, which is a new key.
 local function delta_reader(cache)
@@ -11,22 +13,13 @@ local function delta_reader(cache)
         if not seat then
             return nil
         end
-        local entry = cache.deltas[record]
-        if not entry then
-            entry = {}
-            cache.deltas[record] = entry
-        end
-        local delta = entry[seat]
-        if delta == nil then
-            delta = metrics.delta(record, seat) or false
-            entry[seat] = delta
-        end
-        return delta or nil
+        local by_seat = cache.deltas.fetch(record, util.memo)
+        return by_seat.fetch(seat, delta_or_false, record, seat) or nil
     end
 end
 
 function summary.new()
-    local cache = { deltas = setmetatable({}, WEAK_KEYS), results = {} }
+    local cache = { deltas = util.memo(nil, true), results = {} }
     cache.read = delta_reader(cache)
     return cache
 end

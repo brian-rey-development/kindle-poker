@@ -1,8 +1,8 @@
 local facts = require("poker/stats/facts")
+local state = require("poker/core/engine/state")
 
 local replay = {}
 
-local PREFLOP = "preflop"
 local BLIND_ANTE = "ante"
 local VERDICT_GOOD = "good"
 
@@ -58,7 +58,7 @@ local HANDLERS = {
 }
 
 function replay.build(record, hero_seat)
-    local run = { streets = { new_street(PREFLOP, {}) }, awards = {}, pot = 0, hero_seat = hero_seat }
+    local run = { streets = { new_street(state.PREFLOP, {}) }, awards = {}, pot = 0, hero_seat = hero_seat }
     run.current = run.streets[1]
     for _, event in ipairs(record.events) do
         local handler = HANDLERS[event.type]

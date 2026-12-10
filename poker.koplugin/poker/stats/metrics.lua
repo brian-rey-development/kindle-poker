@@ -1,8 +1,8 @@
 local facts = require("poker/stats/facts")
+local util = require("poker/core/util")
 
 local metrics = {}
 
-local PER_HUNDRED = 100
 
 local function ratio(numerator, denominator)
     return denominator > 0 and numerator / denominator or 0
@@ -100,7 +100,7 @@ end
 function metrics.compute(hand_records, seat, delta_of)
     local t = totals_of(hand_records, fixed_seat(seat), delta_of or metrics.delta)
     local out = rates_of(t)
-    out.bb_per_100 = ratio(t.big_blinds_won, t.hands) * PER_HUNDRED
+    out.bb_per_100 = ratio(t.big_blinds_won, t.hands) * util.PER_HUNDRED
     out.coach_accuracy = t.decisions > 0 and t.good / t.decisions or nil
     out.reviewed_decisions = t.decisions
     return out

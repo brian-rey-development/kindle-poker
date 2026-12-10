@@ -10,6 +10,7 @@ local PREFLOP, FLOP, TURN, RIVER = "preflop", "flop", "turn", "river"
 local NEXT_STREET = { [PREFLOP] = FLOP, [FLOP] = TURN, [TURN] = RIVER }
 local STREET_CARDS = { [FLOP] = FLOP_CARDS, [TURN] = 1, [RIVER] = 1 }
 
+state.MIN_PLAYERS, state.HEADS_UP = MIN_PLAYERS, MIN_PLAYERS
 state.STREETS = { PREFLOP, FLOP, TURN, RIVER }
 state.PREFLOP, state.FLOP, state.TURN, state.RIVER = PREFLOP, FLOP, TURN, RIVER
 

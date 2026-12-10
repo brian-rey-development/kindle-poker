@@ -18,7 +18,6 @@ local MATCHES = {
 
 hand_filters.ALL = ALL
 hand_filters.BIG_LOSS_BLINDS = BIG_LOSS_BLINDS
-hand_filters.ROW_LIMIT = ROW_LIMIT
 
 function hand_filters.is_known(name)
     return MATCHES[name] ~= nil

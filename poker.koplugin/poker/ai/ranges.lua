@@ -2,6 +2,7 @@ local combos = require("poker/core/combos")
 local facts = require("poker/ai/facts")
 local preflop = require("poker/ai/preflop")
 local profiles = require("poker/ai/profiles")
+local state = require("poker/core/engine/state")
 local strength = require("poker/ai/strength")
 local util = require("poker/core/util")
 
@@ -78,7 +79,7 @@ local MODELS = {
 local function last_preflop_action(actions)
     local last
     for _, action in ipairs(actions or {}) do
-        if action.street == "preflop" and PREFLOP_KIND[action.kind] then
+        if action.street == state.PREFLOP and PREFLOP_KIND[action.kind] then
             last = action
         end
     end
@@ -121,7 +122,7 @@ local function strengths_for(view, size, limit)
 end
 
 local function is_cbet(scan, seat, action)
-    return scan.pf_aggressor == seat and action.street == "flop" and action.raises_before == 0
+    return scan.pf_aggressor == seat and action.street == state.FLOP and action.raises_before == 0
         and action.kind == "bet"
 end
 

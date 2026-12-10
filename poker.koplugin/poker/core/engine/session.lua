@@ -11,7 +11,7 @@ local session = {}
 local VERSION = 1
 local HUMAN_SEAT = 1
 session.HUMAN_SEAT = HUMAN_SEAT
-local MIN_PLAYERS = 2
+
 local RNG_LABELS = { "deal", "bots" }
 local CLEAR, update = util.CLEAR, util.update
 
@@ -42,7 +42,7 @@ local function next_active_seat(s, seat)
 end
 
 local function roster_error(mode, roster)
-    if type(mode) ~= "table" or type(roster) ~= "table" or #roster < MIN_PLAYERS then
+    if type(mode) ~= "table" or type(roster) ~= "table" or #roster < state.MIN_PLAYERS then
         return { code = "invalid_roster" }
     end
     local taken = {}
@@ -118,7 +118,6 @@ function session.with_rng(s, label, generator)
     return update(s, { rngs = store_rng(s.rngs, label, generator) })
 end
 
--- How hot a seat is from 0 to 1, which the driver hands to the profiles module.
 -- The seat infos of everyone at the table, in seat order.
 function session.roster(s)
     local roster = {}
@@ -130,6 +129,7 @@ function session.roster(s)
     return roster
 end
 
+-- How hot a seat is from 0 to 1, which the driver hands to the profiles module.
 function session.mood(s, seat)
     return mood.heat(s.moods, seat)
 end
@@ -173,7 +173,7 @@ local function start_error(s)
     if s.seats[HUMAN_SEAT].status ~= "active" then
         return { code = "human_out" }
     end
-    if count_status(s, "active") < MIN_PLAYERS then
+    if count_status(s, "active") < state.MIN_PLAYERS then
         return { code = "not_enough_players" }
     end
 end
@@ -259,7 +259,7 @@ local function eliminate_all(s, busted, events, elsewhere)
     local alive = count_status(s, "active") + elsewhere
     local placements = {}
     for i, seat in ipairs(busted) do
-        local placement = s.mode.kind == kinds.TOURNAMENT and alive - i + 1 or nil
+        local placement = kinds.is_tournament(s.mode) and alive - i + 1 or nil
         placements[seat] = placement
         s = eliminate(s, events, seat, placement)
     end
@@ -292,7 +292,7 @@ local function sole_survivor(s)
 end
 
 local function last_standing(s, alive, elsewhere)
-    local ends_without_refills = s.mode.kind == kinds.TOURNAMENT or not s.mode.replace_busted
+    local ends_without_refills = kinds.is_tournament(s.mode) or not s.mode.replace_busted
     return alive == 1 and elsewhere == 0 and ends_without_refills
 end
 
@@ -303,7 +303,7 @@ local function game_result(s, placements, elsewhere)
         return { placement = placements[HUMAN_SEAT], winner_seat = decided and sole_survivor(s) or nil }
     end
     if human.status == "active" and last_standing(s, alive, elsewhere) then
-        return { placement = s.mode.kind == kinds.TOURNAMENT and 1 or nil, winner_seat = HUMAN_SEAT }
+        return { placement = kinds.is_tournament(s.mode) and 1 or nil, winner_seat = HUMAN_SEAT }
     end
 end
 

@@ -23,8 +23,8 @@ describe("hand filters", function()
 
     it("stops at the row limit", function()
         local list = {}
-        for index = 1, hand_filters.ROW_LIMIT + 10 do list[index] = summary(index) end
-        assert.are.equal(hand_filters.ROW_LIMIT, #hand_filters.apply(list, "won"))
+        for index = 1, 70 do list[index] = summary(index) end
+        assert.are.equal(60, #hand_filters.apply(list, "won"))
     end)
 
     it("offers the doubtful filter only once a hand was reviewed", function()

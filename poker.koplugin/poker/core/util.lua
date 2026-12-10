@@ -3,6 +3,7 @@ local util = {}
 local WEAK_KEYS = { __mode = "k" }
 
 util.CLEAR = {}
+util.PER_HUNDRED = 100
 
 function util.copy(map)
     local out = {}

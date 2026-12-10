@@ -1,5 +1,6 @@
 local actions = require("poker/core/engine/actions")
 local hand_log = require("poker/core/engine/hand_log")
+local state = require("poker/core/engine/state")
 
 local facts = {}
 
@@ -35,7 +36,7 @@ local function on_acted(f, event)
         return
     end
     f.folded = f.folded or event.action == "fold"
-    if f.street == "preflop" then
+    if f.street == state.PREFLOP then
         on_preflop_action(f, event)
     else
         on_postflop_action(f, event)
@@ -44,7 +45,7 @@ end
 
 local function on_street(f, event)
     f.street = event.street
-    f.saw_flop = f.saw_flop or (event.street == "flop" and f.dealt and not f.folded)
+    f.saw_flop = f.saw_flop or (event.street == state.FLOP and f.dealt and not f.folded)
 end
 
 local function on_shown(f, event)
@@ -76,7 +77,7 @@ local HANDLERS = {
 
 local function blank(seat)
     return {
-        seat = seat, street = "preflop", dealt = false, folded = false, vpip = false, pfr = false,
+        seat = seat, street = state.PREFLOP, dealt = false, folded = false, vpip = false, pfr = false,
         aggressive = 0, calls = 0, saw_flop = false, showdown = false, pot = 0,
     }
 end

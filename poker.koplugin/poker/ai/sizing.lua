@@ -1,6 +1,7 @@
 local balance = require("poker/ai/balance")
 local dice = require("poker/ai/dice")
 local intent = require("poker/ai/intent")
+local state = require("poker/core/engine/state")
 local util = require("poker/core/util")
 
 local sizing = {}
@@ -24,7 +25,7 @@ end
 
 -- A slowplayer that reaches the river with a strong hand bets the pot, since that is where it collects.
 local function river_fraction(ctx, edge, fraction)
-    local collecting = ctx.view.street == "river" and ctx.profile.slowplay >= BIG_RIVER_SLOWPLAY
+    local collecting = ctx.view.street == state.RIVER and ctx.profile.slowplay >= BIG_RIVER_SLOWPLAY
     if collecting and edge >= BIG_RIVER_EDGE then
         return math.max(fraction, POT_FRACTION)
     end

@@ -6,6 +6,7 @@ local estimate = require("poker/ai/estimate")
 local evaluator = require("poker/core/evaluator")
 local intent = require("poker/ai/intent")
 local sizing = require("poker/ai/sizing")
+local state = require("poker/core/engine/state")
 local strength = require("poker/ai/strength")
 local trap = require("poker/ai/trap")
 
@@ -87,7 +88,7 @@ end
 
 local function continuation_bet(ctx, spot)
     local view = ctx.view
-    if view.street ~= "flop" or ctx.scan.pf_aggressor ~= view.seat or ctx.opponents > MAX_CBET_OPPONENTS then
+    if view.street ~= state.FLOP or ctx.scan.pf_aggressor ~= view.seat or ctx.opponents > MAX_CBET_OPPONENTS then
         return nil
     end
     local frequency = ctx.profile.cbet * (ctx.opponents == 1 and 1 or MULTIWAY_CBET) * balance.cbet_lean(ctx)
@@ -157,7 +158,7 @@ end
 
 local function semi_bluff_raise(ctx, spot)
     local chance = ctx.profile.bluff * ctx.profile.aggression * SEMI_RAISE_SHARE
-    if spot.draw < MIN_DRAW or ctx.view.street == "river" or not dice.chance(ctx.roll, chance) then
+    if spot.draw < MIN_DRAW or ctx.view.street == state.RIVER or not dice.chance(ctx.roll, chance) then
         return nil
     end
     return aggressive(ctx, spot, sizing.bluff_fraction(ctx), "draw", "semi_bluff_raise")
