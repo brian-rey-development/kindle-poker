@@ -50,7 +50,7 @@ end
 
 local function upgraded_career(old)
     local fresh = state.new(old.seed)
-    local carried = state.with(old, {
+    local carried = state.with(state.without(old, "started_at"), {
         version = state.VERSION, bankroll = old.bankroll + refund_of(old.seated), day = calendar.FIRST_DAY,
         reputation = 0, invitations = {}, news = {}, results = {}, trophies = kept_trophies(old.trophies),
     })

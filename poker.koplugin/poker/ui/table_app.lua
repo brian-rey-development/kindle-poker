@@ -168,17 +168,12 @@ function TableApp:ask_to_leave()
     self.menu.set_items(self:menu_items())
 end
 
-function TableApp:stay()
-    self.confirming_leave = false
-    self.menu.set_items(self:menu_items())
-end
-
 function TableApp:leave_confirmation_items()
     local t = self.t
     return {
         { text = t("ui.menu.leave_warning"), dim = true, select_enabled = false },
         { text = t("ui.menu.leave_confirm"), callback = function() self:leave() end },
-        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:stay() end) },
+        { text = t("ui.menu.resume"), callback = self:menu_action(function() self:close_menu() end) },
     }
 end
 
