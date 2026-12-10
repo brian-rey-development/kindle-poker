@@ -1,4 +1,5 @@
 local demo_gateway = require("support/demo/gateway")
+local translator = require("support/demo/translator")
 
 local pages = {}
 
@@ -14,6 +15,10 @@ function pages.blocks_of(page, kind)
         if block.kind == kind then out[#out + 1] = block end
     end
     return out
+end
+
+function pages.page_of(model, data, state)
+    return model.page(state or model.initial({}, data), data, translator.new("es"))
 end
 
 return pages

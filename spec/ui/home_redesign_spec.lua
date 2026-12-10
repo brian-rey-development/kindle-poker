@@ -1,5 +1,6 @@
 local demo_gateway = require("support/demo/gateway")
 local home = require("poker/ui/models/home")
+local pages = require("support/pages")
 local translator = require("support/demo/translator")
 
 local t = translator.new("es")
@@ -14,21 +15,15 @@ local function data_with(change)
     return data
 end
 
-local function page_of(change, state)
-    return home.page(state or home.initial({}), data_with(change), t)
-end
+local blocks_of = pages.blocks_of
 
-local function of_kind(page, kind)
-    local out = {}
-    for _, block in ipairs(page.blocks) do
-        if block.kind == kind then out[#out + 1] = block end
-    end
-    return out
+local function page_of(change, state)
+    return pages.page_of(home, data_with(change), state)
 end
 
 local function rows_by_title(page)
     local out = {}
-    for _, row in ipairs(of_kind(page, "chevron_row")) do out[row.title] = row end
+    for _, row in ipairs(blocks_of(page, "chevron_row")) do out[row.title] = row end
     return out
 end
 
@@ -45,22 +40,22 @@ describe("home as a career dashboard", function()
         local page = page_of()
         assert.are.equal("CARRERA DE PÓKER", page.header.title)
         assert.are.equal("Salir", page.back)
-        local pair = of_kind(page, "pair")[1]
+        local pair = blocks_of(page, "pair")[1]
         assert.are.equal("DÍA 24", pair.left)
         assert.are.equal("Miércoles", pair.right)
-        local amount = of_kind(page, "amount")[1]
+        local amount = blocks_of(page, "amount")[1]
         assert.are.equal("BANCA TOTAL", amount.label)
         assert.are.equal("USD 785,00", amount.value)
     end)
 
     it("shows the category and the reputation in two columns", function()
-        local columns = of_kind(page_of(), "columns")[1]
+        local columns = blocks_of(page_of(), "columns")[1]
         assert.are.same({ label = "CATEGORÍA", value = "Recreativo" }, columns.left)
         assert.are.same({ label = "REPUTACIÓN", value = "34" }, columns.right)
     end)
 
     it("opens the open table as the session in progress with a continue button", function()
-        local card = of_kind(page_of(), "session")[1]
+        local card = blocks_of(page_of(), "session")[1]
         assert.are.equal("current", card.caption)
         assert.are.equal("Central Club", card.title)
         assert.are.equal("Mano 24", card.left)
@@ -70,7 +65,7 @@ describe("home as a career dashboard", function()
     end)
 
     it("offers explore and rest side by side, and rest says what day comes next", function()
-        local pair = of_kind(page_of(), "button_row")[1]
+        local pair = blocks_of(page_of(), "button_row")[1]
         assert.are.equal("Explorar mesas", pair.buttons[1].label)
         assert.are.same({ to = "home", args = { view = "venues" } }, pair.buttons[1].go)
         assert.are.equal("Descansar", pair.buttons[2].label)
@@ -89,13 +84,13 @@ describe("home as a career dashboard", function()
         assert.are.same({ to = "training" }, dock.items[3].go)
         local more = home.page(home.initial({ view = "more" }), data_with(), t)
         local titles = {}
-        for _, row in ipairs(of_kind(more, "chevron_row")) do titles[#titles + 1] = row.title end
+        for _, row in ipairs(blocks_of(more, "chevron_row")) do titles[#titles + 1] = row.title end
         assert.are.same({ "Estadísticas", "Historial", "Salón de la fama", "Ajustes" }, titles)
         assert.is_true(more.dock.items[4].selected)
     end)
 
     it("shows the last session only inside the card flow of the dashboard and never needs a hero", function()
-        assert.are.equal(0, #of_kind(page_of(), "hero"))
+        assert.are.equal(0, #blocks_of(page_of(), "hero"))
     end)
 
     it("puts a pending stake proposal first and disables resting until it is answered", function()
@@ -103,14 +98,14 @@ describe("home as a career dashboard", function()
             without_table(d)
             d.career.stake = { phase = "offered", backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
         end)
-        local card = of_kind(page, "session")[1]
+        local card = blocks_of(page, "session")[1]
         assert.are.equal("next", card.caption)
         assert.are.same({ to = "stake" }, card.go)
-        assert.is_true(of_kind(page, "button_row")[1].buttons[2].disabled)
+        assert.is_true(blocks_of(page, "button_row")[1].buttons[2].disabled)
     end)
 
     it("offers an invitation that is open and affordable ahead of the tables", function()
-        local card = of_kind(page_of(function(d)
+        local card = blocks_of(page_of(function(d)
             without_table(d)
             d.career.bankroll, d.career.peak_bankroll = RICH, RICH
             d.career.unlocked_venues.westbourne_private = true
@@ -121,7 +116,7 @@ describe("home as a career dashboard", function()
     end)
 
     it("offers today's tournament when the bankroll covers it", function()
-        local card = of_kind(page_of(function(d)
+        local card = blocks_of(page_of(function(d)
             without_table(d)
             d.career.day = d.career.day + SUNDAY_OFFSET
         end), "session")[1]
@@ -132,7 +127,7 @@ describe("home as a career dashboard", function()
     end)
 
     it("falls back to the best table the bankroll supports, keeping venue_id on its action", function()
-        local card = of_kind(page_of(without_table), "session")[1]
+        local card = blocks_of(page_of(without_table), "session")[1]
         assert.are.equal("PRÓXIMA OPORTUNIDAD", t("ui.home.caption." .. card.caption))
         assert.are.equal("Central Club", card.title)
         assert.are.equal("Jugar →", card.action)
@@ -140,7 +135,7 @@ describe("home as a career dashboard", function()
     end)
 
     it("makes resting the card when nothing is playable", function()
-        local card = of_kind(page_of(function(d)
+        local card = blocks_of(page_of(function(d)
             without_table(d)
             d.career.bankroll = 500
         end), "session")[1]
@@ -151,7 +146,7 @@ end)
 
 describe("home stage bar", function()
     local function bar_of(change)
-        return of_kind(page_of(change), "segments")[1]
+        return blocks_of(page_of(change), "segments")[1]
     end
 
     it("takes the percent, the bar and the text from the same bankroll figure", function()
@@ -188,7 +183,7 @@ describe("the full venue list", function()
         local page = home.page(home.initial(ALL), data, t)
         assert.are.equal("venues", page.id)
         assert.is_true(page.back == true)
-        assert.are.equal(#data.venues, #of_kind(page, "chevron_row"))
+        assert.are.equal(#data.venues, #blocks_of(page, "chevron_row"))
     end)
 
     it("compares the venues in one line each and keeps go.args.venue_id on every row", function()

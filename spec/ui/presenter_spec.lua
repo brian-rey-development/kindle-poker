@@ -2,6 +2,7 @@ local cards = require("poker/core/cards")
 local fixture = require("fixtures/hand_headsup")
 local i18n = require("poker/i18n/init")
 local presenter = require("poker/ui/presenter")
+local tables = require("support/tables")
 
 local t = i18n.new("es")
 local SESSION = { roster = fixture.hand_record.roster }
@@ -11,7 +12,7 @@ local ALL_EVENTS = 14
 local FLOP_EVENTS = 9
 
 local function model_of(state, turn, settings)
-    return presenter.table_model(SESSION, state, settings or SETTINGS, turn)
+    return tables.model_of({ session = SESSION, state = state, turn = turn }, settings or SETTINGS)
 end
 
 local function preflop_model(overrides)

@@ -1,6 +1,5 @@
 local career_over = require("poker/ui/models/career_over")
 local demo_career = require("support/demo/career")
-local demo_gateway = require("support/demo/gateway")
 local drill_model = require("poker/ui/models/drill")
 local hand_model = require("poker/ui/models/hand")
 local home = require("poker/ui/models/home")
@@ -9,6 +8,7 @@ local payouts = require("poker/career/payouts")
 local stake_model = require("poker/ui/models/stake")
 local translator = require("support/demo/translator")
 local library = require("poker/ui/models/library")
+local pages = require("support/pages")
 local session_end = require("poker/ui/models/session_end")
 local settings = require("poker/ui/models/settings")
 local series = require("poker/ui/models/series")
@@ -17,20 +17,8 @@ local venue_model = require("poker/ui/models/venue")
 local venues = require("poker/career/venues")
 
 local t = translator.new("es")
-local gateway = demo_gateway.new()
+local blocks_of, load = pages.blocks_of, pages.load
 local RICH = 1000000000
-
-local function load(name, args)
-    return gateway.load(name, args)
-end
-
-local function blocks_of(page, kind)
-    local out = {}
-    for _, block in ipairs(page.blocks) do
-        if block.kind == kind then out[#out + 1] = block end
-    end
-    return out
-end
 
 local function find(page, predicate)
     for _, block in ipairs(page.blocks) do

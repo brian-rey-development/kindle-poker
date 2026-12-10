@@ -1,4 +1,5 @@
 local demo_career = require("support/demo/career")
+local common = require("poker/ui/models/common")
 local demo_gateway = require("support/demo/gateway")
 local payouts = require("poker/career/payouts")
 local primitives = require("support/primitives_scene")
@@ -41,25 +42,34 @@ local function unlock_all(data)
     for _, venue in ipairs(data.venues) do data.career.unlocked_venues[venue.id] = true end
 end
 
+local function stake_of(phase)
+    return { phase = phase, backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
+end
+
+local function home_without_table()
+    local data = load("home")
+    data.resume = nil
+    return data
+end
+
+local function fresh_home()
+    local data = with_bankroll(home_without_table(), FRESH_BANKROLL)
+    data.career.unlocked_venues, data.career.hands = { home_game = true }, 0
+    data.career.peak_bankroll = FRESH_BANKROLL
+    data.career.reputation, data.career.news, data.career.day = 0, {}, 1
+    return data
+end
+
 local function home_variants()
     local rich = with_bankroll(load("home"), SEVEN_FIGURES)
     unlock_all(rich)
-    local fresh = with_bankroll(load("home"), FRESH_BANKROLL)
-    fresh.career.unlocked_venues, fresh.career.hands = { home_game = true }, 0
-    fresh.career.peak_bankroll = FRESH_BANKROLL
-    fresh.resume = nil
-    fresh.career.reputation, fresh.career.news, fresh.career.day = 0, {}, 1
-    local offered = load("home")
-    offered.resume = nil
-    offered.career.bankroll, offered.career.stake = POOR_BANKROLL, { phase = "offered", backer = "ch_046",
-        venue_id = "sunday_deepstack", entry = 10000 }
-    local staked = load("home")
-    staked.resume = nil
-    staked.career.stake = { phase = "active", backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
+    local offered, staked = home_without_table(), home_without_table()
+    offered.career.bankroll, offered.career.stake = POOR_BANKROLL, stake_of("offered")
+    staked.career.stake = stake_of("active")
     return {
         scene("home", "home", load("home")),
         scene("home_rich", "home", rich),
-        scene("home_fresh", "home", fresh),
+        scene("home_fresh", "home", fresh_home()),
         scene("home_stake_offered", "home", offered),
         scene("home_stake_active", "home", staked),
     }
@@ -88,6 +98,11 @@ local function venue_variants()
         end),
         venue_scene("venue_short", "central_club", POOR_BANKROLL),
         venue_scene("venue_reputation", "montecarlo_high_roller", SEVEN_FIGURES),
+    }
+end
+
+local function access_variants()
+    return {
         venue_scene("venue_invited", "westbourne_private", SEVEN_FIGURES, function(data)
             data.career.reputation = 40
             open_to("westbourne_private")(data)
@@ -97,7 +112,7 @@ local function venue_variants()
         end),
         venue_scene("venue_staked", "sunday_deepstack", POOR_BANKROLL, function(data)
             data.career.day = data.venue.weekday
-            data.career.stake = { phase = "active", backer = "ch_046", venue_id = "sunday_deepstack", entry = 10000 }
+            data.career.stake = stake_of("active")
         end),
         venue_scene("venue_seven_figures", "harbour_room", SEVEN_FIGURES, function(data)
             data.career.reputation = 300
@@ -159,29 +174,28 @@ local function empty_variants()
     }
 end
 
-function gallery.scenes()
-    local out = {}
-    local groups = {
-        home_variants(), venue_variants(), training_variants(), history_variants(), empty_variants(),
-        {
-            scene("welcome", "welcome", with_bankroll(load("welcome"), FRESH_BANKROLL)),
-            scene("session_end", "session_end", load("session_end")),
-            scene("session_end_tournament", "session_end", tournament_end(false)),
-            scene("session_end_forfeit", "session_end", tournament_end(true)),
-            scene("session_end_staked", "session_end", staked_end()),
-            scene("stake", "stake", load("stake")),
-            scene("career_over", "career_over", load("career_over")),
-            scene("hall", "hall", load("hall")),
-            scene("library", "library", load("library")),
-            scene("character", "character", load("character", { character_id = "ch_001" })),
-            scene("settings", "settings", load("settings")),
-        },
-        { primitives.scene() },
+local function career_variants()
+    return {
+        scene("welcome", "welcome", with_bankroll(load("welcome"), FRESH_BANKROLL)),
+        scene("session_end", "session_end", load("session_end")),
+        scene("session_end_tournament", "session_end", tournament_end(false)),
+        scene("session_end_forfeit", "session_end", tournament_end(true)),
+        scene("session_end_staked", "session_end", staked_end()),
+        scene("stake", "stake", load("stake")),
+        scene("career_over", "career_over", load("career_over")),
+        scene("hall", "hall", load("hall")),
+        scene("library", "library", load("library")),
+        scene("character", "character", load("character", { character_id = "ch_001" })),
+        scene("settings", "settings", load("settings")),
     }
-    for _, group in ipairs(groups) do
-        for _, entry in ipairs(group) do out[#out + 1] = entry end
-    end
-    return out
+end
+
+function gallery.scenes()
+    local groups = {
+        home_variants(), venue_variants(), access_variants(), training_variants(), history_variants(), empty_variants(),
+        career_variants(), { primitives.scene() },
+    }
+    return common.append({}, unpack(groups))
 end
 
 function gallery.every_character()

@@ -1,6 +1,7 @@
 local cards = require("poker/core/cards")
 local hand_model = require("poker/ui/models/hand")
 local history = require("poker/ui/models/history")
+local pages = require("support/pages")
 local render = require("support/render")
 local translator = require("support/demo/translator")
 
@@ -18,16 +19,10 @@ local function summary(id, overrides)
     return out
 end
 
-local function page_of(summaries, filter)
-    return history.page({ filter = filter or "all" }, { summaries = summaries, venues = VENUES }, t)
-end
+local blocks_of = pages.blocks_of
 
-local function blocks_of(page, kind)
-    local out = {}
-    for _, block in ipairs(page.blocks) do
-        if block.kind == kind then out[#out + 1] = block end
-    end
-    return out
+local function page_of(summaries, filter)
+    return pages.page_of(history, { summaries = summaries, venues = VENUES }, { filter = filter or "all" })
 end
 
 local function labels(tabs)
@@ -259,8 +254,8 @@ describe("hand replayer", function()
         for _, screen in ipairs(render.SCREENS) do
             for street = 1, 2 do
                 local entry = { name = "x", screen = "hand", state = { street = street }, data = data }
-                local pages = render.all_pages(entry, t, screen, "")
-                assert.is_true(#pages >= 1)
+                local rendered = render.all_pages(entry, t, screen, "")
+                assert.is_true(#rendered >= 1)
             end
         end
     end)

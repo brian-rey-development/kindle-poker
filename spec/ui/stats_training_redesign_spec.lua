@@ -1,22 +1,10 @@
-local demo_gateway = require("support/demo/gateway")
+local pages = require("support/pages")
 local stats = require("poker/ui/models/stats")
 local training = require("poker/ui/models/training")
 local translator = require("support/demo/translator")
 
 local t = translator.new("es")
-local gateway = demo_gateway.new()
-
-local function load(name, args)
-    return gateway.load(name, args)
-end
-
-local function blocks_of(page, kind)
-    local out = {}
-    for _, block in ipairs(page.blocks) do
-        if block.kind == kind then out[#out + 1] = block end
-    end
-    return out
-end
+local blocks_of, load = pages.blocks_of, pages.load
 
 local function index_of_text(page, text)
     for index, block in ipairs(page.blocks) do

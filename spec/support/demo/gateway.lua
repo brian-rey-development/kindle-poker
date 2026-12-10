@@ -1,5 +1,6 @@
 local demo_career = require("support/demo/career")
 local demo_records = require("support/demo/records")
+local util = require("poker/core/util")
 
 local demo_gateway = {}
 
@@ -37,7 +38,7 @@ local function characters_index()
     return demo_career.character_map()
 end
 
-local function loaders(state)
+local function career_loaders(state)
     return {
         home = function()
             return { career = demo_career.career(), venues = demo_career.venues(), resume = demo_career.resume(),
@@ -51,6 +52,12 @@ local function loaders(state)
             local first = demo_career.venues()[1]
             return { career = demo_career.career(), minimum_buy_in = first.buy_in.min, first_venue = first }
         end,
+        settings = function() return { preferences = state.preferences } end,
+    }
+end
+
+local function ending_loaders()
+    return {
         session_end = function()
             return { venue = demo_gateway.venue_by_id("central_club"), bought_in = SESSION.bought_in,
                 chips = SESSION.chips, hands = SESSION.hands, bankroll = demo_career.career().bankroll + SESSION.chips,
@@ -66,6 +73,11 @@ local function loaders(state)
                 minimum_buy_in = MINIMUM_BUY_IN }
         end,
         hall = function() return { careers = demo_career.hall(), characters = demo_career.character_map() } end,
+    }
+end
+
+local function library_loaders()
+    return {
         library = function()
             return { characters = demo_career.characters(), met = demo_career.career().met,
                 venues = demo_career.venues() }
@@ -77,13 +89,23 @@ local function loaders(state)
         end,
         training = function() return { progress = { pot_odds = { done = 12, correct = 9 } } } end,
         drill = drill_data,
-        stats = function()
-            return { metrics = demo_career.metrics(), nets = demo_career.series() }
-        end,
+    }
+end
+
+local function history_loaders()
+    return {
+        stats = function() return { metrics = demo_career.metrics(), nets = demo_career.series() } end,
         history = function() return { summaries = demo_career.summaries() } end,
         hand = function() return { record = demo_records.hand_record() } end,
-        settings = function() return { preferences = state.preferences } end,
     }
+end
+
+local function loaders(state)
+    local out = career_loaders(state)
+    for _, group in ipairs({ ending_loaders(), library_loaders(), history_loaders() }) do
+        out = util.merge(out, group)
+    end
+    return out
 end
 
 local function effects(state)
