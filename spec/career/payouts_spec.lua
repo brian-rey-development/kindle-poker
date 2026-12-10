@@ -16,7 +16,7 @@ describe("tournament payouts", function()
     it("add up to the prize pool to the cent, which is the field times the entry minus the fee", function()
         for _, venue in ipairs(ladder.tournaments()) do
             local total = 0
-            for _, prize in ipairs(payouts.schedule(venue)) do total = total + prize end
+            for _, prize in ipairs(ladder.payout_schedule(venue)) do total = total + prize end
             assert.are.equal(venue.field * (venue.buy_in.min - venue.fee), total, venue.id)
             assert.are.equal(venues.prize_pool(venue), total, venue.id)
         end
@@ -24,7 +24,7 @@ describe("tournament payouts", function()
 
     it("never grow from a better place to a worse one, and the last paid place beats the entry", function()
         for _, venue in ipairs(ladder.tournaments()) do
-            local schedule = payouts.schedule(venue)
+            local schedule = ladder.payout_schedule(venue)
             for place = 2, #schedule do
                 assert.is_true(schedule[place] <= schedule[place - 1], venue.id .. " place " .. place)
             end
@@ -34,7 +34,7 @@ describe("tournament payouts", function()
 
     it("make first place more than double second place in a big field", function()
         local venue = venues.get("world_championship")
-        local schedule = payouts.schedule(venue)
+        local schedule = ladder.payout_schedule(venue)
         assert.is_true(schedule[1] > 2 * schedule[2])
     end)
 end)

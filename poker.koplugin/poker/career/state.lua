@@ -17,7 +17,7 @@ function state.without(current, key)
     return out
 end
 
-function state.unlocked_at(current, worth)
+local function unlocked_at(current, worth)
     local unlocked = {}
     for _, venue in ipairs(venues.all()) do
         unlocked[venue.id] = access.is_open(current, venue, worth)
@@ -46,7 +46,7 @@ end
 
 function state.new(seed, stamp)
     local fresh = util.merge(starting_values(seed, stamp), empty_records())
-    fresh.unlocked_venues = state.unlocked_at(fresh, STARTING_BANKROLL)
+    fresh.unlocked_venues = unlocked_at(fresh, STARTING_BANKROLL)
     return fresh
 end
 

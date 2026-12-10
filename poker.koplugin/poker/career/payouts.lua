@@ -40,12 +40,12 @@ local function build(venue)
     return prizes
 end
 
-function payouts.schedule(venue)
+local function schedule(venue)
     return built.fetch(venue, build, venue)
 end
 
 function payouts.prize(venue, placement)
-    return placement and payouts.schedule(venue)[placement] or 0
+    return placement and schedule(venue)[placement] or 0
 end
 
 return payouts

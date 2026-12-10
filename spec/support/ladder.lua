@@ -1,3 +1,4 @@
+local payouts = require("poker/career/payouts")
 local venues = require("poker/career/venues")
 
 local ladder = {}
@@ -22,6 +23,12 @@ end
 
 function ladder.cashes()
     return of_kind("cash")
+end
+
+function ladder.payout_schedule(venue)
+    local schedule = {}
+    for place = payouts.FIRST_PLACE, payouts.places(venue) do schedule[place] = payouts.prize(venue, place) end
+    return schedule
 end
 
 function ladder.top()

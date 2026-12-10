@@ -28,18 +28,22 @@ end
 describe("stages", function()
     it("follow the highest bankroll and each one starts where the first venue of that stage opens", function()
         assert.are.equal("recreational", (stages.of(0)))
-        for index, id in ipairs(STAGE_IDS) do
-            local floor = stages.floor(id)
-            assert.are.same({ id, index }, { stages.of(floor) })
-            if floor > 0 then assert.are.equal(STAGE_IDS[index - 1], (stages.of(floor - 1))) end
+        local bankroll, index = 0, 1
+        while stages.next(bankroll) do
+            local upcoming = stages.next(bankroll)
+            index = index + 1
+            assert.are.same({ STAGE_IDS[index], index }, { stages.of(upcoming.floor) })
+            assert.are.equal(STAGE_IDS[index - 1], (stages.of(upcoming.floor - 1)))
+            bankroll = upcoming.floor
         end
+        assert.are.equal(#STAGE_IDS, index)
     end)
 
     it("say what the next stage needs, and nothing at the top", function()
         local next_stage = stages.next(0)
         assert.are.equal("local_regular", next_stage.id)
-        assert.are.equal(stages.floor("local_regular"), next_stage.floor)
-        assert.is_nil(stages.next(stages.floor("elite")))
+        assert.are.same({ "local_regular", 2 }, { stages.of(next_stage.floor) })
+        assert.is_nil(stages.next(math.huge))
     end)
 end)
 

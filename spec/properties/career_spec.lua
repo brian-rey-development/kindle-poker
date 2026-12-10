@@ -1,5 +1,6 @@
 local career = require("poker/career/career")
 local gen = require("support/gen")
+local ladder = require("support/ladder")
 local payouts = require("poker/career/payouts")
 local staking = require("poker/career/staking")
 local state = require("poker/career/state")
@@ -176,7 +177,7 @@ describe("career money properties", function()
     it("shares out exactly the prize pool of every tournament, in a non-increasing order of places", function()
         for _, venue in ipairs(venues.all()) do
             if venue.kind == "tournament" then
-                local schedule, total = payouts.schedule(venue), 0
+                local schedule, total = ladder.payout_schedule(venue), 0
                 for place, prize in ipairs(schedule) do
                     total = total + prize
                     assert.is_true(is_whole(prize) and prize > 0, venue.id .. " place " .. place)

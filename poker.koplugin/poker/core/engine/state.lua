@@ -60,7 +60,7 @@ function state.count(players, predicate)
 end
 
 -- Walks the table clockwise starting after seat and may come back to seat itself last.
-function state.seat_after(players, seat, predicate)
+local function seat_after(players, seat, predicate)
     local n = #players
     for step = 1, n do
         local p = players[(seat - 1 + step) % n + 1]
@@ -70,7 +70,7 @@ function state.seat_after(players, seat, predicate)
     end
 end
 
-function state.needs_action(st, p, active_count)
+local function needs_action(st, p, active_count)
     if p.status ~= "active" then
         return false
     end
@@ -80,10 +80,10 @@ function state.needs_action(st, p, active_count)
     return p.last_seen_bet == nil and active_count >= MIN_PLAYERS
 end
 
-function state.next_actor(st, after_seat)
+local function next_actor(st, after_seat)
     local active = state.count(st.players, state.can_act)
-    return state.seat_after(st.players, after_seat, function(p)
-        return state.needs_action(st, p, active)
+    return seat_after(st.players, after_seat, function(p)
+        return needs_action(st, p, active)
     end)
 end
 
@@ -141,7 +141,7 @@ end
 
 local function blind_seats(st)
     local function next_seated(seat)
-        return state.seat_after(st.players, seat, state.is_seated).seat
+        return seat_after(st.players, seat, state.is_seated).seat
     end
     local first = next_seated(st.button)
     if state.count(st.players, state.is_seated) == MIN_PLAYERS then
@@ -268,7 +268,7 @@ end
 
 local function finish_uncontested(st)
     return_uncalled(st)
-    local winner = state.seat_after(st.players, st.button, state.in_hand)
+    local winner = seat_after(st.players, st.button, state.in_hand)
     settle(st, { [winner.seat] = 0 })
 end
 
@@ -295,7 +295,7 @@ end
 
 function state.advance(st, last_seat)
     while state.count(st.players, state.in_hand) > 1 do
-        local actor = state.next_actor(st, last_seat)
+        local actor = next_actor(st, last_seat)
         if actor then
             st.to_act = actor.seat
             return

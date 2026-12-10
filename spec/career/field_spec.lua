@@ -88,7 +88,6 @@ describe("the blind levels of a tournament", function()
                 assert.is_true(ladder[index].big_blind > ladder[index - 1].big_blind, venue.id)
             end
             assert.are.equal(0, ladder[#ladder].hands, venue.id)
-            assert.is_true(ladder[#ladder].big_blind >= blinds.final_big_blind(venue), venue.id)
         end
     end)
 

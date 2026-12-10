@@ -32,12 +32,12 @@ end
 
 -- The last level is the one where the average stack at the final table is about 15 big blinds, so a
 -- table of six cannot stall there.
-function blinds.final_big_blind(venue)
+local function final_big_blind(venue)
     return math.floor(venue.field * venue.starting_stack / venue.seats / FINAL_AVERAGE_BIG_BLINDS)
 end
 
 function blinds.ladder(venue)
-    local levels, big_blind, target = {}, venue.big_blind, blinds.final_big_blind(venue)
+    local levels, big_blind, target = {}, venue.big_blind, final_big_blind(venue)
     levels[1] = level_of(1, big_blind, HANDS_PER_LEVEL)
     levels[1].small_blind, levels[1].ante = venue.small_blind, 0
     while big_blind < target do

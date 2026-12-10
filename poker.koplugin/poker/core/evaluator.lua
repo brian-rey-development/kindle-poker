@@ -44,18 +44,18 @@ end
 
 local function build_top_tables()
     local top = { [0] = { [0] = 0 } }
-    for count = 1, 5 do
+    for count = 1, MIN_HAND do
         top[count] = { [0] = 0 }
     end
     for mask = 1, MASK_COUNT - 1 do
         local highest = mask > 1 and lshift(top[1][rshift(mask, 1)], 1) or 1
         local rest = bxor(mask, highest)
         top[1][mask] = highest
-        for count = 2, 5 do
+        for count = 2, MIN_HAND do
             top[count][mask] = bor(highest, top[count - 1][rest])
         end
     end
-    TOP1, TOP2, TOP3, TOP5 = top[1], top[2], top[3], top[5]
+    TOP1, TOP2, TOP3, TOP5 = top[1], top[2], top[3], top[MIN_HAND]
 end
 
 local function build_straight_table()

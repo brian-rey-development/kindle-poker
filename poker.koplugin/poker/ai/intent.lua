@@ -18,7 +18,7 @@ function intent.call(legal)
     return intent.safe(legal)
 end
 
-function intent.shove(legal)
+local function shove(legal)
     if legal.all_in and legal.all_in > (legal.call or 0) then
         return { type = "all_in" }
     end
@@ -28,7 +28,7 @@ end
 function intent.aggress(legal, total)
     local range = legal.bet or legal.raise
     if not range then
-        return intent.shove(legal)
+        return shove(legal)
     end
     local amount = util.clamp(util.round(total), range.min, range.max)
     if amount >= range.max then
