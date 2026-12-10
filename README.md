@@ -8,7 +8,7 @@ Designed for grayscale e-ink displays. Play entirely offline, at your own pace.
 
 ![Kindle Poker](docs/cover.png)
 
-**100 opponents · 20 venues · 6 career stages · Offline play**
+**100 opponents · 20 venues · 6 career stages · English and Spanish · Offline play**
 
 ## Screenshots
 
@@ -91,7 +91,7 @@ Developed for the Kindle Basic with a 600 × 800 display.
 
 Save files are stored in `koreader/settings/poker/`.
 
-The current in-game language is Spanish.
+The game is in English and Spanish. It follows the KOReader language, and **Settings → Language** switches it at any time away from the table.
 
 ## Development
 
@@ -111,7 +111,7 @@ Kindle Poker is written in Lua and uses LuaJIT. The poker engine is independent 
 | `make check` | Run linting and the full test suite |
 | `make simulate HANDS=3000` | Simulate hands between bots and compare playing styles |
 | `make bench` | Benchmark hand evaluation and equity calculations |
-| `luajit tools/preview.lua out/` | Render all screens as SVG previews |
+| `luajit tools/preview.lua --lang en out/` | Render every screen as SVG, in `en` or `es` |
 | `make deploy-usb` | Deploy to a Kindle mounted at `/Volumes/Kindle` |
 | `KINDLE_HOST=<ip> make deploy` | Deploy over KOReader's SSH server |
 
@@ -127,9 +127,11 @@ The game separates poker rules, opponent behavior, career progression, persisten
 | `career/` | Progression, venues, reputation, staking, and payouts |
 | `play/` | Table orchestration and persistence |
 | `ui/` | Screen models, layout, and KOReader rendering |
-| `i18n/es/` | Spanish localization |
+| `i18n/` | English and Spanish text, number formats per language |
 
 Architecture tests enforce module boundaries through `spec/architecture_spec.lua`, keeping the poker engine independent of the interface.
+
+Beyond example tests, `spec/properties/` checks invariants over hundreds of seeded random cases: chips are never created or lost, the evaluator always picks the best five cards, and a save loads back exactly. A failure prints its seed, and `PROP_SEED=<n> busted <spec file>` replays it. `spec/i18n/` renders every screen in a marker language and fails if any text skips translation.
 
 ### Simulation and testing
 
@@ -149,7 +151,8 @@ Game content is separated from its underlying mechanics.
 | --- | --- |
 | Opponents | `poker/ai/data/characters.lua` |
 | Venues and tournaments | `poker/career/data/venues.lua` |
-| Localization | `poker/i18n/es/` |
+| Interface text | `poker/i18n/en/`, `poker/i18n/es/` |
+| English opponent and venue text | `poker/ai/data/characters_en.lua`, `poker/career/data/venues_en.lua` |
 
 Content definitions have corresponding validation tests. Run `make check` after making changes.
 
