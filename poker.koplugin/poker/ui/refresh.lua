@@ -80,14 +80,17 @@ function refresh.zone_signatures(model)
     return zones
 end
 
-function refresh.changed_zones(old, new)
-    local before, after = refresh.zone_signatures(old), refresh.zone_signatures(new)
+function refresh.diff(before, after)
     local changed = {}
     for zone, value in pairs(after) do
         if before[zone] ~= value then changed[#changed + 1] = zone end
     end
     table.sort(changed)
     return changed
+end
+
+function refresh.changed_zones(old, new)
+    return refresh.diff(refresh.zone_signatures(old), refresh.zone_signatures(new))
 end
 
 local flashed_at
