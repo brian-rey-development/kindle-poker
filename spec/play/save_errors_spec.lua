@@ -55,6 +55,27 @@ describe("a save that fails during a hand", function()
         error("no hero action ended a hand")
     end)
 
+    it("is written again by the flush of the next suspend, so the settled hand reaches the disk", function()
+        local backend, run = seated()
+        local save, failed = backend.save, false
+        backend.save = function(name, data, options)
+            local settling = name == "career" and data.table and data.table.snapshot.hand == nil
+            if settling and not failed then
+                failed = true
+                return nil, { code = "write_failed" }
+            end
+            return save(name, data, options)
+        end
+        local policy = play_env.policy(3, "mixed")
+        for _ = 1, MAX_STEPS do
+            if run:hero_turn() then run:human_act(policy.choose(run:legal())) else run:advance() end
+            if run:hand_finished() then break end
+        end
+        assert.is_true(failed)
+        assert.is_true(run:flush())
+        assert.are.equal(run.game:career().hands, backend.load("career").career.hands)
+    end)
+
     it("still gives the table screen a frame to paint", function()
         local backend, run = seated()
         local source = live_source.new(run, function() return false end)

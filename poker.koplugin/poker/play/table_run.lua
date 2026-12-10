@@ -70,7 +70,7 @@ end
 
 function Run:save(career_state, options)
     local ok, err = self.game:commit(career_state, self:entry(), options)
-    if ok then self.unsaved = false end
+    self.unsaved = not ok
     return ok, err
 end
 
