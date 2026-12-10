@@ -34,6 +34,14 @@ function History:records()
     return out
 end
 
+function History:recent(limit)
+    return self.ring:newest(limit)
+end
+
+function History:release()
+    self.ring:release()
+end
+
 -- Newest first, like `records`.
 function History:of_run(run_id)
     return self.ring:recent(run_id)

@@ -295,6 +295,14 @@ function Game:records()
     return self.history:records()
 end
 
+function Game:recent_records(limit)
+    return self.history:recent(limit)
+end
+
+function Game:release_history()
+    self.history:release()
+end
+
 function Game:session_records(run_id)
     return self.history:of_run(run_id)
 end

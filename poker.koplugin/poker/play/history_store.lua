@@ -115,8 +115,26 @@ function History:records()
     return self.all
 end
 
+-- The next full read starts again from the files, so a screen can give the memory back once it is done.
+function History:release()
+    self.all = nil
+end
+
 function History:shard(index)
     return index == self.last and self.tail or read_shard(self.backend, index)
+end
+
+-- The newest limit hands, newest first, reading only the shards that hold them.
+function History:newest(limit)
+    local out = {}
+    for index = self.last or -1, self.first or 0, -1 do
+        if #out >= limit then return out end
+        local records = self:shard(index)
+        for position = #records, math.max(#records - (limit - #out) + 1, 1), -1 do
+            out[#out + 1] = records[position]
+        end
+    end
+    return out
 end
 
 -- The hands of one run, newest first. It reads from the end and stops at the first hand of another run, so
