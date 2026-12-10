@@ -1,14 +1,14 @@
 local actions = require("poker/core/engine/actions")
+local cards = require("poker/core/cards")
 local state = require("poker/core/engine/state")
 local reducer = require("poker/core/engine/reducer")
 local util = require("poker/core/util")
 
 local replay = {}
 
-local DECK_SIZE = 52
 
-local function push_all(deck, used, cards)
-    for _, card in ipairs(cards) do
+local function push_all(deck, used, dealt)
+    for _, card in ipairs(dealt) do
         used[card] = true
         deck[#deck + 1] = card
     end
@@ -24,7 +24,7 @@ local function build_deck(events)
             end
         end
     end
-    for card = 0, DECK_SIZE - 1 do
+    for card = 0, cards.DECK_SIZE - 1 do
         if not used[card] then
             deck[#deck + 1] = card
         end

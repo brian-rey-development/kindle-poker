@@ -5,17 +5,15 @@ local band, bor, bxor, lshift, rshift = bit.band, bit.bor, bit.bxor, bit.lshift,
 
 local evaluator = {}
 
-local RANK_COUNT = 13
-local SUIT_COUNT = 4
-local CARD_COUNT = 52
-local MASK_COUNT = 8192
+local RANK_COUNT, SUIT_COUNT, DECK_SIZE = cards.RANK_COUNT, cards.SUIT_COUNT, cards.DECK_SIZE
+local MASK_COUNT = lshift(1, RANK_COUNT)
 local MIN_HAND, MAX_HAND = 5, 7
 local ACE, FIVE = 12, 3
 local STRAIGHT_LENGTH = 5
 local WHEEL_MASK = 0x100F
 
-local FIELD_SHIFT = 13
-local CATEGORY_SHIFT = 26
+local FIELD_SHIFT = RANK_COUNT
+local CATEGORY_SHIFT = 2 * RANK_COUNT
 local FIELD_MASK = MASK_COUNT - 1
 
 local SUIT_BITS = 4
@@ -38,7 +36,7 @@ local RANK_BIT, SUIT_INCREMENT = {}, {}
 local TOP1, TOP2, TOP3, TOP5, STRAIGHT_HIGH = {}, {}, {}, {}, {}
 
 local function build_card_tables()
-    for card = 0, CARD_COUNT - 1 do
+    for card = 0, DECK_SIZE - 1 do
         RANK_BIT[card] = lshift(1, cards.rank(card))
         SUIT_INCREMENT[card] = lshift(1, SUIT_BITS * cards.suit(card))
     end
@@ -67,6 +65,10 @@ local function build_straight_table()
         local wheel = band(mask, WHEEL_MASK) == WHEEL_MASK and lshift(1, FIVE) or 0
         STRAIGHT_HIGH[mask] = run ~= 0 and lshift(TOP1[run], STRAIGHT_LENGTH - 1) or wheel
     end
+end
+
+function evaluator.has_straight(rank_mask)
+    return STRAIGHT_HIGH[rank_mask] ~= 0
 end
 
 local function pack(category, primary, kickers)
@@ -229,7 +231,7 @@ local function find_five(hand, value, start, pick)
     end
 end
 
-local function arrange(best, is_wheel)
+local function sort_by_count(best)
     local counts = {}
     for _, card in ipairs(best) do
         local rank = cards.rank(card)
@@ -245,6 +247,10 @@ local function arrange(best, is_wheel)
         end
         return a > b
     end)
+end
+
+local function arrange(best, is_wheel)
+    sort_by_count(best)
     if is_wheel then
         table.insert(best, table.remove(best, 1))
     end

@@ -3,8 +3,7 @@ local util = require("poker/core/util")
 
 local combos = {}
 
-local RANK_COUNT = 13
-local CARD_COUNT = 52
+local RANK_COUNT, CARD_COUNT = cards.RANK_COUNT, cards.DECK_SIZE
 local RANK_KEY_STRIDE = 2048
 
 combos.COUNT = CARD_COUNT * (CARD_COUNT - 1) / 2

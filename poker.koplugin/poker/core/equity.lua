@@ -2,13 +2,14 @@ local cards = require("poker/core/cards")
 local combos = require("poker/core/combos")
 local evaluator = require("poker/core/evaluator")
 local rng_module = require("poker/core/rng")
+local util = require("poker/core/util")
 
 local equity = {}
 
 local evaluate7 = evaluator.evaluate7
 local draw_below, next_float = rng_module.draw_below, rng_module.next_float
 
-local DECK_SIZE = 52
+local DECK_SIZE = cards.DECK_SIZE
 local BOARD_SIZE = 5
 local HAND_SIZE = 2
 local VALID_BOARD_SIZES = { [0] = true, [3] = true, [4] = true, [5] = true }
@@ -77,7 +78,7 @@ local function build_sources(opponents, known)
         else
             sources[i] = range_source(opponent, known)
             if sources[i].n == 0 then
-                return nil, { code = "empty_range", detail = i }
+                return util.fail("empty_range", i)
             end
         end
     end
@@ -313,7 +314,7 @@ local function run_exact(p)
     p.stamp = p.stamp + 1
     walk_opponents(p, acc, 1, 1)
     if acc.n == 0 then
-        return nil, { code = "no_deals" }
+        return util.fail("no_deals")
     end
     return finish(acc, true)
 end
@@ -342,22 +343,26 @@ local function precise_enough(run)
     return run.acc.n >= run.min_samples and stderr_of(run.acc) <= run.target_stderr
 end
 
+local function exact_due(run, elapsed, now)
+    if not (run.try_exact and calibrated(run, elapsed)) then
+        return false
+    end
+    run.try_exact = false
+    return exact_fits(run, elapsed, now)
+end
+
 local function simulate(run)
     local p, clock = run.p, run.opts.clock
     while true do
         if not run_batch(p, run.opts.rng, run.acc) then
-            return nil, { code = "unsatisfiable_ranges" }
+            return util.fail("unsatisfiable_ranges")
         end
         local now = clock.now_ms()
         if now >= run.deadline or run.acc.n >= run.max_samples then
             return finish(run.acc, false)
         end
-        local elapsed = now - run.started
-        if run.try_exact and calibrated(run, elapsed) then
-            run.try_exact = false
-            if exact_fits(run, elapsed, now) then
-                return run_exact(p)
-            end
+        if exact_due(run, now - run.started, now) then
+            return run_exact(p)
         end
         if precise_enough(run) then
             return finish(run.acc, false)

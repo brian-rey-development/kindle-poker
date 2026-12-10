@@ -6,13 +6,10 @@ local util = require("poker/core/util")
 
 local strength = {}
 
-local band, bor, lshift, rshift = bit.band, bit.bor, bit.lshift, bit.rshift
+local band, bor, lshift = bit.band, bit.bor, bit.lshift
 local evaluate, evaluate7 = evaluator.evaluate, evaluator.evaluate7
 local combo_cards, COMBO_COUNT = combos.cards, combos.COUNT
 
-local RANK_COUNT = 13
-local MASK_COUNT = 8192
-local WHEEL_MASK = 0x100F
 local FULL_BOARD = 5
 local FLUSH_DRAW_OUTS = 9
 local FLUSH_DRAW_SIZE = 4
@@ -21,24 +18,17 @@ local MAX_OUTS = 15
 local OUT_VALUE = { [2] = 0.04, [1] = 0.022 }
 local CACHE_SIZE = 4
 
-local has_straight = {}
+local has_straight = evaluator.has_straight
 local cache = util.memo(CACHE_SIZE)
 
-local function build_straight_table()
-    for mask = 0, MASK_COUNT - 1 do
-        local run = band(mask, rshift(mask, 1), rshift(mask, 2), rshift(mask, 3), rshift(mask, 4))
-        has_straight[mask] = run ~= 0 or band(mask, WHEEL_MASK) == WHEEL_MASK
-    end
-end
-
 local function straight_outs(mask)
-    if has_straight[mask] then
+    if has_straight(mask) then
         return 0
     end
     local outs = 0
-    for rank = 0, RANK_COUNT - 1 do
+    for rank = 0, cards.RANK_COUNT - 1 do
         local rank_bit = lshift(1, rank)
-        if band(mask, rank_bit) == 0 and has_straight[bor(mask, rank_bit)] then
+        if band(mask, rank_bit) == 0 and has_straight(bor(mask, rank_bit)) then
             outs = outs + OUTS_PER_STRAIGHT_RANK
         end
     end
@@ -148,7 +138,5 @@ function strength.draw_of(board, hole)
     end
     return draw_equity(hole[1], hole[2], board_info(board, #board))
 end
-
-build_straight_table()
 
 return strength
