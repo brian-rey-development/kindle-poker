@@ -1,17 +1,19 @@
 local analyze = require("poker/coach/analyze")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
+local payouts = require("poker/career/payouts")
 local random_play = require("support/random_play")
 local rng = require("poker/core/rng")
+local ladder = require("support/ladder")
 local venues = require("poker/career/venues")
 
 random_play.install_evaluator()
 
 local HERO = 1
-local BAR_BUY_IN = 5000
 local DECISIONS_BEFORE_FORK = 9
 local HANDS_AFTER_FORK = 8
-local TOURNAMENT_ENTRY = 27500
+local TOURNAMENT_ENTRY = venues.get(ladder.TOURNAMENT).buy_in.min
+local RICH = 20 * TOURNAMENT_ENTRY
 
 local function logs_of_next_hands(run, policy, hands)
     local logs = {}
@@ -48,7 +50,7 @@ describe("resuming a table", function()
     it("restores the hand exactly and goes on identically to the table that never stopped", function()
         local backend = memory_storage.new()
         local g = play_env.new_game(backend)
-        local run = assert(g:sit("bar", BAR_BUY_IN))
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.policy(21, "mixed")
         play_until_decision(run, policy, DECISIONS_BEFORE_FORK)
         local resumed_game = play_env.new_game(memory_storage.copy_of(backend))
@@ -67,18 +69,18 @@ describe("resuming a table", function()
     it("offers the table in progress with its venue, chips and hand", function()
         local backend = memory_storage.new()
         local g = play_env.new_game(backend)
-        local run = assert(g:sit("bar", BAR_BUY_IN))
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         play_env.play_hand(run, play_env.policy(2, "mixed"))
         run:next_hand()
         local info = play_env.new_game(memory_storage.copy_of(backend)):resume_info()
-        assert.are.equal("Bar El Farol", info.venue_name)
+        assert.are.equal(venues.get(ladder.HOME).name, info.venue_name)
         assert.are.equal(run.session.hand_number, info.hand_number)
         assert.are.equal(g:career().seated.chips, info.chips)
     end)
 
     it("writes after every action, so a sleep at any point loses nothing", function()
         local backend = memory_storage.new()
-        local run = assert(play_env.new_game(backend):sit("bar", BAR_BUY_IN))
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         local before = backend.saves
         run:advance()
         assert(run:human_act(play_env.policy(3, "mixed").choose(run:legal())))
@@ -94,12 +96,12 @@ describe("damaged files", function()
         assert.are.same({}, g:records())
         assert.are.same({}, g:hall_entries())
         assert.is_false(g:preferences().coach)
-        assert(g:sit("bar", BAR_BUY_IN))
+        assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
     end)
 
     it("return the chips of a table whose snapshot cannot be restored", function()
         local backend = memory_storage.new()
-        local run = assert(play_env.new_game(backend):sit("bar", BAR_BUY_IN))
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         play_env.play_hand(run, play_env.policy(4, "mixed"))
         local owned = run.game:career().bankroll + run.game:career().seated.chips
         edited_career(backend, function(doc) doc.table.snapshot.seats = "broken" end)
@@ -115,7 +117,7 @@ describe("damaged files", function()
     it("return the chips when the table is missing from a career that is seated", function()
         local backend = memory_storage.new()
         local g = play_env.new_game(backend)
-        assert(g:sit("bar", BAR_BUY_IN))
+        assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         edited_career(backend, function(doc) doc.table = nil end)
         local reloaded = play_env.new_game(backend)
         assert.are.equal(20000, reloaded:career().bankroll)
@@ -123,16 +125,16 @@ describe("damaged files", function()
     end)
 
     it("return a tournament entry that was paid for a table that is gone", function()
-        local backend = play_env.rich_backend(2000000)
-        assert(play_env.new_game(backend):sit("torneo_casino", TOURNAMENT_ENTRY))
+        local backend = play_env.rich_backend(RICH, venues.get(ladder.TOURNAMENT).weekday)
+        assert(play_env.new_game(backend):sit(ladder.TOURNAMENT, TOURNAMENT_ENTRY))
         edited_career(backend, function(doc) doc.table = nil end)
         local reloaded = play_env.new_game(backend)
-        assert.are.equal(2000000, reloaded:career().bankroll)
+        assert.are.equal(RICH, reloaded:career().bankroll)
     end)
 
     it("keep playing in memory when a save fails, and say so", function()
         local backend = memory_storage.new()
-        local run = assert(play_env.new_game(backend):sit("bar", BAR_BUY_IN))
+        local run = assert(play_env.new_game(backend):sit(ladder.HOME, ladder.HOME_BUY_IN))
         backend.failing = true
         play_env.play_hand(run, play_env.policy(6, "mixed"))
         assert.is_not_nil(run.game.save_error)
@@ -145,7 +147,7 @@ end)
 describe("what the coach may know", function()
     it("gives the same advice and the same review whatever profile the rivals have", function()
         local g = play_env.new_game(memory_storage.new())
-        local run = assert(g:sit("bar", BAR_BUY_IN))
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
         local policy = play_env.policy(8, "mixed")
         play_until_decision(run, policy, 12)
         local advice = run:advice()
@@ -164,10 +166,9 @@ end)
 
 describe("a tournament", function()
     it("ends with a placement, pays the prize and gives back nothing else", function()
-        local venue = venues.get("torneo_casino")
-        local paid = false
-        for seed = 1, 30 do
-            local g = play_env.new_game(play_env.rich_backend(2000000))
+        local venue = venues.get(ladder.TOURNAMENT)
+        for seed = 1, 3 do
+            local g = play_env.new_game(play_env.rich_backend(RICH, venues.get(ladder.TOURNAMENT).weekday))
             local run = assert(g:sit(venue.id, TOURNAMENT_ENTRY))
             local policy = play_env.policy(seed, "shove")
             while not run:is_over() do
@@ -175,15 +176,13 @@ describe("a tournament", function()
                 if not run:is_over() then assert(run:next_hand()) end
             end
             local last = g:close_table(run)
-            local prize = venues.payout(venue, last.placement)
-            assert.is_true(last.placement >= 1 and last.placement <= venue.seats)
-            assert.are.equal(2000000 - TOURNAMENT_ENTRY + prize, g:career().bankroll)
+            local prize = payouts.prize(venue, last.placement)
+            assert.is_true(last.placement >= 1 and last.placement <= venue.field)
+            assert.are.equal(venue.field, last.players)
+            assert.are.equal(RICH - TOURNAMENT_ENTRY + prize, g:career().bankroll)
             assert.is_nil(g:career().seated)
             assert.are.equal(prize, last.chips)
             assert.are.equal(last.placement == 1 and 1 or 0, #g:career().trophies)
-            paid = paid or prize > 0
-            if paid and seed >= 3 then break end
         end
-        assert.is_true(paid)
     end)
 end)

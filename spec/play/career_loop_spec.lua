@@ -2,12 +2,12 @@ local facts = require("poker/stats/facts")
 local memory_storage = require("support/memory_storage")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
+local ladder = require("support/ladder")
 local venues = require("poker/career/venues")
 
 random_play.install_evaluator()
 
 local HERO = 1
-local BAR_BUY_IN = 5000
 local HANDS = 40
 local STARTING_BANKROLL = 20000
 local RICH = 2000000
@@ -55,7 +55,7 @@ local function nets_of(records)
     return total
 end
 
-describe("a career at the bar", function()
+describe("a career at the home game", function()
     local backend = memory_storage.new()
     local g = play_env.new_game(backend)
 
@@ -66,13 +66,13 @@ describe("a career at the bar", function()
     end)
 
     it("takes the buy-in out of the bankroll and keeps bankroll plus table chips equal to what was owned", function()
-        local run = assert(g:sit("bar", BAR_BUY_IN))
-        assert.are.equal(STARTING_BANKROLL - BAR_BUY_IN, g:career().bankroll)
+        local run = assert(g:sit(ladder.HOME, ladder.HOME_BUY_IN))
+        assert.are.equal(STARTING_BANKROLL - ladder.HOME_BUY_IN, g:career().bankroll)
         local played = play_table(g, run, HANDS, play_env.policy(11, "mixed"))
         assert.is_true(played > 5)
         local last = g:close_table(run)
         assert.are.equal(played, last.hands)
-        assert.are.equal(STARTING_BANKROLL - BAR_BUY_IN + last.chips, g:career().bankroll)
+        assert.are.equal(STARTING_BANKROLL - ladder.HOME_BUY_IN + last.chips, g:career().bankroll)
         assert.are.equal(STARTING_BANKROLL + nets_of(g:records()), g:career().bankroll)
         assert.is_nil(g:career().seated)
     end)
@@ -91,8 +91,8 @@ describe("a career at the bar", function()
 
     it("shows the last session to the result screen", function()
         local last = g:last_session()
-        assert.are.equal("bar", last.venue_id)
-        assert.are.equal(BAR_BUY_IN, last.bought_in)
+        assert.are.equal(ladder.HOME, last.venue_id)
+        assert.are.equal(ladder.HOME_BUY_IN, last.bought_in)
         assert.is_nil(g:resume_info())
     end)
 end)
@@ -100,7 +100,7 @@ end)
 describe("a casino table with rake", function()
     it("takes the rake from the pots and never creates or loses a chip", function()
         local g = play_env.new_game(play_env.rich_backend(RICH))
-        local run = assert(g:sit("casino_1_2", 20000))
+        local run = assert(g:sit(ladder.CAPPED, venues.get(ladder.CAPPED).buy_in.min))
         play_table(g, run, HANDS, play_env.policy(5, "mixed"))
         g:close_table(run)
         local raked = 0
@@ -115,10 +115,10 @@ end)
 
 describe("busting the career", function()
     it("ends it for good when the bankroll cannot cover the cheapest buy-in, and files it in the hall", function()
-        local cheapest = venues.get("bar").buy_in.min
+        local cheapest = venues.get(ladder.HOME).buy_in.min
         local backend = play_env.backend(cheapest + 100)
         local g = play_env.new_game(backend)
-        local run = assert(g:sit("bar", cheapest))
+        local run = assert(g:sit(ladder.HOME, cheapest))
         play_table(g, run, 200, play_env.policy(9, "shove"))
         g:close_table(run)
         assert.is_true(g:is_over())

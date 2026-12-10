@@ -206,7 +206,8 @@ describe("presenter settings", function()
     it("shows a level in tournaments", function()
         local tournament = presenter.table_model({ roster = SESSION.roster, level = 3 }, fixture.preflop_hero_to_act,
             SETTINGS, { legal = fixture.legal_preflop_hero })
-        assert.are.equal("Nivel 3 · Ciegas USD 0,25/0,50", tournament.header.text)
+        assert.are.equal("Nivel 3 · Ciegas 25/50", tournament.header.text)
+        assert.are.equal("9.975", tournament.hero.stack_text)
     end)
 end)
 

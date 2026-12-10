@@ -1,14 +1,15 @@
+local ladder = require("support/ladder")
 local live_source = require("poker/ui/live_source")
 local play_env = require("support/play_env")
 local random_play = require("support/random_play")
 
 random_play.install_evaluator()
 
-local BUY_IN = 5000
+local BUY_IN = ladder.HOME_BUY_IN
 
 local function sat_down(coach)
     local game = play_env.new_game(play_env.backend(20000))
-    local run = assert(game:sit("bar", BUY_IN))
+    local run = assert(game:sit(ladder.HOME, BUY_IN))
     return live_source.new(run, function() return coach end), run
 end
 

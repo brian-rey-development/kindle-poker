@@ -7,12 +7,12 @@ local navigator = require("poker/ui/navigator")
 local play_env = require("support/play_env")
 local registry = require("poker/ui/models/registry")
 local rng = require("poker/core/rng")
+local ladder = require("support/ladder")
 local venues = require("poker/career/venues")
 
 local ui_env = {}
 
 local DRILL_SEED = 7
-local BAR_BUY_IN = 5000
 
 ui_env.t = i18n.new("es")
 
@@ -32,10 +32,10 @@ function ui_env.page(api, name, args)
     return ui_env.navigator(api, name, args):page()
 end
 
--- A game that has played hands at the bar and stood up, so every screen has real data to show.
+-- A game that has played hands at the home game and stood up, so every screen has real data to show.
 function ui_env.played_game(hands)
     local game = play_env.new_game(play_env.backend(20000))
-    local run = assert(game:sit("bar", BAR_BUY_IN))
+    local run = assert(game:sit(ladder.HOME, ladder.HOME_BUY_IN))
     local policy = play_env.policy(3, "mixed")
     for _ = 1, hands do
         play_env.play_hand(run, policy)

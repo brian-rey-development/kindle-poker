@@ -127,16 +127,32 @@ local function frame_over()
     return { state = state, pending = finish_actions }
 end
 
+local TOURNAMENT_FIELDS = {
+    { entrants = 2000, remaining = 412, paid = 300, in_the_money = false, final_table = false },
+    { entrants = 2000, remaining = 118, paid = 300, in_the_money = true, final_table = false },
+    { entrants = 2000, remaining = 6, paid = 300, in_the_money = true, final_table = true },
+}
+local TOURNAMENT_LEVEL = 9
+
+local function framed(frame, session)
+    return { session = session, state = frame.state,
+        turn = { legal = frame.legal, advice = frame.advice, pending_events = frame.pending } }
+end
+
 function demo.frames()
     local builders = { frame_facing_bet, frame_waiting, frame_turn, frame_over }
     local out = {}
     for index, build in ipairs(builders) do
-        local frame = build()
-        out[index] = {
-            session = { roster = ROSTER },
-            state = frame.state,
-            turn = { legal = frame.legal, advice = frame.advice, pending_events = frame.pending },
-        }
+        out[index] = framed(build(), { roster = ROSTER })
+    end
+    return out
+end
+
+-- The same hand at a tournament table, with the field as the players left see it.
+function demo.tournament_frames()
+    local out = {}
+    for index, field in ipairs(TOURNAMENT_FIELDS) do
+        out[index] = framed(frame_facing_bet(), { roster = ROSTER, level = TOURNAMENT_LEVEL, field = field })
     end
     return out
 end

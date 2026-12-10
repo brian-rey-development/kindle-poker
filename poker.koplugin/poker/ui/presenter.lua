@@ -14,9 +14,9 @@ local MIN_GRANULARITY = 1
 local function context(session, state, settings, turn)
     local roster = {}
     for _, info in ipairs(session.roster or {}) do roster[info.seat] = info end
-    local fmt = settings.amounts == "chips" and format.chips or format.money
+    local money = settings.amounts ~= "chips" and session.level == nil
     return {
-        t = settings.t, fmt = fmt, money = settings.amounts ~= "chips", session = session, state = state,
+        t = settings.t, fmt = money and format.money or format.chips, money = money, session = session, state = state,
         settings = settings, turn = turn or {}, roster = roster, hero_seat = settings.hero_seat or HERO_SEAT,
     }
 end
@@ -328,14 +328,24 @@ local function blinds_text(ctx)
     return format.blinds(config.small_blind, config.big_blind, ctx.money)
 end
 
+local function field_text(ctx, field)
+    local params = { remaining = format.chips(field.remaining), entrants = format.chips(field.entrants),
+        paid = format.chips(field.paid) }
+    if field.final_table then return ctx.t("ui.header.final_table", params) end
+    return ctx.t(field.in_the_money and "ui.header.field_paid" or "ui.header.field", params)
+end
+
 local function header_model(ctx)
     local level = ctx.session.level
     local blinds = blinds_text(ctx)
     local key = level and "ui.header.level" or "ui.header.hand"
+    local field = ctx.session.field
     return {
         hand_number = ctx.state.hand_number,
         blinds_text = blinds,
         text = ctx.t(key, { hand = ctx.state.hand_number, level = level, blinds = blinds }),
+        field_text = field and field_text(ctx, field) or nil,
+        in_the_money = field and field.in_the_money or false,
     }
 end
 

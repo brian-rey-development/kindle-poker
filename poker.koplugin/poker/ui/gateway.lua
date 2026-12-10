@@ -1,5 +1,6 @@
 local common = require("poker/ui/models/common")
 local replay = require("poker/ui/models/replay")
+local staking = require("poker/career/staking")
 local stats = require("poker/ui/models/stats")
 
 local gateway = {}
@@ -58,7 +59,15 @@ local function session_end_data(deps)
     if not last then return nil, { code = "no_session" } end
     return { venue = deps.venues.get(last.venue_id), bought_in = last.bought_in, chips = last.chips,
         hands = last.hands, bankroll = game:career().bankroll, placement = last.placement, players = last.players,
-        over = game:is_over() }
+        over = game:is_over(), forfeited = last.forfeited, backer = last.backer, backer_share = last.backer_share,
+        reputation_gain = last.reputation_gain, stake_offered = staking.is_offered(game:career()),
+        by_id = characters_by_id(deps.library) }
+end
+
+local function stake_data(deps)
+    local offer = deps.game:stake()
+    if not (offer and staking.is_offered(deps.game:career())) then return nil, { code = "no_stake" } end
+    return { stake = offer, venue = deps.venues.get(offer.venue_id), by_id = characters_by_id(deps.library) }
 end
 
 local function drill_data(deps, args)
@@ -74,13 +83,15 @@ local function home_loaders(deps)
     local game, venues, library = deps.game, deps.venues, deps.library
     return {
         home = function()
-            return { career = game:career(), venues = venues.all(), resume = game:resume_info(), days = game:days() }
+            return { career = game:career(), venues = venues.all(), resume = game:resume_info(),
+                by_id = characters_by_id(library) }
         end,
         venue = function(args)
             return { venue = venues.get(args.venue_id), career = game:career(),
-                characters = public_characters(library.for_venue(args.venue_id)) }
+                characters = public_characters(library.for_venue(args.venue_id)), by_id = characters_by_id(library) }
         end,
         session_end = function() return session_end_data(deps) end,
+        stake = function() return stake_data(deps) end,
         career_over = function()
             return { summary = game:summary(), characters = characters_by_id(library),
                 minimum_buy_in = cheapest_buy_in(venues.all()) }
@@ -144,6 +155,15 @@ local function effects(deps)
             return { replace = "drill", args = { kind = outcome.kind, done = outcome.done, correct = outcome.correct } }
         end,
         set_preference = function(outcome) game:set_preference(outcome.key, outcome.value) end,
+        rest = function() game:rest() end,
+        accept_stake = function()
+            game:accept_stake()
+            return { reset = "home" }
+        end,
+        decline_stake = function()
+            game:decline_stake()
+            return { reset = game:is_over() and "career_over" or "home" }
+        end,
     }
 end
 

@@ -3,17 +3,20 @@ local career = require("poker/career/career")
 local game = require("poker/play/game")
 local memory_storage = require("support/memory_storage")
 local rng = require("poker/core/rng")
+local staking = require("poker/career/staking")
+local state = require("poker/career/state")
 local venues = require("poker/career/venues")
 
 local play_env = {}
 
-local EPOCH = 1700000000
 local CLOCK_STEP_MS = 1
 local CAREER_SEED = 4242
 local TEST_BUDGETS = { bot_ms = 8, advise_ms = 10, review_ms = 10 }
 local HERO = 1
 local MAX_HANDS_GUARD = 400
 local MIXED_ROLLS = 10
+local BIG_CALL_SHARE = 0.35
+local STUBBORN_ROLL = 9
 
 function play_env.stepping_clock()
     local now = 0
@@ -28,7 +31,7 @@ end
 function play_env.deps(backend, overrides)
     local deps = {
         storage = backend, clock = play_env.stepping_clock(), budgets = TEST_BUDGETS,
-        now = function() return EPOCH end, seed = function() return CAREER_SEED end,
+        seed = function() return CAREER_SEED end,
     }
     for key, value in pairs(overrides or {}) do
         deps[key] = value
@@ -40,20 +43,38 @@ function play_env.new_game(backend, overrides)
     return game.new(play_env.deps(backend, overrides))
 end
 
--- A saved career with the given bankroll, ready to be loaded by a new game. open_all unlocks every venue.
-function play_env.backend(bankroll, open_all)
-    local backend = memory_storage.new()
+-- A saved career with the given bankroll, ready to be loaded by a new game. open_all unlocks every venue
+-- and day picks the day of the career, which decides which tournaments run.
+local function saved_career(bankroll, open_all, day)
     local saved = career.new(CAREER_SEED)
+    saved.day = day or saved.day
     saved.bankroll, saved.peak_bankroll = bankroll, math.max(bankroll, saved.peak_bankroll)
     for _, venue in ipairs(venues.all()) do
         saved.unlocked_venues[venue.id] = open_all or venue.unlock_bankroll == 0
     end
-    assert(backend.save("career", { version = 1, career = saved, started_at = EPOCH, runs = 0 }))
+    return saved
+end
+
+local function store(saved)
+    local backend = memory_storage.new()
+    assert(backend.save("career", { version = state.VERSION, career = saved, runs = 0 }))
     return backend
 end
 
-function play_env.rich_backend(bankroll)
-    return play_env.backend(bankroll, true)
+function play_env.backend(bankroll, open_all, day)
+    return store(saved_career(bankroll, open_all, day))
+end
+
+-- A career that cannot pay any table but has a name and a friend who offers to pay a tournament entry.
+function play_env.offered_backend(backer)
+    local saved = saved_career(0)
+    saved.reputation, saved.met = staking.MIN_REPUTATION, { [backer] = { hands = staking.MIN_HANDS_TOGETHER, net = 0 } }
+    saved.stake = assert(staking.offer(saved))
+    return store(saved)
+end
+
+function play_env.rich_backend(bankroll, day)
+    return play_env.backend(bankroll, true, day)
 end
 
 local function raise_or_bet(legal)
@@ -67,7 +88,8 @@ local function mixed(legal, generator)
     if legal.check then
         return (roll <= 2 and sized) and raise_or_bet(legal) or { type = "check" }
     end
-    if roll == 1 then
+    local too_big = legal.call and legal.all_in and legal.call / legal.all_in > BIG_CALL_SHARE
+    if roll == 1 or (too_big and roll < STUBBORN_ROLL) then
         return { type = "fold" }
     end
     if roll <= 3 and sized then

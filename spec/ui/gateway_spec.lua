@@ -1,10 +1,11 @@
+local ladder = require("support/ladder")
 local random_play = require("support/random_play")
 local ui_env = require("support/ui_env")
 
 random_play.install_evaluator()
 
 local SCREENS = {
-    { "home" }, { "venue", { venue_id = "bar" } }, { "career_over" }, { "hall" }, { "library" },
+    { "home" }, { "venue", { venue_id = ladder.HOME } }, { "career_over" }, { "hall" }, { "library" },
     { "training" }, { "drill", { kind = "pot_odds" } }, { "stats" }, { "history" }, { "settings" },
 }
 local HANDS = 8
@@ -46,12 +47,14 @@ describe("the gateway over a real game", function()
         assert.is_true(#record.review > 0)
         local streets = {}
         local nav = ui_env.navigator(api, "hand", { id = record.id })
-        for _ = 1, 4 do
+        local street
+        repeat
+            street = nav:frame().state.street
             for _, block in ipairs(nav:page().blocks) do
                 if block.text and block.text:find("^Elegiste") then streets[#streets + 1] = block.text end
             end
             nav:press({ id = "street_next" })
-        end
+        until nav:frame().state.street == street
         assert.are.equal(#record.review, #streets)
         for _, review in ipairs(record.review) do
             assert.is_number(review.equity)
@@ -71,8 +74,9 @@ describe("the gateway over a real game", function()
     it("saves a preference, starts a new career and leaves the hub for a table", function()
         assert.is_nil(api.effects.set_preference({ key = "coach", value = true }))
         assert.is_true(game:preferences().coach)
-        local sit = api.effects.sit({ venue_id = "bar", amount = 5000 })
-        assert.are.same({ exit = true, result = { sit = { venue_id = "bar", amount = 5000 } } }, sit)
+        local sit = api.effects.sit({ venue_id = ladder.HOME, amount = ladder.HOME_BUY_IN })
+        local outcome = { venue_id = ladder.HOME, amount = ladder.HOME_BUY_IN }
+        assert.are.same({ exit = true, result = { sit = outcome } }, sit)
         assert.are.same({ reset = "home" }, api.effects.new_career({}))
         assert.are.equal(0, game:career().hands)
     end)

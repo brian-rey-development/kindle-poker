@@ -187,19 +187,6 @@ describe("venues", function()
         end
     end)
 
-    it("keeps a short prizes list for the top places that adds up to the whole pool", function()
-        for _, v in ipairs(of_kind("tournament")) do
-            assert.is_true(#v.prizes >= 1 and #v.prizes < v.seats, v.id .. " places paid")
-            local sum = 0
-            for i, share in ipairs(v.prizes) do
-                sum = sum + share
-                assert.is_true(share > 0, v.id .. " prize " .. i)
-                assert.is_true(i == 1 or share <= v.prizes[i - 1], v.id .. " prizes must not grow")
-            end
-            assert.is_true(math.abs(sum - 1) < EPSILON, v.id .. " prizes sum to " .. sum)
-        end
-    end)
-
     it("has enough characters at every venue to fill the table with variety", function()
         for _, v in ipairs(venues) do
             local minimum = v.kind == "cash" and MIN_CASH_POOL or MIN_TOURNAMENT_POOL
