@@ -632,8 +632,7 @@ function Walk:answer_check()
     local career = require("poker/career/career")
     local staking = require("poker/career/staking")
     self:apply("check_over", function()
-        local checked, _, events = career.check_over(self.current)
-        return checked, events
+        return (career.check_over(self.current)), {}
     end)
     if not staking.is_offered(self.current) then
         return

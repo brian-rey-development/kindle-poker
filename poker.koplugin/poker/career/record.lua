@@ -23,15 +23,12 @@ local function characters_dealt_in(hand_record)
 end
 
 local function meet_characters(current, hand_record, hero)
-    local met, events = util.copy(current.met), {}
+    local met = util.copy(current.met)
     for _, info in ipairs(characters_dealt_in(hand_record)) do
         local before = met[info.character_id] or { hands = 0, net = 0 }
         met[info.character_id] = { hands = before.hands + 1, net = before.net + hero.net }
-        if not current.met[info.character_id] then
-            events[#events + 1] = { type = "character_met", character_id = info.character_id }
-        end
     end
-    return util.merge(current, { met = met }), events
+    return util.merge(current, { met = met })
 end
 
 local function was_busted(hero)
@@ -86,7 +83,6 @@ local function pay_out(current, venue, placement, hand_number)
     }
     if placement == payouts.FIRST_PLACE then
         changes.trophies = util.append_capped(current.trophies, { venue_id = venue.id, hand_number = hand_number })
-        events[#events + 1] = { type = "trophy_won", venue_id = venue.id }
     end
     local paid = state.without(util.merge(current, changes), "seated")
     return staking.covers(current, venue) and staking.clear(paid) or paid, events
@@ -131,11 +127,11 @@ function record.apply(current, hand_record, session_events)
     if not hero.dealt then
         return current, {}
     end
-    local met, met_events = meet_characters(advance_table(current, hero), hand_record, hero)
+    local met = meet_characters(advance_table(current, hero), hand_record, hero)
     local busted = record_busted_by(met, hand_record, hero)
-    local settled, trophy_events = settle_tournament(busted, hand_record, session_events)
+    local settled, result_events = settle_tournament(busted, hand_record, session_events)
     local refreshed, progress_events = progress.refresh(settled)
-    return refreshed, join(met_events, trophy_events, progress_events)
+    return refreshed, join(result_events, progress_events)
 end
 
 return record

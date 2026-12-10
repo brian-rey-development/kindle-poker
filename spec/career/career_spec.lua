@@ -64,20 +64,6 @@ local function rich_career(bankroll, day)
     return copy
 end
 
-local function find_event(events, kind)
-    for _, event in ipairs(events) do
-        if event.type == kind then return event end
-    end
-end
-
-local function types_of(events)
-    local out = {}
-    for i, event in ipairs(events) do
-        out[i] = event.type
-    end
-    return out
-end
-
 describe("a new career", function()
     it("starts with 200 dollars and only the first venue open", function()
         local current = state.new(42)
@@ -140,10 +126,8 @@ describe("recording a hand", function()
     end)
 
     it("meets each character once and keeps a record against them", function()
-        local first, events = career_record.apply(seated_at_home(), hand_record({ start = 2000, finish = 2400 }))
-        assert.are.same({ "character_met", "character_met" }, types_of(events))
-        local second, again = career_record.apply(first, hand_record({ start = 2400, finish = 2300, number = 2 }))
-        assert.are.same({}, again)
+        local first = career_record.apply(seated_at_home(), hand_record({ start = 2000, finish = 2400 }))
+        local second = career_record.apply(first, hand_record({ start = 2400, finish = 2300, number = 2 }))
         assert.are.same({ hands = 2, net = 300 }, second.met.ch_001)
     end)
 
@@ -229,9 +213,8 @@ describe("tournaments", function()
     end)
 
     it("awards a trophy only for the win and reads game_over from the session events too", function()
-        local won, events = finish(1)
+        local won = finish(1)
         assert.are.same({ { venue_id = TOURNAMENT, hand_number = 1 } }, won.trophies)
-        assert.are.same({ type = "trophy_won", venue_id = TOURNAMENT }, find_event(events, "trophy_won"))
         local lost = finish(2, true)
         assert.are.same({}, lost.trophies)
         assert.are.equal(RICH - ENTRY + payouts.prize(venue, 2), lost.bankroll)
@@ -254,11 +237,10 @@ describe("the end of a career", function()
     it("ends exactly when the bankroll cannot pay the cheapest buy-in", function()
         local cheapest = venues.get(HOME).buy_in.min
         local _, enough = career.check_over(with_bankroll(cheapest))
-        local ended, over, events = career.check_over(with_bankroll(cheapest - 1))
+        local ended, over = career.check_over(with_bankroll(cheapest - 1))
         assert.is_false(enough)
         assert.is_true(over)
         assert.is_true(ended.over)
-        assert.are.equal("career_over", events[1].type)
     end)
 
     it("measures the end against the cheapest unlocked venue, even when a locked one costs less", function()
@@ -279,11 +261,10 @@ describe("the end of a career", function()
         assert.is_false(over)
     end)
 
-    it("reports the career once and refuses new tables afterwards", function()
+    it("stays over and refuses new tables afterwards", function()
         local ended = career.check_over(with_bankroll(1))
-        local _, over, events = career.check_over(ended)
+        local _, over = career.check_over(ended)
         assert.is_true(over)
-        assert.are.same({}, events)
         local _, err = career.sit(ended, HOME, HOME_BUY_IN)
         assert.are.equal("career_over", err.code)
     end)

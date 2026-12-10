@@ -160,17 +160,16 @@ end
 -- a backer gets a stake offer before the end.
 function career.check_over(current)
     if current.over then
-        return current, true, {}
+        return current, true
     end
     if current.seated or current.stake or current.bankroll >= career.cheapest_buy_in(current) then
-        return current, false, {}
+        return current, false
     end
     local offer = staking.offer(current)
     if offer then
-        return util.merge(current, { stake = offer }), false, { { type = "stake_offered", stake = offer } }
+        return util.merge(current, { stake = offer }), false
     end
-    local ended = util.merge(current, { over = true })
-    return ended, true, { { type = "career_over", summary = career.summary(ended) } }
+    return util.merge(current, { over = true }), true
 end
 
 function career.decline_stake(current)
