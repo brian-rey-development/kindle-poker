@@ -1,6 +1,6 @@
 local combos = require("poker/core/combos")
 local evaluator = require("poker/core/evaluator")
-local preflop = require("poker/ai/data/preflop_equity")
+local preflop = require("poker/ai/preflop")
 local util = require("poker/core/util")
 
 local pressure = {}
@@ -26,7 +26,7 @@ end
 local function scorer(board)
     if #board < MIN_POSTFLOP_BOARD then
         return function(c1, c2)
-            return util.round(preflop[combos.class_of(c1, c2)][ONE_OPPONENT] * PREFLOP_SCORE_SCALE)
+            return util.round(preflop.equity(combos.class_of(c1, c2), ONE_OPPONENT) * PREFLOP_SCORE_SCALE)
         end
     end
     return function(c1, c2)
